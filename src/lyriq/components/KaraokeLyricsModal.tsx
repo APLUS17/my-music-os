@@ -703,7 +703,7 @@ function KaraokeLyricsModal({
           ) : (
             <div className="flex flex-col gap-6 sm:gap-8">
               {isEstimated && (
-                <p className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 -mb-2">
+                <p className="text-[12px] tracking-[-0.12px] text-zinc-400 -mb-2">
                   Timing is estimated. Record a take for exact timing.
                 </p>
               )}
@@ -755,7 +755,7 @@ function KaraokeLyricsModal({
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                             : isActive
                               ? 'bg-[#222226] hover:bg-[#2b2b30] text-amber-400 border border-white/[0.08]'
-                              : 'opacity-0 group-hover:opacity-100 bg-[#1c1c1f] hover:bg-[#28282c] text-amber-400 border border-white/[0.06]'
+                              : 'opacity-0 group-hover:opacity-100 bg-[#1d1d1f] hover:bg-[#2a2a2d] text-amber-400 border border-white/[0.06]'
                         }`}
                         title="Insert phrase into section lyrics"
                       >
@@ -778,7 +778,7 @@ function KaraokeLyricsModal({
 
         {/* Floating Playback Dock Bar */}
         <footer className="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black via-black/85 to-transparent">
-          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-3xl bg-white/[0.06] backdrop-blur-2xl border border-white/10 shadow-2xl">
+          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-[28px] bg-[#1d1d1f]/90 backdrop-blur-2xl border border-[#333336]/60">
             {/* Top Row: Track Scrubber & Time Display */}
             <div className="flex items-center gap-3 w-full">
               <span className="font-mono text-xs text-zinc-400 min-w-[32px]">
@@ -883,7 +883,7 @@ function KaraokeLyricsModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="hit-44 text-xs sm:text-sm font-semibold tracking-wider text-amber-400 hover:text-amber-300 transition-colors uppercase cursor-pointer pr-1"
+                className="hit-44 text-xs sm:text-sm font-semibold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer pr-1"
               >
                 Done
               </button>

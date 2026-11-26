@@ -947,7 +947,7 @@ function MasterPlaybackDock({
                 isCountingDown ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/85 hover:bg-white/[0.06]'
               }`
             : `w-[92px] h-[52px] shrink-0 rounded-[26px] flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
-                isCountingDown ? 'bg-amber-500/15' : 'bg-[#1c1c1f] hover:bg-[#232327]'
+                isCountingDown ? 'bg-amber-500/15' : 'bg-[rgba(66,66,69,0.72)] hover:bg-[rgba(80,80,84,0.8)]'
               }`
         }
         title={label}
@@ -986,7 +986,7 @@ function MasterPlaybackDock({
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-[#1c1c1f] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.6)] z-50 animate-fadeIn"
+          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-[#1d1d1f] border border-[#333336] p-1 z-50 animate-fadeIn"
         >
           {hasMuteOption && (
             <button
@@ -1106,7 +1106,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-[#141416] px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-[#1d1d1f] border border-[#333336]/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
           >
             {settingsPanel}
 
@@ -1121,7 +1121,7 @@ function MasterPlaybackDock({
                 type="button"
                 onClick={() => setIsMinimized(false)}
                 style={{ left: `clamp(56px, ${playheadPct}%, calc(100% - 56px))` }}
-                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-black text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
+                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-white text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"
               >
@@ -1160,7 +1160,7 @@ function MasterPlaybackDock({
             }
           }}
           transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-[30px] bg-[#111113] pt-2 pb-4 px-[18px] select-none"
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-[28px] bg-[#1d1d1f] border border-[#333336]/60 pt-2 pb-4 px-[18px] select-none"
         >
           {/* Tactile Swipe Handle (sole vertical drag initiator so touch waveform/buttons never conflict) */}
           <div

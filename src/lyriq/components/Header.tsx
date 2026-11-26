@@ -341,7 +341,7 @@ function Header({
               <button
                 type="button"
                 onClick={handleTitleSubmit}
-                className="p-1.5 rounded-lg bg-amber-500 text-black hover:bg-amber-400 cursor-pointer transition"
+                className="p-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-400 cursor-pointer transition"
                 title="Save title (Enter)"
               >
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -385,7 +385,7 @@ function Header({
 
               {/* Session Management Popover */}
               {isSessionDropdownOpen && (
-                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-[#18181A]/95 border-white/10 text-white">
+                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-[#1d1d1f]/95 border-white/10 text-white">
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-zinc-500/10 mb-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Your Songs</span>
                     <button
@@ -519,7 +519,7 @@ function Header({
 
             {/* DIRECT BACKING BEAT POPOVER MODAL */}
             {isBeatMenuOpen && (
-              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl z-50 p-4 border backdrop-blur-2xl animate-fadeIn bg-[#18181A]/95 border-white/10 text-white shadow-[0_20px_50px_rgba(0,0,0,0.7)]">
+              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl z-50 p-4 border backdrop-blur-2xl animate-fadeIn bg-[#1d1d1f]/95 border-white/10 text-white">
                 {/* Header Row */}
                 <div className="flex items-center justify-between pb-3 border-b border-zinc-500/10 mb-3">
                   <div className="flex items-center gap-2">
@@ -565,7 +565,7 @@ function Header({
                             onClick={handleToggleCurrentBeatPreview}
                             className={`w-11 h-11 flex items-center justify-center rounded-lg transition cursor-pointer border ${
                               isBeatAudioPreviewPlaying
-                                ? 'bg-amber-500 text-black border-amber-400'
+                                ? 'bg-amber-500 text-white border-amber-400'
                                 : 'bg-black/40 text-amber-300 border-amber-500/40 hover:bg-amber-500/20'
                             }`}
                             title={isBeatAudioPreviewPlaying ? 'Pause Preview' : 'Play Beat Preview'}
@@ -731,8 +731,8 @@ function Header({
       {/* Subtle Floating Audio Upload Feedback Toast */}
       {uploadFeedback && (
         <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-fadeIn">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#161619]/95 text-white border border-amber-500/40 shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl text-xs font-mono">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#161619]/95 text-white border border-amber-500/40 backdrop-blur-2xl text-xs font-mono">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-medium text-amber-200">{uploadFeedback}</span>
           </div>
         </div>
