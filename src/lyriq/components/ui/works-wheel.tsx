@@ -291,7 +291,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
 
           btn.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translateY(-50%) rotate(${angle.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
           btn.style.opacity = opacity.toFixed(3);
-          btn.style.color = isSelected ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
+          btn.style.color = isSelected ? "var(--lq-ink)" : "rgb(var(--lq-ink-rgb) / 0.45)";
           btn.style.pointerEvents = morph > 0.5 && opacity > 0.12 ? "auto" : "none";
           btn.setAttribute("aria-selected", isSelected ? "true" : "false");
         }
@@ -659,7 +659,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                     <div
                       className="h-full w-full"
                       style={{
-                        background: `radial-gradient(circle at 25% 20%, ${item.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, #1d1d1f 0%, #000000 100%)`,
+                        background: `radial-gradient(circle at 25% 20%, ${item.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, var(--lq-surface) 0%, var(--lq-bg) 100%)`,
                       }}
                     />
                   )}
@@ -696,7 +696,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                         onSelectItem(activeItem, safeActiveIndex);
                       }
                     }}
-                    className="group relative w-full aspect-[3/4] max-h-[52vh] overflow-hidden rounded-[28px] bg-[#1d1d1f] ring-1 ring-[#333336] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    className="group relative w-full aspect-[3/4] max-h-[52vh] overflow-hidden rounded-3xl bg-ios-sheet ring-1 ring-ios-elevated cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     aria-label={activeItem ? `Open ${activeItem.title}` : "Open item"}
                   >
                     {activeItem && (
@@ -727,7 +727,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                             transition={{ duration: reduceMotion ? 0 : 0.35 }}
                             className="absolute inset-0 h-full w-full"
                             style={{
-                              background: `radial-gradient(circle at 25% 20%, ${activeItem.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, #1d1d1f 0%, #000000 100%)`,
+                              background: `radial-gradient(circle at 25% 20%, ${activeItem.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, var(--lq-surface) 0%, var(--lq-bg) 100%)`,
                             }}
                           />
                         )}
@@ -749,13 +749,13 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                   {/* Apex Marker Dot */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-[0_0_14px_rgba(41,151,255,0)]"
+                    className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-[0_0_14px_rgb(var(--lq-accent-rgb)/0)]"
                     style={{
                       left: "calc(32% - 16px)",
                       width: 13,
                       height: 13,
                       marginLeft: -13,
-                      backgroundColor: "#2997ff",
+                      backgroundColor: "var(--lq-accent)",
                     }}
                   />
 

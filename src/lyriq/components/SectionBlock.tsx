@@ -280,7 +280,7 @@ function SectionBlock({
       onDragEnd={() => setIsDragging(false)}
       className={`group relative mb-7 transition-all duration-200 ${
         isDragging
-          ? 'z-50 scale-[1.015] bg-[#1d1d1f]/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
+          ? 'z-50 scale-[1.015] bg-ios-sheet/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
           : isReorderMode
             ? 'rounded-xl px-3 py-2.5 bg-white/[0.03] border border-white/[0.08]'
             : isFocused
@@ -549,7 +549,7 @@ function SectionBlock({
                   data-active-lyric-line={idx === activeLineIndex ? 'true' : undefined}
                   className={
                     idx === activeLineIndex
-                      ? 'bg-amber-500/20 rounded-[4px] shadow-[0_0_0_3px_rgba(41,151,255,0.18)] box-decoration-clone transition-colors duration-200'
+                      ? 'bg-amber-500/20 rounded-[4px] shadow-[0_0_0_3px_rgb(var(--lq-accent-rgb)/0.18)] box-decoration-clone transition-colors duration-200'
                       : undefined
                   }
                 >

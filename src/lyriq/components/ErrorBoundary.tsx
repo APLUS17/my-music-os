@@ -23,8 +23,8 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.error) return this.props.children;
 
     return (
-      <div role="alert" className="min-h-screen bg-[#111110] text-[#FFFEF2] flex items-center justify-center p-6 text-center">
-        <div className="max-w-md w-full bg-[#1C1C1A] border border-[#2E2E2A] rounded-2xl p-6 shadow-xl space-y-4">
+      <div role="alert" className="min-h-screen bg-ios-bg text-ios-text flex items-center justify-center p-6 text-center">
+        <div className="max-w-md w-full bg-ios-sheet border border-ios-border rounded-2xl p-6 shadow-xl space-y-4">
           <h2 className="text-xl font-semibold">Something went wrong</h2>
           <p className="text-sm text-neutral-400">
             Songs are saved in this browser as you work, so reloading should bring back your last saved state.
@@ -43,7 +43,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-[#0071e3] hover:bg-[#0077ed] text-white rounded-full text-sm font-medium transition cursor-pointer"
+              className="px-4 py-2 bg-[var(--lq-cta)] hover:bg-[var(--lq-cta-hover)] text-[var(--lq-on-cta)] rounded-full text-sm font-medium transition cursor-pointer"
             >
               Reload
             </button>

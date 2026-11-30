@@ -7,6 +7,7 @@ import type { SyncSettings } from '../utils/settings';
 import { getSectionColorPalette } from './MasterPlaybackDock';
 import { Bars } from './Bars';
 import { shouldDismissSheet, isSheetDragStartTarget } from '../utils/sheetGesture';
+import { ink, accent, themeColors } from '../lib/themeColors';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
 
@@ -222,7 +223,7 @@ function KaraokeLyricsModal({
         const secStartX = (st.start / effectiveDuration) * width;
         if (secStartX > 2 && secStartX < width - 2) {
           ctx.beginPath();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+          ctx.strokeStyle = ink(0.45);
           ctx.lineWidth = 1;
           ctx.moveTo(secStartX, trackY - 2.5);
           ctx.lineTo(secStartX, trackY + trackHeight + 2.5);
@@ -231,13 +232,13 @@ function KaraokeLyricsModal({
       });
     } else {
       // Fallback if no sections defined
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.fillStyle = ink(0.15);
       ctx.beginPath();
       ctx.roundRect(0, trackY, width, trackHeight, 3);
       ctx.fill();
 
       if (playheadX > 0) {
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = ink(1);
         ctx.beginPath();
         ctx.roundRect(0, trackY, playheadX, trackHeight, 3);
         ctx.fill();
@@ -246,7 +247,7 @@ function KaraokeLyricsModal({
 
     // 3. High-Precision Playhead Indicator
     // Playhead vertical hairline
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.strokeStyle = ink(0.85);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(playheadX, trackY - 3);
@@ -255,8 +256,8 @@ function KaraokeLyricsModal({
 
     // Playhead outer glowing knob
     ctx.shadowBlur = 6;
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.7)';
-    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = ink(0.7);
+    ctx.fillStyle = ink(1);
     ctx.beginPath();
     ctx.arc(playheadX, centerY, 5, 0, Math.PI * 2);
     ctx.fill();
@@ -265,7 +266,7 @@ function KaraokeLyricsModal({
     const currentPlayingSec = sectionTimings.find(st => currentTime >= st.start && currentTime < st.end) || headerSection;
     const currentPalette = getSectionColorPalette(currentPlayingSec?.type);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = isPlaying ? currentPalette.solid : '#18181b';
+    ctx.fillStyle = isPlaying ? currentPalette.solid : themeColors().surface;
     ctx.beginPath();
     ctx.arc(playheadX, centerY, 2.2, 0, Math.PI * 2);
     ctx.fill();
@@ -735,7 +736,7 @@ function KaraokeLyricsModal({
                       <p
                         className={`font-bold transition-all duration-150 leading-[1.35] tracking-tight ${
                           isActive
-                            ? 'text-2xl sm:text-3xl md:text-4xl text-white drop-shadow-[0_0_24px_rgba(255,255,255,0.5)]'
+                            ? 'text-2xl sm:text-3xl md:text-4xl text-white drop-shadow-[0_0_24px_rgb(var(--lq-ink-rgb)/0.35)]'
                             : isPast
                               ? 'text-xl sm:text-2xl md:text-3xl text-zinc-400'
                               : 'text-xl sm:text-2xl md:text-3xl text-zinc-500'
@@ -754,8 +755,8 @@ function KaraokeLyricsModal({
                           isInserted
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                             : isActive
-                              ? 'bg-[#222226] hover:bg-[#2b2b30] text-amber-400 border border-white/[0.08]'
-                              : 'opacity-0 group-hover:opacity-100 bg-[#1d1d1f] hover:bg-[#2a2a2d] text-amber-400 border border-white/[0.06]'
+                              ? 'bg-ios-elevated/60 hover:bg-ios-elevated text-amber-400 border border-white/[0.08]'
+                              : 'opacity-0 group-hover:opacity-100 bg-ios-sheet hover:bg-ios-elevated/60 text-amber-400 border border-white/[0.06]'
                         }`}
                         title="Insert phrase into section lyrics"
                       >
@@ -778,7 +779,7 @@ function KaraokeLyricsModal({
 
         {/* Floating Playback Dock Bar */}
         <footer className="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black via-black/85 to-transparent">
-          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-[28px] bg-[#1d1d1f]/90 backdrop-blur-2xl border border-[#333336]/60">
+          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-3xl bg-ios-sheet/90 backdrop-blur-2xl border border-ios-elevated/60">
             {/* Top Row: Track Scrubber & Time Display */}
             <div className="flex items-center gap-3 w-full">
               <span className="font-mono text-xs text-zinc-400 min-w-[32px]">
@@ -848,7 +849,7 @@ function KaraokeLyricsModal({
 
               {/* Center: Take Switcher Pill */}
               {activeSection && (
-                <div className="inline-flex items-center gap-1.5 bg-[#1b1b1d] hover:bg-[#242428] border border-white/[0.08] rounded-full px-3.5 py-1.5 transition-colors shadow-sm">
+                <div className="inline-flex items-center gap-1.5 bg-ios-sheet hover:bg-ios-elevated/60 border border-white/[0.08] rounded-full px-3.5 py-1.5 transition-colors shadow-sm">
                   <button
                     type="button"
                     onClick={() => {

@@ -67,6 +67,17 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    grow (sheets 20px, cards 28px). Components only had hard-coded hex surfaces, drop shadows and a few
    uppercase labels swapped. Song-section colors are untouched and remain the only warm accent.
 
+12. **Swappable design systems (ours).** Apple (#11) is the default; other systems are entries in
+   `themes/themes.json` (role colors, fonts, radii, shadow, source URL). `npm run themes`
+   (`scripts/themes/build-themes.mjs`) expands each into `themes/themes.css` as a `:root[data-theme=id]`
+   override of every token the Tailwind classes read (zinc + amber scales, `ios-*`, white/black, radii,
+   shadows, fonts) plus `--lq-*` semantic tokens. The mapping is by role, so light themes work too
+   (`white` = ink, `black` = page). Pick with `?theme=<id>` (remembered) or the Look row in the songs
+   menu (`components/ThemeSwitcher.tsx`); `themes/index.ts` has the inline boot script that sets the
+   theme before first paint. Components use tokens only (`bg-ios-sheet`, `bg-[var(--lq-cta)]`, ...);
+   canvas drawing reads them via `lib/themeColors.ts` (`ink()`, `accent()`). To add a system: add a
+   JSON entry, run `npm run themes`. Section colors stay per-section in every theme.
+
 ## Server side (ours, not vendored)
 
 - `src/app/api/transcribe-audio` -> Groq Whisper with word timestamps, your written lyrics as the

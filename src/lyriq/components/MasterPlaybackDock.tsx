@@ -24,6 +24,7 @@ import {
   type BeatGrid,
 } from '../utils/arrangement';
 import { Bars } from './Bars';
+import { ink, accent, themeColors } from '../lib/themeColors';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
 
@@ -75,8 +76,8 @@ export function getSectionColorPalette(type?: SectionType): SectionColorPalette 
     case 'verse':
       return {
         solid: '#f59e0b', // Amber / Gold
-        translucent: 'rgba(245, 158, 11, 0.55)',
-        dim: 'rgba(245, 158, 11, 0.22)'
+        translucent: accent(0.55),
+        dim: accent(0.22)
       };
     case 'chorus':
     case 'hook':
@@ -112,8 +113,8 @@ export function getSectionColorPalette(type?: SectionType): SectionColorPalette 
     default:
       return {
         solid: '#f59e0b',
-        translucent: 'rgba(245, 158, 11, 0.55)',
-        dim: 'rgba(245, 158, 11, 0.22)'
+        translucent: accent(0.55),
+        dim: accent(0.22)
       };
   }
 }
@@ -453,13 +454,13 @@ function MasterPlaybackDock({
             const vocalBarH = Math.max(3, vocalNorm * topMaxBarH);
             const vocalY = topCenterY - vocalBarH / 2;
 
-            ctx.fillStyle = isVocalMuted ? (isPast ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)') : barColor;
+            ctx.fillStyle = isVocalMuted ? (isPast ? ink(0.22) : ink(0.08)) : barColor;
             ctx.beginPath();
             ctx.roundRect(x, vocalY, barWidth, vocalBarH, 1.2);
             ctx.fill();
           } else {
             // Subtle resting baseline for vocal row when silence / no take
-            ctx.fillStyle = isPast ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
+            ctx.fillStyle = isPast ? ink(0.12) : ink(0.04);
             ctx.beginPath();
             ctx.roundRect(x, topCenterY - 1, barWidth, 2, 1);
             ctx.fill();
@@ -504,7 +505,7 @@ function MasterPlaybackDock({
           const barH = Math.max(4, normalizedAmp * (height - 10));
           const y = (height - barH) / 2;
 
-          ctx.fillStyle = isVocalMuted ? (isPast ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)') : barColor;
+          ctx.fillStyle = isVocalMuted ? (isPast ? ink(0.22) : ink(0.08)) : barColor;
           ctx.beginPath();
           ctx.roundRect(x, y, barWidth, barH, 1.2);
           ctx.fill();
@@ -531,7 +532,7 @@ function MasterPlaybackDock({
           ctx.fill();
         });
       } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.fillStyle = ink(0.1);
         ctx.beginPath();
         ctx.roundRect(0, trackY, width, trackHeight, 2);
         ctx.fill();
@@ -550,7 +551,7 @@ function MasterPlaybackDock({
     if (activeDrag && snapToGrid && activeBeatGrid && effectiveDuration > 0) {
       const barSec = barDurationSec(activeBeatGrid.bpm);
       const maxBars = Math.min(256, Math.ceil(effectiveDuration / barSec) + 1);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.strokeStyle = accent(0.16);
       ctx.lineWidth = 1;
       for (let b = 0; b <= maxBars; b++) {
         const barTime = barIndexToSec(b, activeBeatGrid);
@@ -575,10 +576,10 @@ function MasterPlaybackDock({
           const isHovered = hoveredBoundaryRef.current === idx;
           ctx.beginPath();
           ctx.strokeStyle = isDragged
-            ? '#f59e0b'
+            ? accent()
             : isHovered
-              ? 'rgba(245, 158, 11, 0.85)'
-              : 'rgba(255, 255, 255, 0.24)';
+              ? accent(0.85)
+              : ink(0.24);
           ctx.lineWidth = isDragged ? 2 : isHovered ? 1.5 : 1;
           ctx.moveTo(startX, 0);
           ctx.lineTo(startX, height);
@@ -587,10 +588,10 @@ function MasterPlaybackDock({
           // Subtle top/bottom handle caps so draggable boundaries are discoverable
           if (boundaryEditable) {
             ctx.fillStyle = isDragged
-              ? '#fbbf24'
+              ? accent()
               : isHovered
-                ? 'rgba(245, 158, 11, 0.9)'
-                : 'rgba(255, 255, 255, 0.35)';
+                ? accent(0.9)
+                : ink(0.35);
             const capW = isDragged || isHovered ? 4 : 3;
             const capH = isDragged || isHovered ? 6 : 4;
             ctx.beginPath();
@@ -605,7 +606,7 @@ function MasterPlaybackDock({
     // 3. High-Precision Playhead Indicator
     if (isMinimized) {
       // Collapsed bar: a slim amber line, no knob
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = accent();
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -616,9 +617,9 @@ function MasterPlaybackDock({
       return;
     }
 
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+    ctx.shadowColor = ink(0.5);
     ctx.shadowBlur = 4;
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = ink(1);
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(playheadX, 0);
@@ -628,7 +629,7 @@ function MasterPlaybackDock({
     // Playhead knob at the top of the lanes
     ctx.shadowBlur = 6;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = ink(1);
     ctx.beginPath();
     ctx.arc(Math.min(Math.max(playheadX, 6), width - 6), 6, 6, 0, Math.PI * 2);
     ctx.fill();
@@ -946,8 +947,8 @@ function MasterPlaybackDock({
             ? `w-11 h-11 shrink-0 rounded-full border-2 p-1 flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
                 isCountingDown ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/85 hover:bg-white/[0.06]'
               }`
-            : `w-[92px] h-[52px] shrink-0 rounded-[26px] flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
-                isCountingDown ? 'bg-amber-500/15' : 'bg-[rgba(66,66,69,0.72)] hover:bg-[rgba(80,80,84,0.8)]'
+            : `w-[92px] h-[52px] shrink-0 rounded-3xl flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
+                isCountingDown ? 'bg-amber-500/15' : 'bg-ios-elevated/70 hover:bg-ios-elevated'
               }`
         }
         title={label}
@@ -986,7 +987,7 @@ function MasterPlaybackDock({
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-[#1d1d1f] border border-[#333336] p-1 z-50 animate-fadeIn"
+          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
         >
           {hasMuteOption && (
             <button
@@ -1106,7 +1107,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-[#1d1d1f] border border-[#333336]/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
           >
             {settingsPanel}
 
@@ -1121,7 +1122,7 @@ function MasterPlaybackDock({
                 type="button"
                 onClick={() => setIsMinimized(false)}
                 style={{ left: `clamp(56px, ${playheadPct}%, calc(100% - 56px))` }}
-                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-white text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
+                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"
               >
@@ -1160,7 +1161,7 @@ function MasterPlaybackDock({
             }
           }}
           transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-[28px] bg-[#1d1d1f] border border-[#333336]/60 pt-2 pb-4 px-[18px] select-none"
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-ios-sheet border border-ios-elevated/60 pt-2 pb-4 px-[18px] select-none"
         >
           {/* Tactile Swipe Handle (sole vertical drag initiator so touch waveform/buttons never conflict) */}
           <div

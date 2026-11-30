@@ -10,7 +10,7 @@
 
 | Route | What it is |
 |---|---|
-| `/` | The minimal editor. Code in `src/lyriq/` (a vendored copy, see `src/lyriq/VENDORED.md`). Library + editor, bottom dock, timed-lyrics popup (tap the take chip, e.g. `C1`), keyboard bar, undo, rhymes, reorder. Own theme: the Apple-style LYRIQ design system (black, carbon, Electric Link blue, SF Pro/Inter; section colors as the only warm accent), see `src/lyriq/VENDORED.md` #11. |
+| `/` | The minimal editor. Code in `src/lyriq/` (a vendored copy, see `src/lyriq/VENDORED.md`). Library + editor, bottom dock, timed-lyrics popup (tap the take chip, e.g. `C1`), keyboard bar, undo, rhymes, reorder. Own theme: the Apple-style LYRIQ design system (black, carbon, Electric Link blue, SF Pro/Inter; section colors as the only warm accent), see `src/lyriq/VENDORED.md` #11. Other design systems are swappable themes (`?theme=linear`, Look row in the songs menu), defined in `src/lyriq/themes/themes.json`, see VENDORED.md #12. |
 | `/classic` | Our previous studio (`StudioWorkspace`, Vault, Muse, FX, 5 themes). Unchanged; everything below under "Song timeline" and "Project Structure" describes this one. |
 | `/mission-control` | Business dashboard (unchanged). |
 

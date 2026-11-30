@@ -308,7 +308,7 @@ export default function LibraryView({
 
       {/* Centered Empty State Card */}
       <div className="relative z-10 flex max-w-sm flex-col items-center text-center px-4">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-[#2997ff]">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-amber-400">
           <EmptyIcon className="h-5 w-5" />
         </div>
 
@@ -326,7 +326,7 @@ export default function LibraryView({
                 type="button"
                 onClick={() => beatInputRef.current?.click()}
                 disabled={isImportingBeat}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0071e3] text-white hover:bg-[#0077ed] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--lq-cta)] text-[var(--lq-on-cta)] hover:bg-[var(--lq-cta-hover)] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isImportingBeat ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -349,7 +349,7 @@ export default function LibraryView({
               <button
                 type="button"
                 onClick={handleStartSong}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0071e3] text-white hover:bg-[#0077ed] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--lq-cta)] text-[var(--lq-on-cta)] hover:bg-[var(--lq-cta-hover)] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Start a Song</span>
@@ -462,8 +462,8 @@ export default function LibraryView({
 
       {/* Drag-and-drop overlay for audio files */}
       {isDraggingFile && (
-        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#2997ff]/70 bg-black/80 backdrop-blur-md">
-          <Upload className="h-7 w-7 text-[#2997ff] mb-3" />
+        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-amber-400/70 bg-black/80 backdrop-blur-md">
+          <Upload className="h-7 w-7 text-amber-400 mb-3" />
           <p className="text-sm font-medium text-foreground">
             Drop audio to add to your Beat Library
           </p>
