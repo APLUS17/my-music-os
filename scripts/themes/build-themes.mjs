@@ -100,11 +100,62 @@ function block(t) {
   const body = Object.entries(v)
     .map(([k, val]) => `  --${k}: ${val};`)
     .join('\n');
+  const ty = t.type || {};
+  const fam = (f) => (f === 'mono' ? 'var(--font-mono)' : f === 'display' ? 'var(--font-display)' : 'var(--font-sans)');
+  const rule = (sel, props) => {
+    const body = Object.entries(props)
+      .filter(([, v]) => v !== undefined && v !== null)
+      .map(([k, v]) => `  ${k}: ${v};`)
+      .join('\n');
+    return body ? `:root[data-theme="${t.id}"] ${sel} {\n${body}\n}\n` : '';
+  };
+  // Typography + component rules from the system's DESIGN.md, applied to the app's data-lq hooks.
+  let typeCss = '';
+  if (ty.weights) {
+    typeCss += `:root[data-theme="${t.id}"] {\n${Object.entries(ty.weights)
+      .map(([k, w]) => `  --font-weight-${k}: ${w};`)
+      .join('\n')}\n}\n`;
+  }
+  if (ty.features) typeCss += `:root[data-theme="${t.id}"] body {\n  font-feature-settings: ${ty.features};\n}\n`;
+  if (ty.title) typeCss += rule('[data-lq="title"]', { 'font-weight': ty.title.weight, 'letter-spacing': ty.title.tracking });
+  if (ty.label)
+    typeCss += rule('[data-lq="section-label"]', {
+      'text-transform': ty.label.transform,
+      'letter-spacing': ty.label.tracking,
+      'font-weight': ty.label.weight,
+      'font-size': ty.label.size,
+      'font-family': fam(ty.label.font),
+      'font-style': ty.label.style,
+    });
+  if (ty.lyric)
+    typeCss += rule('[data-lq="lyric"]', {
+      'font-size': ty.lyric.size,
+      'font-weight': ty.lyric.weight,
+      'line-height': ty.lyric.lineHeight,
+      'letter-spacing': ty.lyric.tracking,
+      'font-family': ty.lyric.font ? fam(ty.lyric.font) : undefined,
+    });
+  if (ty.karaoke)
+    typeCss += rule('[data-lq="karaoke-line"]', {
+      'font-weight': ty.karaoke.weight,
+      'letter-spacing': ty.karaoke.tracking,
+      'font-family': ty.karaoke.font ? fam(ty.karaoke.font) : undefined,
+    });
+  if (ty.pill)
+    typeCss += rule('[data-lq="time-pill"]', {
+      'border-radius': ty.pill.radius,
+      'font-weight': ty.pill.weight,
+      'font-family': fam(ty.pill.font),
+      'background-color': ty.pill.bg,
+      color: ty.pill.color,
+      'box-shadow': ty.pill.border,
+    });
+
   // Optional: a light display weight for titles (Render's signature is a 300 headline).
   const extra = t.displayWeight
     ? `:root[data-theme="${t.id}"] .font-serif {\n  font-weight: ${t.displayWeight};\n}\n`
     : '';
-  return `/* ${t.label}: ${t.source}${t.sourceUrl ? ` (${t.sourceUrl})` : ''} */\n:root[data-theme="${t.id}"] {\n  color-scheme: ${t.mode};\n${body}\n}\n${extra}`;
+  return `/* ${t.label}: ${t.source}${t.fontNote ? ` | fonts: ${t.fontNote}` : ''}${t.sourceUrl ? ` (${t.sourceUrl})` : ''} */\n:root[data-theme="${t.id}"] {\n  color-scheme: ${t.mode};\n${body}\n}\n${extra}${typeCss}`;
 }
 
 const out =

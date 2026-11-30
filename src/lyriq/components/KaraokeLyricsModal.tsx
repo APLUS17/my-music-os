@@ -734,6 +734,7 @@ function KaraokeLyricsModal({
                         </span>
                       </div>
                       <p
+                        data-lq="karaoke-line"
                         className={`font-bold transition-all duration-150 leading-[1.35] tracking-tight ${
                           isActive
                             ? 'text-2xl sm:text-3xl md:text-4xl text-white drop-shadow-[0_0_24px_rgb(var(--lq-ink-rgb)/0.35)]'

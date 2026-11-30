@@ -1122,6 +1122,7 @@ function MasterPlaybackDock({
                 type="button"
                 onClick={() => setIsMinimized(false)}
                 style={{ left: `clamp(56px, ${playheadPct}%, calc(100% - 56px))` }}
+                data-lq="time-pill"
                 className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"

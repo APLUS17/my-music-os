@@ -376,6 +376,7 @@ function Header({
                 title="Switch songs or double-click to rename"
               >
                 <span
+                  data-lq="title"
                   className={`max-w-[155px] sm:max-w-[280px] truncate font-serif text-base sm:text-lg tracking-tight transition-colors ${
                     isUntitled ? 'font-normal' : 'font-semibold'
                   }`}

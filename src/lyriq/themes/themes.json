@@ -29,13 +29,57 @@
       "cta": "#e4f222",
       "ctaHover": "#eef75a",
       "onCta": "#08090a",
-      "radii": { "lg": 6, "xl": 8, "2xl": 12, "3xl": 12 },
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
       "shadow": "inset 0 0 0 1px #23252a",
-      "fontSans": "\"Inter\", system-ui, sans-serif",
-      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontSans": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
       "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
       "tracking": "-0.011em",
-      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "Inter Variable (spec) via Google Inter; Berkeley Mono -> JetBrains Mono (spec substitute)",
+      "type": {
+        "weights": {
+          "medium": 510,
+          "semibold": 590,
+          "bold": 590,
+          "extrabold": 590
+        },
+        "features": "\"cv01\" on, \"ss03\" on, \"zero\" on",
+        "title": {
+          "weight": 510,
+          "tracking": "-0.012em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "-0.01em",
+          "weight": 510,
+          "size": "12px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "16px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.011em"
+        },
+        "karaoke": {
+          "weight": 510,
+          "tracking": "-0.012em"
+        },
+        "pill": {
+          "radius": "4px",
+          "weight": 510,
+          "font": "mono",
+          "bg": "rgb(255 255 255 / 0.05)",
+          "color": "#d0d6e0",
+          "border": "inset 0 0 0 1px #23252a"
+        }
+      }
     },
     {
       "id": "catppuccin",
@@ -56,13 +100,19 @@
       "cta": "#cba6f7",
       "ctaHover": "#d8bcfa",
       "onCta": "#1e1e2e",
-      "radii": { "lg": 6, "xl": 8, "2xl": 12, "3xl": 16 },
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 16
+      },
       "shadow": "0 4px 16px rgba(17, 17, 27, 0.45)",
       "fontSans": "\"Inter\", system-ui, sans-serif",
       "fontDisplay": "\"Inter\", system-ui, sans-serif",
       "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
       "tracking": "-0.01em",
-      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "21st.dev ships colors and radius only, no fonts; Inter + JetBrains Mono are Claude's pick"
     },
     {
       "id": "zen-linen",
@@ -83,13 +133,50 @@
       "cta": "#2e2e2e",
       "ctaHover": "#1e1e1e",
       "onCta": "#e6e4d7",
-      "radii": { "lg": 8, "xl": 10, "2xl": 12, "3xl": 16 },
+      "radii": {
+        "lg": 8,
+        "xl": 10,
+        "2xl": 12,
+        "3xl": 16
+      },
       "shadow": "0 0 0 1px #d2cbbb",
       "fontSans": "\"Inter\", system-ui, sans-serif",
       "fontDisplay": "\"Newsreader\", Georgia, serif",
       "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
       "tracking": "-0.01em",
-      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap"
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap",
+      "fontNote": "21st.dev ships colors and radius only, no fonts; Newsreader (serif lyrics + titles) + Inter are Claude's pick for the notebook feel",
+      "type": {
+        "title": {
+          "weight": 500,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "display",
+          "style": "italic"
+        },
+        "lyric": {
+          "size": "19px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0",
+          "font": "display"
+        },
+        "karaoke": {
+          "weight": 500,
+          "tracking": "-0.01em",
+          "font": "display"
+        },
+        "pill": {
+          "radius": "8px",
+          "weight": 500,
+          "font": "sans"
+        }
+      }
     },
     {
       "id": "render",
@@ -110,14 +197,56 @@
       "cta": "#0d0d0d",
       "ctaHover": "#272727",
       "onCta": "#ffffff",
-      "radii": { "lg": 2, "xl": 2, "2xl": 2, "3xl": 2 },
+      "radii": {
+        "lg": 2,
+        "xl": 2,
+        "2xl": 2,
+        "3xl": 2
+      },
       "shadow": "0 0 0 1px #e3e3e3",
       "fontSans": "\"Inter\", system-ui, sans-serif",
       "fontDisplay": "\"Inter\", system-ui, sans-serif",
-      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "fontMono": "\"IBM Plex Mono\", ui-monospace, monospace",
       "tracking": "0",
       "displayWeight": 300,
-      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap",
+      "fontNote": "PP Neue Montreal + Roobert (commercial) -> Inter / Inter 300 (spec substitutes); PP Neue Montreal Mono -> IBM Plex Mono (spec substitute)",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 500,
+          "bold": 500,
+          "extrabold": 500
+        },
+        "title": {
+          "weight": 300,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.02em",
+          "weight": 500,
+          "size": "12px",
+          "font": "mono"
+        },
+        "lyric": {
+          "size": "16px",
+          "weight": 400,
+          "lineHeight": "1.5",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 400,
+          "tracking": "-0.01em"
+        },
+        "pill": {
+          "radius": "2px",
+          "weight": 500,
+          "font": "mono",
+          "bg": "#0d0d0d",
+          "color": "#ffffff"
+        }
+      }
     },
     {
       "id": "things",
@@ -138,13 +267,53 @@
       "cta": "#2576eb",
       "ctaHover": "#1a5fb8",
       "onCta": "#ffffff",
-      "radii": { "lg": 6, "xl": 10, "2xl": 14, "3xl": 18 },
+      "radii": {
+        "lg": 6,
+        "xl": 10,
+        "2xl": 14,
+        "3xl": 18
+      },
       "shadow": "0 2px 8px rgba(0, 0, 0, 0.1), 0 0 2px rgba(0, 0, 0, 0.1)",
       "fontSans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, system-ui, sans-serif",
       "fontDisplay": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Display\", Inter, system-ui, sans-serif",
       "fontMono": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, system-ui, sans-serif",
       "tracking": "0",
-      "fontsHref": ""
+      "fontsHref": "",
+      "fontNote": "System stack only (SF Pro on Apple devices), as the spec says; Inter elsewhere",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 800
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 600,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 600,
+          "font": "sans"
+        }
+      }
     }
   ]
 }

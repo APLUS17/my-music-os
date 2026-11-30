@@ -77,6 +77,9 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    theme before first paint. Components use tokens only (`bg-ios-sheet`, `bg-[var(--lq-cta)]`, ...);
    canvas drawing reads them via `lib/themeColors.ts` (`ink()`, `accent()`). To add a system: add a
    JSON entry, run `npm run themes`. Section colors stay per-section in every theme.
+   An optional `type` block applies the system's DESIGN.md typography (font weights incl. Linear's 510/590,
+   font features, title/label/lyric/lyric-view/time-pill styles) through `data-lq` hooks on those elements;
+   `fontNote` records which fonts are the spec's and which are free substitutes.
 
 ## Server side (ours, not vendored)
 
