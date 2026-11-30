@@ -314,6 +314,286 @@
           "font": "sans"
         }
       }
+    },
+    {
+      "id": "splice",
+      "label": "Splice",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/1f69df96-675d-4ee0-aa85-e085d9d39981",
+      "mode": "dark",
+      "bg": "#121214",
+      "surface": "#232426",
+      "elevated": "#45464d",
+      "keyline": "#45464d",
+      "ink": "#ffffff",
+      "muted": "#a6a8ad",
+      "tertiary": "#76787d",
+      "accent": "#528fff",
+      "accentStrong": "#1253ff",
+      "onAccent": "#ffffff",
+      "cta": "#1253ff",
+      "ctaHover": "#2a64ff",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 4,
+        "xl": 4,
+        "2xl": 8,
+        "3xl": 8
+      },
+      "shadow": "inset 0 0 0 1px #45464d",
+      "fontSans": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "tracking": "-0.01em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "Inter Variable (free, the spec's UI font); S\u00f6hne/S\u00f6hne Breit are only for Splice marketing headlines and are left out",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.06em",
+          "weight": 600,
+          "size": "11px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.01em"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "-0.02em"
+        },
+        "pill": {
+          "radius": "60px",
+          "weight": 600,
+          "font": "sans",
+          "bg": "#1253ff",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "flighty",
+      "label": "Flighty",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/0d0de64c-1891-4984-9e12-8976e042ce11",
+      "mode": "dark",
+      "bg": "#0d0021",
+      "surface": "#05010d",
+      "elevated": "#2a2140",
+      "keyline": "#241a35",
+      "ink": "#ffffff",
+      "muted": "#a39fb0",
+      "tertiary": "#77718a",
+      "accent": "#007bff",
+      "accentStrong": "#0062cc",
+      "onAccent": "#ffffff",
+      "cta": "#f7be00",
+      "ctaHover": "#ffcc29",
+      "onCta": "#0d0021",
+      "radii": {
+        "lg": 12,
+        "xl": 16,
+        "2xl": 16,
+        "3xl": 20
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08)",
+      "fontSans": "system-ui, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, sans-serif",
+      "fontDisplay": "\"EB Garamond\", Georgia, serif",
+      "fontMono": "system-ui, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, sans-serif",
+      "tracking": "0",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;700&family=Inter:wght@400;500;600;700&display=swap",
+      "fontNote": "system-ui (SF Pro on iPhone) + EB Garamond, both free, as the spec says; uses Flighty's midnight #0d0021 sections",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 600,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.55",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "0",
+          "font": "display"
+        },
+        "pill": {
+          "radius": "999px",
+          "weight": 700,
+          "font": "sans",
+          "bg": "#f7be00",
+          "color": "#0d0021"
+        }
+      }
+    },
+    {
+      "id": "campsite",
+      "label": "Campsite",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/5d8ad116-b3d8-4890-a969-5b856b35c678",
+      "mode": "light",
+      "bg": "#fffdf9",
+      "surface": "#ffffff",
+      "elevated": "#f5f5f5",
+      "keyline": "#ebebeb",
+      "ink": "#171717",
+      "muted": "#525252",
+      "tertiary": "#a3a3a3",
+      "accent": "#16a34a",
+      "accentStrong": "#15803d",
+      "onAccent": "#ffffff",
+      "cta": "#171717",
+      "ctaHover": "#262626",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 8,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+      "tracking": "-0.006em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap",
+      "fontNote": "Inter + system mono, all free, exactly the spec",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 600,
+          "extrabold": 600
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.006em"
+        },
+        "karaoke": {
+          "weight": 600,
+          "tracking": "-0.015em"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "mono",
+          "bg": "#171717",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "notion",
+      "label": "Notion",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/2bf4c61f-de10-4614-ba1b-20c0453bd2a9",
+      "mode": "light",
+      "bg": "#f6f5f4",
+      "surface": "#ffffff",
+      "elevated": "#e9e8e6",
+      "keyline": "#e3e2e0",
+      "ink": "#191919",
+      "muted": "#615d59",
+      "tertiary": "#9b9894",
+      "accent": "#0075de",
+      "accentStrong": "#005bab",
+      "onAccent": "#ffffff",
+      "cta": "#0075de",
+      "ctaHover": "#005bab",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 4,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 0 0 1px rgba(0,0,0,0.08)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"Inter\", system-ui, sans-serif",
+      "fontReading": "\"Source Serif 4\", Georgia, serif",
+      "tracking": "-0.005em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap",
+      "fontNote": "Inter (free stand-in for NotionInter, per spec) + Source Serif 4 (the spec's free fallback for Lyon Text) for lyrics",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "18px",
+          "weight": 400,
+          "lineHeight": "1.75",
+          "tracking": "0",
+          "font": "reading"
+        },
+        "karaoke": {
+          "weight": 600,
+          "tracking": "-0.01em",
+          "font": "reading"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "sans",
+          "bg": "#e6f3fe",
+          "color": "#0075de"
+        }
+      }
     }
   ]
 }

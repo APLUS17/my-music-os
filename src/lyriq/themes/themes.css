@@ -59,6 +59,7 @@
   --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-serif: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-reading: "Inter Variable", "Inter", system-ui, sans-serif;
   --lq-bg: #08090a;
   --lq-surface: #0f1011;
   --lq-elevated: #2a2c31;
@@ -174,6 +175,7 @@
   --font-display: "Inter", system-ui, sans-serif;
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-reading: "Inter", system-ui, sans-serif;
   --lq-bg: #181825;
   --lq-surface: #1e1e2e;
   --lq-elevated: #45475a;
@@ -251,6 +253,7 @@
   --font-display: "Newsreader", Georgia, serif;
   --font-serif: "Newsreader", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-reading: "Newsreader", Georgia, serif;
   --lq-bg: #e9e4d8;
   --lq-surface: #f4efe4;
   --lq-elevated: #d8d2c4;
@@ -357,6 +360,7 @@
   --font-display: "Inter", system-ui, sans-serif;
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-reading: "Inter", system-ui, sans-serif;
   --lq-bg: #ffffff;
   --lq-surface: #ffffff;
   --lq-elevated: #e3e3e3;
@@ -471,6 +475,7 @@
   --font-display: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
   --font-serif: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
   --font-mono: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  --font-reading: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
   --lq-bg: #f2f5f7;
   --lq-surface: #ffffff;
   --lq-elevated: #dfe3e8;
@@ -519,4 +524,455 @@
   border-radius: 9999px;
   font-weight: 600;
   font-family: var(--font-sans);
+}
+
+/* Splice: Refero Styles | fonts: Inter Variable (free, the spec's UI font); Söhne/Söhne Breit are only for Splice marketing headlines and are left out (https://styles.refero.design/style/1f69df96-675d-4ee0-aa85-e085d9d39981) */
+:root[data-theme="splice"] {
+  color-scheme: dark;
+  --color-ios-bg: #121214;
+  --color-ios-sheet: #232426;
+  --color-ios-card: #232426;
+  --color-ios-elevated: #45464d;
+  --color-ios-border: #45464d;
+  --color-ios-text: #ffffff;
+  --color-ios-secondary: #a6a8ad;
+  --color-ios-tertiary: #76787d;
+  --color-ios-amber: #528fff;
+  --color-ios-yellow: #528fff;
+  --color-ios-blue: #528fff;
+  --color-background: #121214;
+  --color-foreground: #ffffff;
+  --color-muted: #232426;
+  --color-muted-foreground: #a6a8ad;
+  --color-white: #ffffff;
+  --color-black: #121214;
+  --color-gray-300: #d3d4d6;
+  --color-neutral-400: #a6a8ad;
+  --color-neutral-500: #76787d;
+  --color-zinc-50: #ffffff;
+  --color-zinc-100: #ffffff;
+  --color-zinc-200: #e9e9eb;
+  --color-zinc-300: #d3d4d6;
+  --color-zinc-400: #a6a8ad;
+  --color-zinc-500: #76787d;
+  --color-zinc-600: #5e5f65;
+  --color-zinc-700: #45464d;
+  --color-zinc-800: #45464d;
+  --color-zinc-900: #232426;
+  --color-zinc-950: #1b1b1d;
+  --color-amber-50: #e5eeff;
+  --color-amber-100: #d4e3ff;
+  --color-amber-200: #b1cdff;
+  --color-amber-300: #86b1ff;
+  --color-amber-400: #528fff;
+  --color-amber-500: #528fff;
+  --color-amber-600: #1253ff;
+  --color-amber-700: #1243c4;
+  --color-amber-800: #123695;
+  --color-amber-900: #122966;
+  --color-amber-950: #121f43;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
+  --shadow-sm: inset 0 0 0 1px #45464d;
+  --shadow: inset 0 0 0 1px #45464d;
+  --shadow-md: inset 0 0 0 1px #45464d;
+  --shadow-lg: inset 0 0 0 1px #45464d;
+  --shadow-xl: inset 0 0 0 1px #45464d;
+  --shadow-2xl: inset 0 0 0 1px #45464d;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-serif: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-reading: "Inter Variable", "Inter", system-ui, sans-serif;
+  --lq-bg: #121214;
+  --lq-surface: #232426;
+  --lq-elevated: #45464d;
+  --lq-keyline: #45464d;
+  --lq-ink: #ffffff;
+  --lq-ink-rgb: 255 255 255;
+  --lq-muted: #a6a8ad;
+  --lq-accent: #528fff;
+  --lq-accent-strong: #1253ff;
+  --lq-accent-rgb: 82 143 255;
+  --lq-on-accent: #ffffff;
+  --lq-cta: #1253ff;
+  --lq-cta-hover: #2a64ff;
+  --lq-on-cta: #ffffff;
+  --lq-glass: rgb(35 36 38 / 0.86);
+  --lq-tracking: -0.01em;
+}
+:root[data-theme="splice"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+}
+:root[data-theme="splice"] [data-lq="title"] {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="splice"] [data-lq="section-label"] {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="splice"] [data-lq="lyric"] {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="splice"] [data-lq="karaoke-line"] {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-theme="splice"] [data-lq="time-pill"] {
+  border-radius: 60px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  background-color: #1253ff;
+  color: #ffffff;
+}
+
+/* Flighty: Refero Styles | fonts: system-ui (SF Pro on iPhone) + EB Garamond, both free, as the spec says; uses Flighty's midnight #0d0021 sections (https://styles.refero.design/style/0d0de64c-1891-4984-9e12-8976e042ce11) */
+:root[data-theme="flighty"] {
+  color-scheme: dark;
+  --color-ios-bg: #0d0021;
+  --color-ios-sheet: #05010d;
+  --color-ios-card: #05010d;
+  --color-ios-elevated: #2a2140;
+  --color-ios-border: #241a35;
+  --color-ios-text: #ffffff;
+  --color-ios-secondary: #a39fb0;
+  --color-ios-tertiary: #77718a;
+  --color-ios-amber: #007bff;
+  --color-ios-yellow: #007bff;
+  --color-ios-blue: #007bff;
+  --color-background: #0d0021;
+  --color-foreground: #ffffff;
+  --color-muted: #05010d;
+  --color-muted-foreground: #a39fb0;
+  --color-white: #ffffff;
+  --color-black: #0d0021;
+  --color-gray-300: #d1cfd8;
+  --color-neutral-400: #a39fb0;
+  --color-neutral-500: #77718a;
+  --color-zinc-50: #ffffff;
+  --color-zinc-100: #ffffff;
+  --color-zinc-200: #e8e7eb;
+  --color-zinc-300: #d1cfd8;
+  --color-zinc-400: #a39fb0;
+  --color-zinc-500: #77718a;
+  --color-zinc-600: #514965;
+  --color-zinc-700: #2a2140;
+  --color-zinc-800: #241a35;
+  --color-zinc-900: #05010d;
+  --color-zinc-950: #090117;
+  --color-amber-50: #d9ebff;
+  --color-amber-100: #bfdeff;
+  --color-amber-200: #8cc4ff;
+  --color-amber-300: #4da3ff;
+  --color-amber-400: #007bff;
+  --color-amber-500: #007bff;
+  --color-amber-600: #0062cc;
+  --color-amber-700: #034aa1;
+  --color-amber-800: #06367f;
+  --color-amber-900: #08225d;
+  --color-amber-950: #0a1443;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --shadow-lg: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --shadow-xl: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --shadow-2xl: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+  --font-display: "EB Garamond", Georgia, serif;
+  --font-serif: "EB Garamond", Georgia, serif;
+  --font-mono: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+  --font-reading: "EB Garamond", Georgia, serif;
+  --lq-bg: #0d0021;
+  --lq-surface: #05010d;
+  --lq-elevated: #2a2140;
+  --lq-keyline: #241a35;
+  --lq-ink: #ffffff;
+  --lq-ink-rgb: 255 255 255;
+  --lq-muted: #a39fb0;
+  --lq-accent: #007bff;
+  --lq-accent-strong: #0062cc;
+  --lq-accent-rgb: 0 123 255;
+  --lq-on-accent: #ffffff;
+  --lq-cta: #f7be00;
+  --lq-cta-hover: #ffcc29;
+  --lq-on-cta: #0d0021;
+  --lq-glass: rgb(5 1 13 / 0.86);
+  --lq-tracking: 0;
+}
+:root[data-theme="flighty"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+}
+:root[data-theme="flighty"] [data-lq="title"] {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+:root[data-theme="flighty"] [data-lq="section-label"] {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="flighty"] [data-lq="lyric"] {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+:root[data-theme="flighty"] [data-lq="karaoke-line"] {
+  font-weight: 700;
+  letter-spacing: 0;
+  font-family: var(--font-display);
+}
+:root[data-theme="flighty"] [data-lq="time-pill"] {
+  border-radius: 999px;
+  font-weight: 700;
+  font-family: var(--font-sans);
+  background-color: #f7be00;
+  color: #0d0021;
+}
+
+/* Campsite: Refero Styles | fonts: Inter + system mono, all free, exactly the spec (https://styles.refero.design/style/5d8ad116-b3d8-4890-a969-5b856b35c678) */
+:root[data-theme="campsite"] {
+  color-scheme: light;
+  --color-ios-bg: #fffdf9;
+  --color-ios-sheet: #ffffff;
+  --color-ios-card: #ffffff;
+  --color-ios-elevated: #f5f5f5;
+  --color-ios-border: #ebebeb;
+  --color-ios-text: #171717;
+  --color-ios-secondary: #525252;
+  --color-ios-tertiary: #a3a3a3;
+  --color-ios-amber: #16a34a;
+  --color-ios-yellow: #16a34a;
+  --color-ios-blue: #16a34a;
+  --color-background: #fffdf9;
+  --color-foreground: #171717;
+  --color-muted: #ffffff;
+  --color-muted-foreground: #525252;
+  --color-white: #171717;
+  --color-black: #fffdf9;
+  --color-gray-300: #353535;
+  --color-neutral-400: #525252;
+  --color-neutral-500: #a3a3a3;
+  --color-zinc-50: #171717;
+  --color-zinc-100: #171717;
+  --color-zinc-200: #262626;
+  --color-zinc-300: #353535;
+  --color-zinc-400: #525252;
+  --color-zinc-500: #a3a3a3;
+  --color-zinc-600: #cccccc;
+  --color-zinc-700: #f5f5f5;
+  --color-zinc-800: #ebebeb;
+  --color-zinc-900: #ffffff;
+  --color-zinc-950: #fffefc;
+  --color-amber-50: #172c1f;
+  --color-amber-100: #173a24;
+  --color-amber-200: #17562e;
+  --color-amber-300: #16793b;
+  --color-amber-400: #16a34a;
+  --color-amber-500: #16a34a;
+  --color-amber-600: #15803d;
+  --color-amber-700: #509f6c;
+  --color-amber-800: #7eb892;
+  --color-amber-900: #add1b7;
+  --color-amber-950: #d0e4d3;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-lg: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-xl: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --shadow-2xl: 0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-serif: "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-reading: "Inter", system-ui, sans-serif;
+  --lq-bg: #fffdf9;
+  --lq-surface: #ffffff;
+  --lq-elevated: #f5f5f5;
+  --lq-keyline: #ebebeb;
+  --lq-ink: #171717;
+  --lq-ink-rgb: 23 23 23;
+  --lq-muted: #525252;
+  --lq-accent: #16a34a;
+  --lq-accent-strong: #15803d;
+  --lq-accent-rgb: 22 163 74;
+  --lq-on-accent: #ffffff;
+  --lq-cta: #171717;
+  --lq-cta-hover: #262626;
+  --lq-on-cta: #ffffff;
+  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-tracking: -0.006em;
+}
+:root[data-theme="campsite"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+}
+:root[data-theme="campsite"] [data-lq="title"] {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="campsite"] [data-lq="section-label"] {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="campsite"] [data-lq="lyric"] {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: -0.006em;
+}
+:root[data-theme="campsite"] [data-lq="karaoke-line"] {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+:root[data-theme="campsite"] [data-lq="time-pill"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  background-color: #171717;
+  color: #ffffff;
+}
+
+/* Notion: Refero Styles | fonts: Inter (free stand-in for NotionInter, per spec) + Source Serif 4 (the spec's free fallback for Lyon Text) for lyrics (https://styles.refero.design/style/2bf4c61f-de10-4614-ba1b-20c0453bd2a9) */
+:root[data-theme="notion"] {
+  color-scheme: light;
+  --color-ios-bg: #f6f5f4;
+  --color-ios-sheet: #ffffff;
+  --color-ios-card: #ffffff;
+  --color-ios-elevated: #e9e8e6;
+  --color-ios-border: #e3e2e0;
+  --color-ios-text: #191919;
+  --color-ios-secondary: #615d59;
+  --color-ios-tertiary: #9b9894;
+  --color-ios-amber: #0075de;
+  --color-ios-yellow: #0075de;
+  --color-ios-blue: #0075de;
+  --color-background: #f6f5f4;
+  --color-foreground: #191919;
+  --color-muted: #ffffff;
+  --color-muted-foreground: #615d59;
+  --color-white: #191919;
+  --color-black: #f6f5f4;
+  --color-gray-300: #3d3b39;
+  --color-neutral-400: #615d59;
+  --color-neutral-500: #9b9894;
+  --color-zinc-50: #191919;
+  --color-zinc-100: #191919;
+  --color-zinc-200: #2b2a29;
+  --color-zinc-300: #3d3b39;
+  --color-zinc-400: #615d59;
+  --color-zinc-500: #9b9894;
+  --color-zinc-600: #c2c0bd;
+  --color-zinc-700: #e9e8e6;
+  --color-zinc-800: #e3e2e0;
+  --color-zinc-900: #ffffff;
+  --color-zinc-950: #fbfafa;
+  --color-amber-50: #152737;
+  --color-amber-100: #13304a;
+  --color-amber-200: #0e4272;
+  --color-amber-300: #0859a3;
+  --color-amber-400: #0075de;
+  --color-amber-500: #0075de;
+  --color-amber-600: #005bab;
+  --color-amber-700: #3e82bd;
+  --color-amber-800: #6fa0cc;
+  --color-amber-900: #a0bfda;
+  --color-amber-950: #c5d6e5;
+  --radius-lg: 4px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --shadow-sm: 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow: 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-md: 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-lg: 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-xl: 0 0 0 1px rgba(0,0,0,0.08);
+  --shadow-2xl: 0 0 0 1px rgba(0,0,0,0.08);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-serif: "Inter", system-ui, sans-serif;
+  --font-mono: "Inter", system-ui, sans-serif;
+  --font-reading: "Source Serif 4", Georgia, serif;
+  --lq-bg: #f6f5f4;
+  --lq-surface: #ffffff;
+  --lq-elevated: #e9e8e6;
+  --lq-keyline: #e3e2e0;
+  --lq-ink: #191919;
+  --lq-ink-rgb: 25 25 25;
+  --lq-muted: #615d59;
+  --lq-accent: #0075de;
+  --lq-accent-strong: #005bab;
+  --lq-accent-rgb: 0 117 222;
+  --lq-on-accent: #ffffff;
+  --lq-cta: #0075de;
+  --lq-cta-hover: #005bab;
+  --lq-on-cta: #ffffff;
+  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-tracking: -0.005em;
+}
+:root[data-theme="notion"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+}
+:root[data-theme="notion"] [data-lq="title"] {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="notion"] [data-lq="section-label"] {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: 13px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="notion"] [data-lq="lyric"] {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0;
+  font-family: var(--font-reading);
+}
+:root[data-theme="notion"] [data-lq="karaoke-line"] {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-family: var(--font-reading);
+}
+:root[data-theme="notion"] [data-lq="time-pill"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  background-color: #e6f3fe;
+  color: #0075de;
 }

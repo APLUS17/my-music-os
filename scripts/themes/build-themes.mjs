@@ -79,6 +79,7 @@ function block(t) {
     'font-display': t.fontDisplay,
     'font-serif': t.fontDisplay,
     'font-mono': t.fontMono,
+    'font-reading': t.fontReading || t.fontDisplay,
     // App-level semantic tokens (read by index.css, components and canvas drawing).
     'lq-bg': t.bg,
     'lq-surface': t.surface,
@@ -101,7 +102,8 @@ function block(t) {
     .map(([k, val]) => `  --${k}: ${val};`)
     .join('\n');
   const ty = t.type || {};
-  const fam = (f) => (f === 'mono' ? 'var(--font-mono)' : f === 'display' ? 'var(--font-display)' : 'var(--font-sans)');
+  const fam = (f) =>
+    f === 'mono' ? 'var(--font-mono)' : f === 'display' ? 'var(--font-display)' : f === 'reading' ? 'var(--font-reading)' : 'var(--font-sans)';
   const rule = (sel, props) => {
     const body = Object.entries(props)
       .filter(([, v]) => v !== undefined && v !== null)
