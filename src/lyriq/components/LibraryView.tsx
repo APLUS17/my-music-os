@@ -21,6 +21,10 @@ import {
 import type { ImportedBeat, SongSession } from '../types';
 import LookSettingsSheet from './LookSettingsSheet';
 
+/** Optional public feedback link (form, email, Discord). Hidden when unset. */
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
+const DEVICE_NOTE = 'Songs and beats are saved on this device only.';
+
 export type LibraryTab = 'songs' | 'beats';
 type LibraryFilter = 'all' | 'songs' | 'beats';
 
@@ -532,6 +536,7 @@ export default function LibraryView({
                   Or drag &amp; drop an audio file anywhere
                 </p>
               )}
+              <p className="mt-6 text-[11px] text-[var(--lq-muted)]">{DEVICE_NOTE}</p>
             </div>
           </div>
         </div>
@@ -751,6 +756,22 @@ export default function LibraryView({
                   );
                 })}
               </div>
+              <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
+                {DEVICE_NOTE}
+                {FEEDBACK_URL ? (
+                  <>
+                    {' '}
+                    <a
+                      href={FEEDBACK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 hover:text-[var(--lq-ink)]"
+                    >
+                      Send feedback
+                    </a>
+                  </>
+                ) : null}
+              </p>
             </motion.div>
           </>
         ) : null}
