@@ -976,10 +976,21 @@ function MasterPlaybackDock({
   );
   const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
   const canSwipeUpForLyrics = Boolean(onOpenLiveLyrics && activeTakes.length > 0);
-  const dockHint = getDockHint({
-    isRecording: isRecording || isCountingDown,
-    canOpenLyrics: canSwipeUpForLyrics,
-  });
+  const canTapForLyrics = canSwipeUpForLyrics && !isRecording && !isCountingDown;
+
+  /** Expanded dock, bottom left: opens the timed lyrics, same as swiping the sheet up. */
+  const renderLyricsButton = () => (
+    <button
+      type="button"
+      onClick={() => onOpenLiveLyrics?.()}
+      disabled={!canTapForLyrics}
+      className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors active:scale-95 text-zinc-200 hover:text-white disabled:text-zinc-600 disabled:cursor-not-allowed disabled:active:scale-100"
+      title={canSwipeUpForLyrics ? 'Lyrics (or swipe up)' : 'Record a take to see its lyrics'}
+      aria-label={canSwipeUpForLyrics ? 'Open lyrics' : 'Open lyrics. Record a take first'}
+    >
+      <LyricsQuoteIcon className="w-[26px] h-[26px]" />
+    </button>
+  );
 
   const renderMenuButton = (compact: boolean) => (
     <div className="relative shrink-0" ref={menuWrapRef}>
@@ -1295,16 +1306,12 @@ function MasterPlaybackDock({
               <span className="text-zinc-500">{hasTimeline ? formatTime(totalDuration) : '–:––'}</span>
             </div>
 
-            {/* 4. Transport: more, record, play */}
+            {/* 4. Transport: lyrics, record, play. Dock options live on the collapsed bar's dots. */}
             <div className="grid grid-cols-3 items-center px-[26px] pt-3.5">
-              <div className="flex justify-start">{renderMenuButton(false)}</div>
+              <div className="flex justify-start">{renderLyricsButton()}</div>
               <div className="flex justify-center">{renderRecordButton(false)}</div>
               <div className="flex justify-end">{renderPlayButton(false)}</div>
             </div>
-
-            {dockHint && (
-              <p className="mt-3 text-center text-[12.5px] text-zinc-500">{dockHint}</p>
-            )}
 
           </div>
         </motion.div>
@@ -1313,11 +1320,24 @@ function MasterPlaybackDock({
   );
 }
 
-/** One quiet hint line under the dock transport. */
-export function getDockHint({ isRecording, canOpenLyrics }: { isRecording: boolean; canOpenLyrics: boolean }): string | null {
-  if (isRecording) return null;
-  if (canOpenLyrics) return 'Swipe up for lyrics';
-  return null;
+/** Speech bubble with closing quote marks: the dock's lyrics button. Uses currentColor so it follows the theme. */
+function LyricsQuoteIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M6.5 3.75h11a2.75 2.75 0 0 1 2.75 2.75v7.5a2.75 2.75 0 0 1-2.75 2.75H10l-3.6 3.1c-.5.43-1.15.08-1.15-.57V16.7A2.75 2.75 0 0 1 3.75 14V6.5A2.75 2.75 0 0 1 6.5 3.75Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.1 7.6a1.55 1.55 0 1 1 0 3.1c.02.82-.4 1.6-1.25 2.05l-.5-.62c.5-.38.7-.83.66-1.5A1.55 1.55 0 0 1 9.1 7.6Zm5 0a1.55 1.55 0 1 1 0 3.1c.02.82-.4 1.6-1.25 2.05l-.5-.62c.5-.38.7-.83.66-1.5A1.55 1.55 0 0 1 14.1 7.6Z"
+        fill="currentColor"
+        transform="translate(12 10.1) scale(1.2) translate(-11.55 -10.2)"
+      />
+    </svg>
+  );
 }
 
 export default memo(MasterPlaybackDock);
