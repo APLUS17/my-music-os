@@ -1856,6 +1856,7 @@ export default function App() {
           onSelectSession={handleSelectSession}
           onCreateSession={handleCreateNewSession}
           onDeleteSession={handleDeleteSession}
+          onRenameSession={handleRenameSession}
           onToggleFavoriteSession={handleToggleFavoriteSession}
           onImportBeatFiles={handleImportBeatFilesToLibrary}
           onDeleteBeat={handleDeleteBeatFromLibrary}
