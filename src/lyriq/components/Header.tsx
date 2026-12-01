@@ -14,7 +14,6 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { SongSession, ImportedBeat, BeatAnalysis } from '../types';
-import ThemeSwitcher from './ThemeSwitcher';
 import {
   createImmediateBeat,
   decodeBeatFile,
@@ -472,7 +471,6 @@ function Header({
                       </button>
                     </div>
                   )}
-                  <ThemeSwitcher />
                 </div>
               )}
             </div>

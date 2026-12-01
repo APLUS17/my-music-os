@@ -6,10 +6,12 @@ import {
   Music2,
   PenLine,
   Plus,
+  Settings,
   Upload,
 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../types';
 import { WorksWheel, type WorksWheelItem } from './ui/works-wheel';
+import LookSettingsSheet from './LookSettingsSheet';
 
 export type LibraryTab = 'songs' | 'beats';
 type LibraryFilter = 'all' | 'songs' | 'beats';
@@ -118,6 +120,7 @@ export default function LibraryView({
 }: LibraryViewProps) {
   const [filter, setFilter] = useState<LibraryFilter>('all');
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
 
@@ -391,17 +394,18 @@ export default function LibraryView({
         <button
           type="button"
           onClick={onCloseLibrary}
+          aria-label="Back to studio"
           className="pointer-events-auto inline-flex items-center gap-2 text-xs font-medium tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer min-h-[44px]"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Studio</span>
+          <span className="hidden sm:inline">Studio</span>
         </button>
 
         {/* Minimal Filter Tabs */}
         <div
           role="tablist"
           aria-label="Filter library"
-          className="pointer-events-auto flex items-center gap-5"
+          className="pointer-events-auto flex items-center gap-4 sm:gap-5"
         >
           {(['all', 'songs', 'beats'] as const).map((tab) => {
             const active = filter === tab;
@@ -425,7 +429,7 @@ export default function LibraryView({
         </div>
 
         {/* Minimal Actions */}
-        <div className="pointer-events-auto flex items-center gap-4">
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-4">
           <input
             ref={beatInputRef}
             type="file"
@@ -457,8 +461,20 @@ export default function LibraryView({
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">New</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setIsSettingsOpen(true)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer min-h-[44px] min-w-[44px] justify-center"
+            title="Settings: theme and font"
+            aria-label="Settings"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
         </div>
       </header>
+
+      <LookSettingsSheet open={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
       {/* Drag-and-drop overlay for audio files */}
       {isDraggingFile && (
