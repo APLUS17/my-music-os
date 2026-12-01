@@ -49,8 +49,19 @@ export interface LibraryViewProps {
 
 const BEAT_PREFIX = 'beat:';
 
-// Every song and beat card uses the LYRQ logo as its cover art.
-const COVER_ART = '/lyrq-cover.jpg';
+// Curated dark studio, vinyl, synth, and moody atmospheric cover art from Unsplash
+const COVER_ART_POOL = [
+  'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1571330735066-03aaa9429d89?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1516280440614-37939bbacd81?auto=format&fit=crop&w=900&q=80',
+];
 
 // Accents the hero backdrop grades to, picked per song so each swipe swings the color.
 // A song's own `coverAccent` wins when it has one.
@@ -75,6 +86,9 @@ function hashString(input: string): number {
   return hash;
 }
 
+function getCoverForId(id: string): string {
+  return COVER_ART_POOL[hashString(id) % COVER_ART_POOL.length];
+}
 
 function getAccentForId(id: string): string {
   return ACCENT_POOL[hashString(`${id}:accent`) % ACCENT_POOL.length];
@@ -233,7 +247,7 @@ export default function LibraryView({
         kind: 'song',
         name,
         title: headlineFor(name),
-        image: COVER_ART,
+        image: getCoverForId(session.id),
         credit,
         meta,
         accent: session.coverAccent || getAccentForId(session.id),
@@ -253,7 +267,7 @@ export default function LibraryView({
         kind: 'beat',
         name,
         title: headlineFor(name),
-        image: COVER_ART,
+        image: getCoverForId(key),
         credit: 'BEAT.',
         meta,
         accent: getAccentForId(key),
@@ -420,6 +434,7 @@ export default function LibraryView({
           onIndexChange={setIndex}
           onActivate={(i) => openSlide(items[i])}
           brand="LYRIQ"
+          backgroundImage="/lyrq-cover.jpg"
           label={filter === 'beats' ? 'Beats' : filter === 'songs' ? 'Songs' : 'Library'}
           onBack={onCloseLibrary}
           backLabel="Studio"
