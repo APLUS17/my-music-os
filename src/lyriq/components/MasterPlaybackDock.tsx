@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Play,
   Pause,
@@ -71,52 +71,30 @@ export interface SectionColorPalette {
   dim: string;
 }
 
+/** Each section type's own hue. Verse is amber everywhere, never the theme accent, so every section reads ahead of the playhead. */
+const SECTION_HEX: Partial<Record<SectionType, string>> = {
+  verse: '#f59e0b', // Amber / Gold
+  chorus: '#38bdf8', // Sky / Cyan
+  hook: '#38bdf8',
+  bridge: '#a855f7', // Purple / Violet
+  'pre-chorus': '#34d399', // Emerald / Mint
+  intro: '#fb7185', // Coral / Rose
+  outro: '#818cf8', // Indigo / Lavender
+};
+
+function hexToRgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Same hue at three strengths: played vs upcoming differ by opacity only, never by hue. */
 export function getSectionColorPalette(type?: SectionType): SectionColorPalette {
-  switch (type) {
-    case 'verse':
-      return {
-        solid: '#f59e0b', // Amber / Gold
-        translucent: accent(0.55),
-        dim: accent(0.22)
-      };
-    case 'chorus':
-    case 'hook':
-      return {
-        solid: '#38bdf8', // Sky / Cyan
-        translucent: 'rgba(56, 189, 248, 0.55)',
-        dim: 'rgba(56, 189, 248, 0.22)'
-      };
-    case 'bridge':
-      return {
-        solid: '#a855f7', // Purple / Violet
-        translucent: 'rgba(168, 85, 247, 0.55)',
-        dim: 'rgba(168, 85, 247, 0.22)'
-      };
-    case 'pre-chorus':
-      return {
-        solid: '#34d399', // Emerald / Mint
-        translucent: 'rgba(52, 211, 153, 0.55)',
-        dim: 'rgba(52, 211, 153, 0.22)'
-      };
-    case 'intro':
-      return {
-        solid: '#fb7185', // Coral / Rose
-        translucent: 'rgba(251, 113, 133, 0.55)',
-        dim: 'rgba(251, 113, 133, 0.22)'
-      };
-    case 'outro':
-      return {
-        solid: '#818cf8', // Indigo / Lavender
-        translucent: 'rgba(129, 140, 248, 0.55)',
-        dim: 'rgba(129, 140, 248, 0.22)'
-      };
-    default:
-      return {
-        solid: '#f59e0b',
-        translucent: accent(0.55),
-        dim: accent(0.22)
-      };
-  }
+  const hex = (type && SECTION_HEX[type]) || SECTION_HEX.verse!;
+  return {
+    solid: hex,
+    translucent: hexToRgba(hex, 0.7),
+    dim: hexToRgba(hex, 0.38),
+  };
 }
 
 /**
@@ -129,6 +107,10 @@ export function sectionBarFill(type: SectionType | undefined, isActive: boolean,
   if (isActive) return isPast ? palette.solid : palette.translucent;
   return isPast ? palette.translucent : palette.dim;
 }
+
+/** Collapsed bar: how long a still finger must rest before it scrubs, and how far it must move to count as a drag. */
+const COLLAPSED_HOLD_MS = 220;
+const COLLAPSED_MOVE_PX = 8;
 
 function formatTime(seconds: number): string {
   if (isNaN(seconds) || seconds < 0) return '0:00';
@@ -826,7 +808,113 @@ function MasterPlaybackDock({
       ? Math.min(100, Math.max(0, (displayedTime / effectiveDuration) * 100))
       : 0;
 
-  const renderCanvas = (className: string) => (
+  // --- COLLAPSED BAR GESTURE: tap expands, hold or horizontal drag scrubs, swipe up expands ---
+  // A PWA gets no haptics, so a tap must never move the song. Scrubbing starts only after a short
+  // hold or a clearly horizontal drag; the time pill follows the finger as feedback.
+  const collapsedGestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    timer: ReturnType<typeof setTimeout> | null;
+    mode: 'pending' | 'scrub' | 'done';
+  } | null>(null);
+  const [isCollapsedScrubbing, setIsCollapsedScrubbing] = useState(false);
+
+  const endCollapsedGesture = useCallback(() => {
+    const g = collapsedGestureRef.current;
+    if (g?.timer) clearTimeout(g.timer);
+    collapsedGestureRef.current = null;
+    setIsCollapsedScrubbing(false);
+  }, []);
+
+  const startCollapsedScrub = useCallback((clientX: number) => {
+    const g = collapsedGestureRef.current;
+    if (!g || g.mode !== 'pending') return;
+    if (g.timer) clearTimeout(g.timer);
+    g.timer = null;
+    g.mode = 'scrub';
+    isDraggingRef.current = true;
+    setIsCollapsedScrubbing(true);
+    handleScrub(clientX, true);
+  }, [handleScrub]);
+
+  useEffect(() => () => {
+    if (collapsedGestureRef.current?.timer) clearTimeout(collapsedGestureRef.current.timer);
+  }, []);
+
+  const collapsedCanvasHandlers = {
+    onPointerDown: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      e.stopPropagation();
+      if (isRecording || isCountingDown) return;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      endCollapsedGesture();
+      const g = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        timer: null as ReturnType<typeof setTimeout> | null,
+        mode: 'pending' as const,
+      };
+      collapsedGestureRef.current = g;
+      g.timer = setTimeout(() => startCollapsedScrub(collapsedGestureRef.current?.lastX ?? g.startX), COLLAPSED_HOLD_MS);
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      g.lastX = e.clientX;
+      if (g.mode === 'scrub') {
+        handleScrub(e.clientX, false);
+        return;
+      }
+      if (g.mode !== 'pending') return;
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (dy < -COLLAPSED_MOVE_PX && Math.abs(dy) > Math.abs(dx)) {
+        // Swipe up on the waveform opens the sheet, like the rest of the bar.
+        g.mode = 'done';
+        if (g.timer) clearTimeout(g.timer);
+        setIsMinimized(false);
+      } else if (Math.abs(dx) > COLLAPSED_MOVE_PX && Math.abs(dx) > Math.abs(dy)) {
+        startCollapsedScrub(e.clientX);
+      } else if (Math.abs(dy) > COLLAPSED_MOVE_PX) {
+        g.mode = 'done'; // vertical wobble or swipe down: do nothing
+        if (g.timer) clearTimeout(g.timer);
+      }
+    },
+    onPointerUp: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      const mode = g.mode;
+      endCollapsedGesture();
+      if (mode === 'scrub') handleScrubEnd();
+      else if (mode === 'pending') setIsMinimized(false); // a plain tap opens the dock
+    },
+    onPointerCancel: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      const mode = g.mode;
+      endCollapsedGesture();
+      if (mode === 'scrub') handleScrubEnd();
+    },
+  };
+
+  const renderCanvas = (className: string) => isMinimized ? (
+    <canvas
+      ref={setCanvasRef}
+      className={className}
+      role="slider"
+      aria-label="Song position. Tap to open the dock, hold and drag to scrub"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(effectiveDuration)}
+      aria-valuenow={Math.round(displayedTime)}
+      aria-valuetext={formatTime(displayedTime)}
+      {...collapsedCanvasHandlers}
+    />
+  ) : (
     <canvas
       ref={setCanvasRef}
       className={className}
@@ -1134,7 +1222,9 @@ function MasterPlaybackDock({
                 onClick={() => setIsMinimized(false)}
                 style={{ left: `clamp(56px, ${playheadPct}%, calc(100% - 56px))` }}
                 data-lq="time-pill"
-                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
+                className={`absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 transition-transform before:absolute before:-inset-x-2 before:-inset-y-2.5 ${
+                  isCollapsedScrubbing ? 'scale-125 origin-bottom' : ''
+                }`}
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"
               >
