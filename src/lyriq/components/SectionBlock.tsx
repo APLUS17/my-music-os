@@ -280,7 +280,7 @@ function SectionBlock({
       onDragEnd={() => setIsDragging(false)}
       className={`group relative mb-7 transition-all duration-200 ${
         isDragging
-          ? 'z-50 scale-[1.015] bg-[#1d1d1f]/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
+          ? 'z-50 scale-[1.015] bg-ios-sheet/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
           : isReorderMode
             ? 'rounded-xl px-3 py-2.5 bg-white/[0.03] border border-white/[0.08]'
             : isFocused
@@ -349,6 +349,7 @@ function SectionBlock({
                   if (isReorderMode) return;
                   setIsTypeDropdownOpen(!isTypeDropdownOpen);
                 }}
+                data-lq="section-label"
                 className={`hit-44 flex items-center gap-1 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap ${
                   isCurrentlyPlaying
                     ? 'text-zinc-100'
@@ -541,6 +542,7 @@ function SectionBlock({
         {isCurrentlyPlaying && activeLineIndex !== null && activeLineIndex >= 0 && lines.length > 0 && (
           <div
             aria-hidden="true"
+            data-lq="lyric"
             className="absolute inset-0 z-0 pointer-events-none select-none text-[17px] sm:text-[19px] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
           >
             {lines.map((line, idx, arr) => (
@@ -549,7 +551,7 @@ function SectionBlock({
                   data-active-lyric-line={idx === activeLineIndex ? 'true' : undefined}
                   className={
                     idx === activeLineIndex
-                      ? 'bg-amber-500/20 rounded-[4px] shadow-[0_0_0_3px_rgba(41,151,255,0.18)] box-decoration-clone transition-colors duration-200'
+                      ? 'bg-amber-500/20 rounded-[4px] shadow-[0_0_0_3px_rgb(var(--lq-accent-rgb)/0.18)] box-decoration-clone transition-colors duration-200'
                       : undefined
                   }
                 >
@@ -563,6 +565,7 @@ function SectionBlock({
         {rhymeElements && (
           <div
             aria-hidden="true"
+            data-lq="lyric"
             className="absolute inset-0 z-20 pointer-events-none select-none text-[17px] sm:text-[19px] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
           >
             {rhymeElements}
@@ -593,6 +596,7 @@ function SectionBlock({
           placeholder={section.placeholder || 'Start writing your lyrics...'}
           rows={2}
           spellCheck={false}
+          data-lq="lyric"
           className={`notes-textarea relative z-10 w-full bg-transparent border-0 outline-none focus:outline-none focus:ring-0 text-ios-text text-[17px] sm:text-[19px] leading-[1.65] font-sans placeholder:text-zinc-600 select-text tracking-[-0.01em] p-0 m-0 block overflow-hidden resize-none ${
             isReorderMode ? 'pointer-events-none opacity-60' : ''
           }`}

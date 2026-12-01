@@ -67,6 +67,25 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    grow (sheets 20px, cards 28px). Components only had hard-coded hex surfaces, drop shadows and a few
    uppercase labels swapped. Song-section colors are untouched and remain the only warm accent.
 
+12. **Swappable design systems (ours).** Apple (#11) is the default; other systems are entries in
+   `themes/themes.json` (role colors, fonts, radii, shadow, source URL). `npm run themes`
+   (`scripts/themes/build-themes.mjs`) expands each into `themes/themes.css` as a `:root[data-theme=id]`
+   override of every token the Tailwind classes read (zinc + amber scales, `ios-*`, white/black, radii,
+   shadows, fonts) plus `--lq-*` semantic tokens. The mapping is by role, so light themes work too
+   (`white` = ink, `black` = page). Pick with `?theme=<id>` (remembered) or Settings in the songs
+   menu (`components/LookSettingsSheet.tsx`); `themes/index.ts` has the inline boot script that sets the
+   theme before first paint. Components use tokens only (`bg-ios-sheet`, `bg-[var(--lq-cta)]`, ...);
+   canvas drawing reads them via `lib/themeColors.ts` (`ink()`, `accent()`). To add a system: add a
+   JSON entry, run `npm run themes`. Section colors stay per-section in every theme.
+   An optional `type` block applies the system's DESIGN.md typography (font weights incl. Linear's 510/590,
+   font features, title/label/lyric/lyric-view/time-pill styles) through `data-lq` hooks on those elements;
+   `fontNote` records which fonts are the spec's and which are free substitutes.
+   **Font pairs** are a separate user setting (`fonts.pairs` in the same JSON, default `unbounded`):
+   a UI font (buttons, menus, titles) plus a label font (section labels, time pills), all free Google
+   Fonts. They are emitted as `html:root[data-font=id]` so they beat any theme; lyrics keep the theme's
+   text face via `--lq-font-lyric`. Pick with `?font=<id>` (`?font=theme` = the theme's own fonts) or
+   Settings > Font.
+
 ## Server side (ours, not vendored)
 
 - `src/app/api/transcribe-audio` -> Groq Whisper with word timestamps, your written lyrics as the

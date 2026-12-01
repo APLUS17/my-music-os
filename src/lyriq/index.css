@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* Swappable design systems. Apple (below, in @theme) is the default; every other system lives in
+   themes/themes.json and is generated into themes.css as a [data-theme] override of the same tokens.
+   Pick one with ?theme=<id> (remembered) or the Look switcher in the songs menu. */
+@import "./themes/themes.css";
 
 @theme {
   /* LYRIQ Apple-style tokens (see /launch and the design-system doc).
@@ -73,18 +77,37 @@
 }
 
 :root {
-  --bg: #000000;
-  --ink: #f5f5f7;
-  --accent: #2997ff;
-  caret-color: #2997ff;
+  /* App-level semantic tokens. Defaults = Apple; themes.css overrides them per design system. */
+  --lq-bg: #000000;
+  --lq-surface: #1d1d1f;
+  --lq-elevated: #333336;
+  --lq-keyline: #282828;
+  --lq-ink: #f5f5f7;
+  --lq-ink-rgb: 245 245 247;
+  --lq-muted: #86868b;
+  --lq-accent: #2997ff;
+  --lq-accent-strong: #0071e3;
+  --lq-accent-rgb: 41 151 255;
+  --lq-on-accent: #ffffff;
+  --lq-cta: #0071e3;
+  --lq-cta-hover: #0077ed;
+  --lq-on-cta: #ffffff;
+  --lq-glass: rgba(29, 29, 31, 0.86);
+  --lq-tracking: -0.224px;
+  /* Lyrics keep this face when the user picks a UI font pair (Settings > Font). */
+  --lq-font-lyric: var(--font-sans);
+  --bg: var(--lq-bg);
+  --ink: var(--lq-ink);
+  --accent: var(--lq-accent);
+  caret-color: var(--lq-accent);
 }
 
 @layer base {
   html, body {
-    background-color: #000000;
-    color: #f5f5f7;
-    font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
-    letter-spacing: -0.224px;
+    background-color: var(--lq-bg);
+    color: var(--lq-ink);
+    font-family: var(--font-sans);
+    letter-spacing: var(--lq-tracking);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
@@ -97,12 +120,12 @@
 
 /* Electric Link text selection */
 ::selection {
-  background: rgba(41, 151, 255, 0.35);
-  color: #f5f5f7;
+  background: rgb(var(--lq-accent-rgb) / 0.35);
+  color: var(--lq-ink);
 }
 
 textarea, input {
-  caret-color: #2997ff;
+  caret-color: var(--lq-accent);
 }
 
 .font-mono {
@@ -119,16 +142,16 @@ textarea, input {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #333336;
+  background: var(--lq-elevated);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #6e6e73;
+  background: var(--lq-muted);
 }
 
 /* Frosted glass surface */
 .ios-glass {
-  background: rgba(29, 29, 31, 0.86);
+  background: var(--lq-glass);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
 }

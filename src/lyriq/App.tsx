@@ -1984,7 +1984,7 @@ export default function App() {
               aria-modal="true"
               aria-labelledby="reanalyze-modal-title"
             >
-              <div className="w-full max-w-md rounded-2xl bg-[#1d1d1f] border border-white/12 p-5 text-white">
+              <div className="w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
                 <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-white">
                   Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
                 </h3>
