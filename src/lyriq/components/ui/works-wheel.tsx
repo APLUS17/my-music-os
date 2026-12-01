@@ -602,14 +602,14 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
               <h1 className="text-2xl sm:text-4xl font-semibold tracking-tight text-foreground">
                 {label}
               </h1>
-              <p className="mt-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] text-muted-foreground">
+              <p className="mt-1.5 text-[11px] sm:text-xs tracking-[-0.12px] text-muted-foreground">
                 {count === 0 ? "Empty" : hint}
               </p>
               {count > 0 && (
                 <button
                   type="button"
                   onClick={() => to(1)}
-                  className="mt-4 text-[11px] font-mono uppercase tracking-[0.18em] text-foreground/75 hover:text-foreground transition-colors cursor-pointer"
+                  className="mt-4 text-[15px] font-medium tracking-[-0.2px] text-foreground/75 hover:text-foreground transition-colors cursor-pointer"
                 >
                   Browse {count} {count === 1 ? "item" : "items"} ↓
                 </button>
@@ -641,7 +641,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                 className="absolute left-1/2 top-1/2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground rounded-2xl"
                 style={{ willChange: "transform, opacity" }}
               >
-                <div className="group relative h-full w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-white/12 shadow-xl shadow-black/50">
+                <div className="group relative h-full w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-white/12 shadow-xl">
                   {!imageFailed && item.image ? (
                     <img
                       src={item.image}
@@ -659,7 +659,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                     <div
                       className="h-full w-full"
                       style={{
-                        background: `radial-gradient(circle at 25% 20%, ${item.accentColor || "#e5a93c"}45, transparent 60%), linear-gradient(145deg, #1c1c1e 0%, #09090b 100%)`,
+                        background: `radial-gradient(circle at 25% 20%, ${item.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, #1d1d1f 0%, #000000 100%)`,
                       }}
                     />
                   )}
@@ -696,7 +696,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                         onSelectItem(activeItem, safeActiveIndex);
                       }
                     }}
-                    className="group relative w-full aspect-[3/4] max-h-[52vh] overflow-hidden rounded-[14px] bg-[#141414] ring-1 ring-white/15 shadow-2xl shadow-black/70 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                    className="group relative w-full aspect-[3/4] max-h-[52vh] overflow-hidden rounded-[28px] bg-[#1d1d1f] ring-1 ring-[#333336] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     aria-label={activeItem ? `Open ${activeItem.title}` : "Open item"}
                   >
                     {activeItem && (
@@ -727,7 +727,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                             transition={{ duration: reduceMotion ? 0 : 0.35 }}
                             className="absolute inset-0 h-full w-full"
                             style={{
-                              background: `radial-gradient(circle at 25% 20%, ${activeItem.accentColor || "#e5a93c"}45, transparent 60%), linear-gradient(145deg, #1c1c1e 0%, #09090b 100%)`,
+                              background: `radial-gradient(circle at 25% 20%, ${activeItem.accentColor || "#333336"}40, transparent 60%), linear-gradient(180deg, #1d1d1f 0%, #000000 100%)`,
                             }}
                           />
                         )}
@@ -749,13 +749,13 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                   {/* Apex Marker Dot */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-[0_0_14px_rgba(229,169,60,0.6)]"
+                    className="pointer-events-none absolute top-1/2 z-10 -translate-y-1/2 rounded-full shadow-[0_0_14px_rgba(41,151,255,0)]"
                     style={{
                       left: "calc(32% - 16px)",
                       width: 13,
                       height: 13,
                       marginLeft: -13,
-                      backgroundColor: "#e5a93c",
+                      backgroundColor: "#2997ff",
                     }}
                   />
 
@@ -797,7 +797,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
               style={{ opacity: 0 }}
             >
               <div className="min-w-0 flex flex-col gap-2">
-                <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+                <div className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] tracking-[-0.12px] text-muted-foreground">
                   <span className="shrink-0">
                     {String(safeActiveIndex + 1).padStart(2, "0")} /{" "}
                     {String(count).padStart(2, "0")}
@@ -815,7 +815,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                     <button
                       type="button"
                       onClick={() => onSelectItem(activeItem, safeActiveIndex)}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-foreground transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-3.5 py-1.5 text-[11px] font-medium tracking-[-0.12px] text-foreground transition-colors cursor-pointer"
                     >
                       <span>{actionLabel}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -823,7 +823,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                   ) : activeItem.href ? (
                     <a
                       href={activeItem.href}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.16em] text-foreground transition-colors"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/12 hover:bg-white/20 px-3.5 py-1.5 text-[11px] font-medium tracking-[-0.12px] text-foreground transition-colors"
                     >
                       <span>{actionLabel}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -834,7 +834,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
                     <button
                       type="button"
                       onClick={() => onSecondaryAction(activeItem, safeActiveIndex)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-medium tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                     >
                       <span>{secondaryLabel}</span>
                     </button>
@@ -845,7 +845,7 @@ export const WorksWheel = React.forwardRef<HTMLElement, WorksWheelProps>(
               <button
                 type="button"
                 onClick={() => to(0)}
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors cursor-pointer backdrop-blur-md"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/10 px-3 py-1.5 font-mono text-[10px] tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer backdrop-blur-md"
                 title="Return to Circle View (Home)"
               >
                 <CircleDot className="h-3 w-3" />

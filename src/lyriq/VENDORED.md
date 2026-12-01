@@ -60,6 +60,13 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    track's `latency`; otherwise it falls back to the old reading. Safari reports no `outputLatency`, so
    iPhone still undercounts until loopback calibration lands.
 
+11. **Apple-style look (ours).** `index.css` remaps the theme to the LYRIQ design system (the same tokens as
+   `/launch`): the `amber-*` scale now resolves to Electric Link blue (#2997ff), `zinc-*` and `ios-*` to the
+   Apple grays (Obsidian, Carbon #1d1d1f, Steel, Ash, Porcelain), titles use SF Pro Display instead of
+   Cormorant, `font-mono` is SF Pro with tabular figures, Tailwind shadows become a 1px keyline and radii
+   grow (sheets 20px, cards 28px). Components only had hard-coded hex surfaces, drop shadows and a few
+   uppercase labels swapped. Song-section colors are untouched and remain the only warm accent.
+
 ## Server side (ours, not vendored)
 
 - `src/app/api/transcribe-audio` -> Groq Whisper with word timestamps, your written lyrics as the
@@ -71,4 +78,4 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
 ## Re-syncing
 
 Copy upstream `src/{components,hooks,services,utils,lib}`, `App.tsx`, `types.ts`, `index.css` over
-this folder, re-apply the nine differences above, run `npx tsc --noEmit` and `npx vitest run src/lyriq`.
+this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vitest run src/lyriq`.

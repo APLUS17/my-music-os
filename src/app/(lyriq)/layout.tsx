@@ -33,11 +33,11 @@ export default function LyriqRootLayout({ children }: Readonly<{ children: React
   return (
     <html lang="en">
       <head>
-        {/* Cormorant Garamond (titles) and Inter (body fallback). The service worker caches them for offline use. */}
+        {/* Inter is the stand-in for SF Pro on non-Apple devices (Apple devices use the system SF Pro). The service worker caches it for offline use. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Inter:wght@300;400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

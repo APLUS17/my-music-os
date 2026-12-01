@@ -308,7 +308,7 @@ export default function LibraryView({
 
       {/* Centered Empty State Card */}
       <div className="relative z-10 flex max-w-sm flex-col items-center text-center px-4">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-[#e5a93c] shadow-[0_0_28px_rgba(229,169,60,0.14)]">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-[#2997ff]">
           <EmptyIcon className="h-5 w-5" />
         </div>
 
@@ -326,7 +326,7 @@ export default function LibraryView({
                 type="button"
                 onClick={() => beatInputRef.current?.click()}
                 disabled={isImportingBeat}
-                className="inline-flex items-center gap-2 rounded-full bg-white text-black hover:bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#0071e3] text-white hover:bg-[#0077ed] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isImportingBeat ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -338,7 +338,7 @@ export default function LibraryView({
               <button
                 type="button"
                 onClick={handleStartSong}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/10 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/10 px-4 py-2 text-xs font-medium tracking-[-0.12px] text-foreground transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Start a Song</span>
@@ -349,7 +349,7 @@ export default function LibraryView({
               <button
                 type="button"
                 onClick={handleStartSong}
-                className="inline-flex items-center gap-2 rounded-full bg-white text-black hover:bg-white/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#0071e3] text-white hover:bg-[#0077ed] px-4 py-2 text-xs font-semibold tracking-[-0.12px] transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Start a Song</span>
@@ -358,7 +358,7 @@ export default function LibraryView({
                 type="button"
                 onClick={() => beatInputRef.current?.click()}
                 disabled={isImportingBeat}
-                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/10 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-foreground transition-colors disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.05] hover:bg-white/10 px-4 py-2 text-xs font-medium tracking-[-0.12px] text-foreground transition-colors disabled:opacity-50 cursor-pointer"
               >
                 {isImportingBeat ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -371,7 +371,7 @@ export default function LibraryView({
           )}
         </div>
 
-        <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground/60">
+        <p className="mt-4 font-mono text-[10px] tracking-[-0.12px] text-muted-foreground/60">
           Or drag & drop an audio file anywhere
         </p>
       </div>
@@ -391,7 +391,7 @@ export default function LibraryView({
         <button
           type="button"
           onClick={onCloseLibrary}
-          className="pointer-events-auto inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground transition-colors cursor-pointer min-h-[44px]"
+          className="pointer-events-auto inline-flex items-center gap-2 text-xs font-medium tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors cursor-pointer min-h-[44px]"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Studio</span>
@@ -412,7 +412,7 @@ export default function LibraryView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setFilter(tab)}
-                className={`hit-44 text-[11px] font-mono uppercase tracking-[0.18em] py-1 transition-colors cursor-pointer ${
+                className={`hit-44 text-[15px] font-medium tracking-[-0.2px] capitalize py-1 transition-colors cursor-pointer ${
                   active
                     ? 'text-foreground border-b border-foreground'
                     : 'text-muted-foreground/65 hover:text-foreground'
@@ -438,7 +438,7 @@ export default function LibraryView({
             type="button"
             onClick={() => beatInputRef.current?.click()}
             disabled={isImportingBeat}
-            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer min-h-[44px] min-w-[44px] justify-center"
+            className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[-0.12px] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 cursor-pointer min-h-[44px] min-w-[44px] justify-center"
             title="Import Beat"
           >
             {isImportingBeat ? (
@@ -452,7 +452,7 @@ export default function LibraryView({
           <button
             type="button"
             onClick={handleStartSong}
-            className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.16em] text-foreground hover:opacity-75 transition-opacity cursor-pointer min-h-[44px] min-w-[44px] justify-center"
+            className="inline-flex items-center gap-1.5 text-xs font-medium tracking-[-0.12px] text-foreground hover:opacity-75 transition-opacity cursor-pointer min-h-[44px] min-w-[44px] justify-center"
           >
             <Plus className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">New</span>
@@ -462,12 +462,12 @@ export default function LibraryView({
 
       {/* Drag-and-drop overlay for audio files */}
       {isDraggingFile && (
-        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#e5a93c]/70 bg-black/80 backdrop-blur-md">
-          <Upload className="h-7 w-7 text-[#e5a93c] mb-3" />
+        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#2997ff]/70 bg-black/80 backdrop-blur-md">
+          <Upload className="h-7 w-7 text-[#2997ff] mb-3" />
           <p className="text-sm font-medium text-foreground">
             Drop audio to add to your Beat Library
           </p>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="mt-1 font-mono text-[11px] tracking-[-0.12px] text-muted-foreground">
             MP3 · WAV · M4A · FLAC
           </p>
         </div>
