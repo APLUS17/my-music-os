@@ -60,6 +60,7 @@
   --font-serif: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-reading: "Inter Variable", "Inter", system-ui, sans-serif;
+  --lq-font-lyric: "Inter Variable", "Inter", system-ui, sans-serif;
   --lq-bg: #08090a;
   --lq-surface: #0f1011;
   --lq-elevated: #2a2c31;
@@ -176,6 +177,7 @@
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-reading: "Inter", system-ui, sans-serif;
+  --lq-font-lyric: "Inter", system-ui, sans-serif;
   --lq-bg: #181825;
   --lq-surface: #1e1e2e;
   --lq-elevated: #45475a;
@@ -254,6 +256,7 @@
   --font-serif: "Newsreader", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-reading: "Newsreader", Georgia, serif;
+  --lq-font-lyric: "Newsreader", Georgia, serif;
   --lq-bg: #e9e4d8;
   --lq-surface: #f4efe4;
   --lq-elevated: #d8d2c4;
@@ -361,6 +364,7 @@
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-reading: "Inter", system-ui, sans-serif;
+  --lq-font-lyric: "Inter", system-ui, sans-serif;
   --lq-bg: #ffffff;
   --lq-surface: #ffffff;
   --lq-elevated: #e3e3e3;
@@ -476,6 +480,7 @@
   --font-serif: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
   --font-mono: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
   --font-reading: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
+  --lq-font-lyric: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
   --lq-bg: #f2f5f7;
   --lq-surface: #ffffff;
   --lq-elevated: #dfe3e8;
@@ -586,6 +591,7 @@
   --font-serif: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --font-reading: "Inter Variable", "Inter", system-ui, sans-serif;
+  --lq-font-lyric: "Inter Variable", "Inter", system-ui, sans-serif;
   --lq-bg: #121214;
   --lq-surface: #232426;
   --lq-elevated: #45464d;
@@ -698,6 +704,7 @@
   --font-serif: "EB Garamond", Georgia, serif;
   --font-mono: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
   --font-reading: "EB Garamond", Georgia, serif;
+  --lq-font-lyric: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
   --lq-bg: #0d0021;
   --lq-surface: #05010d;
   --lq-elevated: #2a2140;
@@ -811,6 +818,7 @@
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-reading: "Inter", system-ui, sans-serif;
+  --lq-font-lyric: "Inter", system-ui, sans-serif;
   --lq-bg: #fffdf9;
   --lq-surface: #ffffff;
   --lq-elevated: #f5f5f5;
@@ -923,6 +931,7 @@
   --font-serif: "Inter", system-ui, sans-serif;
   --font-mono: "Inter", system-ui, sans-serif;
   --font-reading: "Source Serif 4", Georgia, serif;
+  --lq-font-lyric: "Source Serif 4", Georgia, serif;
   --lq-bg: #f6f5f4;
   --lq-surface: #ffffff;
   --lq-elevated: #e9e8e6;
@@ -975,4 +984,90 @@
   font-family: var(--font-sans);
   background-color: #e6f3fe;
   color: #0075de;
+}
+
+/* Font pair: IBM Plex (IBM Plex Sans + IBM Plex Mono) */
+html:root[data-font="plex"] {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", system-ui, sans-serif;
+  --font-serif: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Syne (Syne + Space Mono) */
+html:root[data-font="syne"] {
+  --font-sans: "Syne", system-ui, sans-serif;
+  --font-display: "Syne", system-ui, sans-serif;
+  --font-serif: "Syne", system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Unbounded (Unbounded + JetBrains Mono) */
+html:root[data-font="unbounded"] {
+  --font-sans: "Unbounded", system-ui, sans-serif;
+  --font-display: "Unbounded", system-ui, sans-serif;
+  --font-serif: "Unbounded", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Bricolage (Bricolage Grotesque + DM Mono) */
+html:root[data-font="bricolage"] {
+  --font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-serif: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Sora (Sora + Martian Mono) */
+html:root[data-font="sora"] {
+  --font-sans: "Sora", system-ui, sans-serif;
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-serif: "Sora", system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Rubik (Rubik + Azeret Mono) */
+html:root[data-font="rubik"] {
+  --font-sans: "Rubik", system-ui, sans-serif;
+  --font-display: "Rubik", system-ui, sans-serif;
+  --font-serif: "Rubik", system-ui, sans-serif;
+  --font-mono: "Azeret Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Familjen (Familjen Grotesk + IBM Plex Mono) */
+html:root[data-font="familjen"] {
+  --font-sans: "Familjen Grotesk", system-ui, sans-serif;
+  --font-display: "Familjen Grotesk", system-ui, sans-serif;
+  --font-serif: "Familjen Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Outfit (Outfit + Red Hat Mono) */
+html:root[data-font="outfit"] {
+  --font-sans: "Outfit", system-ui, sans-serif;
+  --font-display: "Outfit", system-ui, sans-serif;
+  --font-serif: "Outfit", system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+}
+
+/* Font pair: Archivo (Archivo + Archivo) */
+html:root[data-font="archivo"] {
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --font-display: "Archivo", system-ui, sans-serif;
+  --font-serif: "Archivo", system-ui, sans-serif;
+  --font-mono: "Archivo", system-ui, sans-serif;
+}
+html:root[data-font="archivo"] [data-lq="section-label"],
+html:root[data-font="archivo"] [data-lq="time-pill"] {
+  font-stretch: 125%;
+}
+
+html:root[data-font] [data-lq="lyric"],
+html:root[data-font] [data-lq="karaoke-line"] {
+  font-family: var(--lq-font-lyric);
+}
+html:root[data-font] [data-lq="section-label"],
+html:root[data-font] [data-lq="time-pill"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

@@ -94,6 +94,8 @@
   --lq-on-cta: #ffffff;
   --lq-glass: rgba(29, 29, 31, 0.86);
   --lq-tracking: -0.224px;
+  /* Lyrics keep this face when the user picks a UI font pair (Settings > Font). */
+  --lq-font-lyric: var(--font-sans);
   --bg: var(--lq-bg);
   --ink: var(--lq-ink);
   --accent: var(--lq-accent);

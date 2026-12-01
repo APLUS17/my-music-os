@@ -346,7 +346,7 @@
       "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
       "tracking": "-0.01em",
       "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap",
-      "fontNote": "Inter Variable (free, the spec's UI font); S\u00f6hne/S\u00f6hne Breit are only for Splice marketing headlines and are left out",
+      "fontNote": "Inter Variable (free, the spec's UI font); Söhne/Söhne Breit are only for Splice marketing headlines and are left out",
       "type": {
         "weights": {
           "medium": 500,
@@ -595,5 +595,74 @@
         }
       }
     }
-  ]
+  ],
+  "fonts": {
+    "default": "unbounded",
+    "pairs": [
+      {
+        "id": "plex",
+        "label": "IBM Plex",
+        "ui": "IBM Plex Sans",
+        "labels": "IBM Plex Mono",
+        "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "syne",
+        "label": "Syne",
+        "ui": "Syne",
+        "labels": "Space Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+      },
+      {
+        "id": "unbounded",
+        "label": "Unbounded",
+        "ui": "Unbounded",
+        "labels": "JetBrains Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      },
+      {
+        "id": "bricolage",
+        "label": "Bricolage",
+        "ui": "Bricolage Grotesque",
+        "labels": "DM Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+      },
+      {
+        "id": "sora",
+        "label": "Sora",
+        "ui": "Sora",
+        "labels": "Martian Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "rubik",
+        "label": "Rubik",
+        "ui": "Rubik",
+        "labels": "Azeret Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&family=Azeret+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "familjen",
+        "label": "Familjen",
+        "ui": "Familjen Grotesk",
+        "labels": "IBM Plex Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "outfit",
+        "label": "Outfit",
+        "ui": "Outfit",
+        "labels": "Red Hat Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "archivo",
+        "label": "Archivo",
+        "ui": "Archivo",
+        "labels": "Archivo",
+        "href": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..700&display=swap",
+        "labelStretch": "125%"
+      }
+    ]
+  }
 }
