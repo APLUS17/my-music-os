@@ -9,6 +9,7 @@ import {
   Music2,
   PenLine,
   Plus,
+  Settings2,
   Trash2,
   Upload,
   X,
@@ -18,6 +19,7 @@ import {
   type HeroCarouselItem,
 } from '@/components/ui/hero-carousel';
 import type { ImportedBeat, SongSession } from '../types';
+import LookSettingsSheet from './LookSettingsSheet';
 
 export type LibraryTab = 'songs' | 'beats';
 type LibraryFilter = 'all' | 'songs' | 'beats';
@@ -196,6 +198,7 @@ export default function LibraryView({
   const [menuOpen, setMenuOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
 
@@ -704,6 +707,18 @@ export default function LibraryView({
                   )}
                   Import beat
                 </button>
+                <button
+                  type="button"
+                  className={sheetRow}
+                  onClick={() => {
+                    closeMenu();
+                    setLookOpen(true);
+                  }}
+                >
+                  <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
+                  Settings
+                  <span className="ml-auto text-xs text-[var(--lq-muted)]">Theme &amp; font</span>
+                </button>
               </div>
 
               <div
@@ -740,6 +755,8 @@ export default function LibraryView({
           </>
         ) : null}
       </AnimatePresence>
+
+      <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 
       {/* Drag-and-drop overlay for audio files */}
       {isDraggingFile && (
