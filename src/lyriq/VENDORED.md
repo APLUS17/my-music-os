@@ -72,8 +72,8 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    (`scripts/themes/build-themes.mjs`) expands each into `themes/themes.css` as a `:root[data-theme=id]`
    override of every token the Tailwind classes read (zinc + amber scales, `ios-*`, white/black, radii,
    shadows, fonts) plus `--lq-*` semantic tokens. The mapping is by role, so light themes work too
-   (`white` = ink, `black` = page). Pick with `?theme=<id>` (remembered) or Settings (gear) in the
-   library (`components/LookSettingsSheet.tsx`); `themes/index.ts` has the inline boot script that sets the
+   (`white` = ink, `black` = page). Pick with `?theme=<id>` (remembered) or Settings in the songs
+   menu (`components/LookSettingsSheet.tsx`); `themes/index.ts` has the inline boot script that sets the
    theme before first paint. Components use tokens only (`bg-ios-sheet`, `bg-[var(--lq-cta)]`, ...);
    canvas drawing reads them via `lib/themeColors.ts` (`ink()`, `accent()`). To add a system: add a
    JSON entry, run `npm run themes`. Section colors stay per-section in every theme.

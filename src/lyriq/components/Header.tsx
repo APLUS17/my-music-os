@@ -11,8 +11,10 @@ import {
   Pencil,
   Disc3,
   ChevronLeft,
-  RefreshCw
+  RefreshCw,
+  Settings
 } from 'lucide-react';
+import LookSettingsSheet from './LookSettingsSheet';
 import { SongSession, ImportedBeat, BeatAnalysis } from '../types';
 import {
   createImmediateBeat,
@@ -94,6 +96,7 @@ function Header({
   onReanalyzeBeat,
 }: HeaderProps) {
   const [isSessionDropdownOpen, setIsSessionDropdownOpen] = useState(false);
+  const [isLookOpen, setIsLookOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [tempTitle, setTempTitle] = useState(activeSessionTitle);
   const [isBpmEditing, setIsBpmEditing] = useState(false);
@@ -471,6 +474,19 @@ function Header({
                       </button>
                     </div>
                   )}
+                  <div className="px-2 pt-1.5 pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSessionDropdownOpen(false);
+                        setIsLookOpen(true);
+                      }}
+                      className="w-full min-h-[44px] py-1.5 px-2.5 rounded-lg hover:bg-white/5 text-[11px] font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Settings: theme and font</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -738,6 +754,7 @@ function Header({
           </div>
         </div>
       )}
+      <LookSettingsSheet open={isLookOpen} onClose={() => setIsLookOpen(false)} />
     </header>
   );
 }

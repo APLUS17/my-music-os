@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, X } from 'lucide-react';
 import {
   FONT_PAIRS,
@@ -49,10 +50,11 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Look settings">
+  // Portal to <body> so the sheet sits above the dock no matter where it is opened from.
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Look settings">
       <button type="button" aria-label="Close settings" onClick={onClose} className="absolute inset-0 bg-black/60 cursor-default" />
       <div className="relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" />
@@ -116,7 +118,8 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
           <p className="mt-2 text-xs text-muted-foreground">Changes buttons, menus, titles and labels. Lyrics keep the theme&apos;s text font.</p>
         </section>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
