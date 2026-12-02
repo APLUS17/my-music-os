@@ -61,6 +61,12 @@ export function formatAiError(err: unknown, context: AiErrorContext): string {
     return 'The AI request timed out. Try again in a moment.';
   }
 
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return context === 'transcription'
+      ? 'You are offline. Take saved. Retry transcription when you are back online.'
+      : 'You are offline. Try again when you are back online.';
+  }
+
   if (err instanceof TypeError) {
     return 'Network error: check your internet connection and try again.';
   }

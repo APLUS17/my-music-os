@@ -21,6 +21,10 @@ import {
 import type { ImportedBeat, SongSession } from '../types';
 import LookSettingsSheet from './LookSettingsSheet';
 
+/** Optional public feedback link (form, email, Discord). Hidden when unset. */
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
+const DEVICE_NOTE = 'Songs and beats are saved on this device only.';
+
 export type LibraryTab = 'songs' | 'beats';
 type LibraryFilter = 'all' | 'songs' | 'beats';
 
@@ -90,24 +94,6 @@ function getAccentForId(id: string): string {
   return ACCENT_POOL[hashString(`${id}:accent`) % ACCENT_POOL.length];
 }
 
-/** "SAT NOV 15", like the hero's date label. */
-function formatShortDate(ms: number | undefined): string | undefined {
-  if (!ms || !Number.isFinite(ms)) return undefined;
-  const d = new Date(ms);
-  if (Number.isNaN(d.getTime())) return undefined;
-  return d
-    .toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-    .replace(/,/g, '')
-    .toUpperCase();
-}
-
-function sessionTimestamp(session: SongSession): number | undefined {
-  if (session.updatedAtTimestamp) return session.updatedAtTimestamp;
-  const parsed = Date.parse(session.updatedAt);
-  if (Number.isFinite(parsed)) return parsed;
-  return session.createdAt;
-}
-
 /** Break a title into two balanced lines for the editorial headline. */
 function headlineFor(title: string): string {
   const words = title.trim().split(/\s+/);
@@ -128,14 +114,6 @@ function headlineFor(title: string): string {
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
-
-function formatDuration(sec: number): string {
-  if (!Number.isFinite(sec) || sec <= 0) return '0:00';
-  const total = Math.round(sec);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
 }
 
 function getFirstLyricLine(session: SongSession): string | undefined {
@@ -218,19 +196,6 @@ export default function LibraryView({
   const items = useMemo<LibrarySlide[]>(() => {
     const songItems: LibrarySlide[] = startedSessions.map((session) => {
       const name = session.title?.trim() || 'Untitled Track';
-      const meta: string[] = [];
-      const date = formatShortDate(sessionTimestamp(session));
-      if (date) meta.push(date);
-      const sectionCount = session.sections.length;
-      if (sectionCount > 0) {
-        meta.push(`${sectionCount} ${sectionCount === 1 ? 'SECTION' : 'SECTIONS'}`);
-      }
-      if (session.importedBeat?.duration) {
-        meta.push(formatDuration(session.importedBeat.duration));
-      } else if (session.bpm) {
-        meta.push(`${session.bpm} BPM`);
-      }
-
       const firstLine = getFirstLyricLine(session);
       const credit = firstLine
         ? `“${truncate(firstLine, 34)}”`
@@ -245,7 +210,6 @@ export default function LibraryView({
         title: headlineFor(name),
         image: getCoverForId(session.id),
         credit,
-        meta,
         accent: session.coverAccent || getAccentForId(session.id),
         isFavorite: session.isFavorite,
       };
@@ -254,10 +218,6 @@ export default function LibraryView({
     const beatItems: LibrarySlide[] = beats.map((beat) => {
       const key = `${BEAT_PREFIX}${beat.id}`;
       const name = beat.name?.trim() || 'Untitled Beat';
-      const meta: string[] = [];
-      if (beat.bpm) meta.push(`${Math.round(beat.bpm)} BPM`);
-      if (beat.key) meta.push(beat.key);
-      if (beat.duration > 0) meta.push(formatDuration(beat.duration));
       return {
         id: key,
         kind: 'beat',
@@ -265,7 +225,6 @@ export default function LibraryView({
         title: headlineFor(name),
         image: getCoverForId(key),
         credit: 'BEAT.',
-        meta,
         accent: getAccentForId(key),
       };
     });
@@ -430,36 +389,12 @@ export default function LibraryView({
           onIndexChange={setIndex}
           onActivate={(i) => openSlide(items[i])}
           brand="LYRIQ"
+          backgroundImage="/lyrq-wallpaper.jpg"
           label={filter === 'beats' ? 'Beats' : filter === 'songs' ? 'Songs' : 'Library'}
           onBack={onCloseLibrary}
           backLabel="Studio"
           onMenu={() => setMenuOpen(true)}
           className="h-svh"
-          actions={
-            focused ? (
-              <>
-                {focusedBeat ? (
-                  <button
-                    type="button"
-                    onClick={() => onCreateSongWithBeat(focusedBeat)}
-                    className={glassBtn}
-                    style={{ backgroundColor: 'rgb(255 255 255 / 0.14)', color: '#f5f5f7' }}
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>New song</span>
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => openSlide(focused)}
-                  className={primaryBtn}
-                >
-                  <span>{focusedBeat ? 'Use beat' : 'Open'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </>
-            ) : null
-          }
         />
       ) : (
         <div className="flex h-full w-full flex-col">
@@ -532,6 +467,7 @@ export default function LibraryView({
                   Or drag &amp; drop an audio file anywhere
                 </p>
               )}
+              <p className="mt-6 text-[11px] text-[var(--lq-muted)]">{DEVICE_NOTE}</p>
             </div>
           </div>
         </div>
@@ -751,6 +687,22 @@ export default function LibraryView({
                   );
                 })}
               </div>
+              <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
+                {DEVICE_NOTE}
+                {FEEDBACK_URL ? (
+                  <>
+                    {' '}
+                    <a
+                      href={FEEDBACK_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline underline-offset-4 hover:text-[var(--lq-ink)]"
+                    >
+                      Send feedback
+                    </a>
+                  </>
+                ) : null}
+              </p>
             </motion.div>
           </>
         ) : null}

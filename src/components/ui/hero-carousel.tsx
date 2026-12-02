@@ -62,6 +62,12 @@ export interface HeroCarouselProps {
   onIndexChange?: (index: number) => void
   /** Fires when the focused card is tapped again, or Enter is pressed. @default undefined */
   onActivate?: (index: number) => void
+  /**
+   * Fixed wallpaper behind every slide. When set, the backdrop shows this
+   * image (still graded to the focused slide's accent) instead of the
+   * focused card's photo. @default undefined
+   */
+  backgroundImage?: string
   /** Wordmark in the middle of the top bar. @default undefined */
   brand?: React.ReactNode
   /** Renders the "Back" control when provided. @default undefined */
@@ -136,6 +142,7 @@ export function HeroCarousel({
   defaultIndex = 0,
   onIndexChange,
   onActivate,
+  backgroundImage,
   brand,
   onBack,
   backLabel = "Back",
@@ -309,7 +316,7 @@ export function HeroCarousel({
           transition={swing}
         >
           <motion.img
-            src={active.image}
+            src={backgroundImage ?? active.image}
             alt=""
             aria-hidden
             draggable={false}
