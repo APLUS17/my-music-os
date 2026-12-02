@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpLeft,
   GalleryHorizontal,
-  Heart,
   List,
   Loader2,
   Menu,
@@ -237,7 +236,6 @@ export default function LibraryView({
   onCreateSession,
   onDeleteSession,
   onRenameSession,
-  onToggleFavoriteSession,
   onImportBeatFiles,
   isImportingBeat = false,
 }: LibraryViewProps) {
@@ -589,17 +587,12 @@ export default function LibraryView({
             >
               <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" />
               <div className="flex items-center justify-between px-3 pb-1">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--lq-muted)]">
-                    {menuSong ? 'Song' : 'Library'}
-                  </p>
-                  <p
-                    className="truncate text-lg font-semibold"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {menuSong?.name ?? 'Library'}
-                  </p>
-                </div>
+                <p
+                  className="min-w-0 truncate text-lg font-semibold"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {menuSong?.name ?? 'Menu'}
+                </p>
                 <button
                   type="button"
                   onClick={closeMenu}
@@ -633,18 +626,6 @@ export default function LibraryView({
                     </form>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className={sheetRow}
-                        onClick={() => {
-                          const song = menuSong;
-                          closeMenu();
-                          openSlide(song);
-                        }}
-                      >
-                        <ArrowRight className="h-4 w-4 text-[var(--lq-accent)]" />
-                        Open song
-                      </button>
                       {onRenameSession ? (
                         <button
                           type="button"
@@ -653,19 +634,6 @@ export default function LibraryView({
                         >
                           <PenLine className="h-4 w-4 text-[var(--lq-muted)]" />
                           Rename
-                        </button>
-                      ) : null}
-                      {onToggleFavoriteSession ? (
-                        <button
-                          type="button"
-                          className={sheetRow}
-                          onClick={() => onToggleFavoriteSession(menuSong.id)}
-                        >
-                          <Heart
-                            className="h-4 w-4 text-[var(--lq-muted)]"
-                            fill={menuSong.isFavorite ? 'currentColor' : 'none'}
-                          />
-                          {menuSong.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
                         </button>
                       ) : null}
                       <button
@@ -686,17 +654,6 @@ export default function LibraryView({
                 <>
                   {menuSong ? <div className="my-1 h-px bg-[var(--lq-keyline)]" /> : null}
                   <div className="py-1">
-                    <button
-                      type="button"
-                      className={sheetRow}
-                      onClick={() => {
-                        closeMenu();
-                        handleStartSong();
-                      }}
-                    >
-                      <Plus className="h-4 w-4 text-[var(--lq-muted)]" />
-                      New song
-                    </button>
                     <button
                       type="button"
                       className={sheetRow}
@@ -723,7 +680,6 @@ export default function LibraryView({
                     >
                       <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
                       Settings
-                      <span className="ml-auto text-xs text-[var(--lq-muted)]">Theme &amp; font</span>
                     </button>
                   </div>
                   <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
