@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowLeft,
   ArrowRight,
-  Disc3,
-  Heart,
+  ArrowUpLeft,
+  GalleryHorizontal,
+  List,
   Loader2,
-  Music2,
+  Menu,
+  MoreHorizontal,
   PenLine,
   Plus,
   Settings2,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import {
   HeroCarousel,
+  gradientImage,
   type HeroCarouselItem,
 } from '@/components/ui/hero-carousel';
 import type { ImportedBeat, SongSession } from '../types';
@@ -26,7 +28,8 @@ const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
 const DEVICE_NOTE = 'Songs and beats are saved on this device only.';
 
 export type LibraryTab = 'songs' | 'beats';
-type LibraryFilter = 'all' | 'songs' | 'beats';
+type LibraryLayout = 'carousel' | 'list';
+const LAYOUT_KEY = 'lyriq.library.layout';
 
 export interface LibraryViewProps {
   sessions: SongSession[];
@@ -47,7 +50,8 @@ export interface LibraryViewProps {
   isImportingBeat?: boolean;
 }
 
-const BEAT_PREFIX = 'beat:';
+/** Id of the "+ New" card that always leads the carousel. */
+const NEW_ID = '__new__';
 
 // Curated dark studio, vinyl, synth, and moody atmospheric cover art from Unsplash
 const COVER_ART_POOL = [
@@ -112,23 +116,6 @@ function headlineFor(title: string): string {
   return `${words.slice(0, best).join(' ')}\n${words.slice(best).join(' ')}`;
 }
 
-function truncate(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
-}
-
-function getFirstLyricLine(session: SongSession): string | undefined {
-  for (const section of session.sections) {
-    const rawLines = (section.text || '').split(/\r?\n/);
-    for (const raw of rawLines) {
-      const trimmed = raw.trim();
-      if (trimmed.length > 0) {
-        return trimmed;
-      }
-    }
-  }
-  return undefined;
-}
-
 /** Returns true once a song has a custom title, lyrics, a recorded take, or an attached beat. */
 function isSessionStarted(session: SongSession): boolean {
   if (
@@ -146,105 +133,195 @@ function isSessionStarted(session: SongSession): boolean {
   );
 }
 
+/** Artwork for the "+ New" card: a plus on a soft gradient, no photo. */
+function newCardImage(): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#2a2a2e'/><stop offset='1' stop-color='#0a0a0b'/></linearGradient></defs><rect width='600' height='800' fill='url(#g)'/><rect x='292' y='250' width='16' height='120' rx='8' fill='#f5f5f7'/><rect x='240' y='302' width='120' height='16' rx='8' fill='#f5f5f7'/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function sessionTime(session: SongSession): number {
+  return session.updatedAtTimestamp ?? session.createdAt ?? 0;
+}
+
+/** "Today", "Yesterday", a weekday this week, else a short date. */
+function dateLine(session: SongSession): string {
+  const t = sessionTime(session);
+  if (!t) return session.updatedAt || '';
+  const d = new Date(t);
+  const now = new Date();
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
+  return d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+  });
+}
+
+function readLayout(): LibraryLayout {
+  try {
+    return window.localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'carousel';
+  } catch {
+    return 'carousel';
+  }
+}
+
 interface LibrarySlide extends HeroCarouselItem {
   id: string;
-  kind: 'song' | 'beat';
   /** Plain title, for the menu and labels (the slide title may hold a line break). */
   name: string;
   isFavorite?: boolean;
 }
 
+/** Carousel | List switch. `onPhoto` keeps it light-on-dark over the carousel art. */
+function LayoutToggle({
+  layout,
+  onChange,
+  onPhoto = false,
+}: {
+  layout: LibraryLayout;
+  onChange: (next: LibraryLayout) => void;
+  onPhoto?: boolean;
+}) {
+  const options: { id: LibraryLayout; label: string; Icon: typeof List }[] = [
+    { id: 'carousel', label: 'Carousel', Icon: GalleryHorizontal },
+    { id: 'list', label: 'List', Icon: List },
+  ];
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Library layout"
+      className={`inline-flex items-center gap-0.5 rounded-full p-0.5 ${
+        onPhoto
+          ? 'bg-[rgb(0_0_0/0.35)] backdrop-blur-md'
+          : 'bg-[rgb(var(--lq-ink-rgb)/0.08)]'
+      }`}
+    >
+      {options.map(({ id, label, Icon }) => {
+        const active = layout === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={label}
+            onClick={() => onChange(id)}
+            className={`flex h-9 w-11 items-center justify-center rounded-full transition-colors cursor-pointer ${
+              onPhoto
+                ? active
+                  ? 'bg-[rgb(255_255_255/0.22)] text-[#f5f5f7]'
+                  : 'text-[rgb(245_245_247/0.65)]'
+                : active
+                  ? 'bg-[var(--lq-elevated)] text-[var(--lq-ink)] shadow-sm'
+                  : 'text-[var(--lq-muted)]'
+            }`}
+          >
+            <Icon className="h-[18px] w-[18px]" />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function LibraryView({
   sessions,
   activeSessionId,
-  beats,
   onCloseLibrary,
   onSelectSession,
   onCreateSession,
   onDeleteSession,
   onRenameSession,
-  onToggleFavoriteSession,
   onImportBeatFiles,
-  onDeleteBeat,
-  onRenameBeat,
-  onUseBeatInCurrentSong,
-  onCreateSongWithBeat,
   isImportingBeat = false,
 }: LibraryViewProps) {
-  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [layout, setLayoutState] = useState<LibraryLayout>(readLayout);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Song the menu acts on. List rows set it; the carousel uses the focused card. */
+  const [menuSongId, setMenuSongId] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const dragDepthRef = useRef(0);
 
+  const setLayout = useCallback((next: LibraryLayout) => {
+    setLayoutState(next);
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, next);
+    } catch {
+      // Storage blocked: the choice just lasts this visit.
+    }
+  }, []);
+
   const startedSessions = useMemo(
-    () => sessions.filter(isSessionStarted),
+    () =>
+      sessions
+        .filter(isSessionStarted)
+        .sort((a, b) => sessionTime(b) - sessionTime(a)),
     [sessions],
   );
 
-  const beatByKey = useMemo(() => {
-    const map = new Map<string, ImportedBeat>();
-    for (const beat of beats) {
-      map.set(`${BEAT_PREFIX}${beat.id}`, beat);
-    }
-    return map;
-  }, [beats]);
+  const songSlides = useMemo<LibrarySlide[]>(
+    () =>
+      startedSessions.map((session) => {
+        const name = session.title?.trim() || 'Untitled Track';
+        return {
+          id: session.id,
+          name,
+          title: headlineFor(name),
+          image: getCoverForId(session.id),
+          accent: session.coverAccent || getAccentForId(session.id),
+          isFavorite: session.isFavorite,
+        };
+      }),
+    [startedSessions],
+  );
 
-  const items = useMemo<LibrarySlide[]>(() => {
-    const songItems: LibrarySlide[] = startedSessions.map((session) => {
-      const name = session.title?.trim() || 'Untitled Track';
-      const firstLine = getFirstLyricLine(session);
-      const credit = firstLine
-        ? `“${truncate(firstLine, 34)}”`
-        : session.importedBeat?.name
-          ? `ON ${truncate(session.importedBeat.name, 28)}`
-          : 'BY YOU.';
+  // Songs only. The "+ New" card always leads.
+  const items = useMemo<LibrarySlide[]>(
+    () => [
+      {
+        id: NEW_ID,
+        name: 'New song',
+        title: 'New\nsong',
+        image: newCardImage(),
+        accent: '#6e6e73',
+      },
+      ...songSlides,
+    ],
+    [songSlides],
+  );
 
-      return {
-        id: session.id,
-        kind: 'song',
-        name,
-        title: headlineFor(name),
-        image: getCoverForId(session.id),
-        credit,
-        accent: session.coverAccent || getAccentForId(session.id),
-        isFavorite: session.isFavorite,
-      };
-    });
-
-    const beatItems: LibrarySlide[] = beats.map((beat) => {
-      const key = `${BEAT_PREFIX}${beat.id}`;
-      const name = beat.name?.trim() || 'Untitled Beat';
-      return {
-        id: key,
-        kind: 'beat',
-        name,
-        title: headlineFor(name),
-        image: getCoverForId(key),
-        credit: 'BEAT.',
-        accent: getAccentForId(key),
-      };
-    });
-
-    if (filter === 'songs') return songItems;
-    if (filter === 'beats') return beatItems;
-    return [...songItems, ...beatItems];
-  }, [startedSessions, beats, filter]);
-
-  // Focus the song you came from; otherwise the newest first slide.
+  // Focus the song you came from; otherwise the newest song (or "+ New").
   const [index, setIndex] = useState(() => {
     const at = items.findIndex((it) => it.id === activeSessionId);
-    return at >= 0 ? at : 0;
+    if (at >= 0) return at;
+    return items.length > 1 ? 1 : 0;
   });
   const focusedIndex = Math.min(index, Math.max(0, items.length - 1));
   const focused = items[focusedIndex];
-  const focusedBeat = focused ? beatByKey.get(focused.id) : undefined;
+  const focusedIsNew = focused?.id === NEW_ID;
+
+  const menuSong = useMemo<LibrarySlide | undefined>(() => {
+    if (menuSongId) return songSlides.find((s) => s.id === menuSongId);
+    if (layout === 'carousel' && focused && focused.id !== NEW_ID) return focused;
+    return undefined;
+  }, [menuSongId, songSlides, layout, focused]);
+
+  const openMenu = useCallback((songId: string | null = null) => {
+    setMenuSongId(songId);
+    setMenuOpen(true);
+  }, []);
 
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
+    setMenuSongId(null);
     setRenaming(null);
     setConfirmDelete(false);
   }, []);
@@ -262,35 +339,28 @@ export default function LibraryView({
   const openSlide = useCallback(
     (slide: LibrarySlide | undefined) => {
       if (!slide) return;
-      const beat = beatByKey.get(slide.id);
-      if (beat) {
-        onUseBeatInCurrentSong(beat);
+      if (slide.id === NEW_ID) {
+        handleStartSong();
         return;
       }
       onSelectSession(slide.id);
     },
-    [beatByKey, onSelectSession, onUseBeatInCurrentSong],
+    [handleStartSong, onSelectSession],
   );
 
   const handleRename = (value: string) => {
-    if (!focused) return;
-    const trimmed = value.trim();
-    if (focusedBeat) {
-      if (trimmed) onRenameBeat?.(focusedBeat.id, trimmed);
-    } else {
-      onRenameSession?.(focused.id, trimmed);
-    }
+    if (!menuSong) return;
+    onRenameSession?.(menuSong.id, value.trim());
     setRenaming(null);
   };
 
   const handleDelete = () => {
-    if (!focused) return;
+    if (!menuSong) return;
     if (!confirmDelete) {
       setConfirmDelete(true);
       return;
     }
-    if (focusedBeat) onDeleteBeat(focusedBeat.id);
-    else onDeleteSession(focused.id);
+    onDeleteSession(menuSong.id);
     closeMenu();
   };
 
@@ -331,39 +401,12 @@ export default function LibraryView({
     }
   };
 
-  const emptyConfig = useMemo(() => {
-    if (filter === 'beats') {
-      return {
-        icon: Disc3,
-        title: 'No beats yet',
-        description:
-          'Upload an MP3, WAV, or M4A instrumental to auto-arrange sections and write over.',
-      };
-    }
-    if (filter === 'songs') {
-      return {
-        icon: PenLine,
-        title: 'No songs started yet',
-        description:
-          'Write your first lyric or record a vocal take to add a song to your library.',
-      };
-    }
-    return {
-      icon: Music2,
-      title: 'Your library is empty',
-      description:
-        'Start a new song or drop in a beat to build your studio catalog.',
-    };
-  }, [filter]);
-
-  const EmptyIcon = emptyConfig.icon;
-
   const primaryBtn =
     'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--lq-cta)] px-5 text-sm font-semibold text-[var(--lq-on-cta)] transition-colors hover:bg-[var(--lq-cta-hover)] cursor-pointer';
-  const glassBtn =
-    'inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm font-medium backdrop-blur-md transition-colors cursor-pointer';
   const sheetRow =
     'flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 text-left text-[15px] transition-colors hover:bg-[rgb(var(--lq-ink-rgb)/0.06)] disabled:opacity-40 cursor-pointer';
+  const barBtn =
+    'inline-flex min-h-[44px] items-center gap-1 text-[15px] font-medium text-[var(--lq-muted)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer';
 
   return (
     <div
@@ -382,98 +425,135 @@ export default function LibraryView({
         className="hidden"
       />
 
-      {items.length > 0 ? (
-        <HeroCarousel
-          items={items}
-          index={focusedIndex}
-          onIndexChange={setIndex}
-          onActivate={(i) => openSlide(items[i])}
-          brand="LYRIQ"
-          backgroundImage="/lyrq-wallpaper.jpg"
-          label={filter === 'beats' ? 'Beats' : filter === 'songs' ? 'Songs' : 'Library'}
-          onBack={onCloseLibrary}
-          backLabel="Studio"
-          onMenu={() => setMenuOpen(true)}
-          className="h-svh"
-        />
-      ) : (
-        <div className="flex h-full w-full flex-col">
-          <header className="flex items-center justify-between px-4 pt-[calc(1rem+env(safe-area-inset-top))] sm:px-8">
-            <button
-              type="button"
-              onClick={onCloseLibrary}
-              className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-[var(--lq-muted)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Studio</span>
-            </button>
-            <span
-              className="text-sm font-semibold tracking-[0.06em]"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              LYRIQ
-            </span>
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              className="inline-flex min-h-[44px] items-center text-sm font-medium text-[var(--lq-muted)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer"
-            >
-              Menu
-            </button>
-          </header>
-          <div className="flex flex-1 items-center justify-center px-6">
-            <div className="flex max-w-sm flex-col items-center text-center">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--lq-keyline)] bg-[var(--lq-surface)] text-[var(--lq-accent)]">
-                <EmptyIcon className="h-5 w-5" />
-              </div>
-              <h2
-                className="text-2xl font-semibold tracking-tight"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {emptyConfig.title}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--lq-muted)]">
-                {emptyConfig.description}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <button type="button" onClick={handleStartSong} className={primaryBtn}>
-                  <Plus className="h-4 w-4" />
-                  <span>Start a song</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => beatInputRef.current?.click()}
-                  disabled={isImportingBeat}
-                  className={`${glassBtn} border border-[var(--lq-keyline)] bg-[var(--lq-surface)] disabled:opacity-50`}
-                >
-                  {isImportingBeat ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Upload className="h-4 w-4" />
-                  )}
-                  <span>Upload beat</span>
-                </button>
-              </div>
-              {filter !== 'all' ? (
-                <button
-                  type="button"
-                  onClick={() => setFilter('all')}
-                  className="mt-4 min-h-[44px] text-xs text-[var(--lq-muted)] underline underline-offset-4 cursor-pointer"
-                >
-                  Show everything
-                </button>
-              ) : (
-                <p className="mt-4 font-mono text-[11px] text-[var(--lq-muted)]">
-                  Or drag &amp; drop an audio file anywhere
-                </p>
-              )}
-              <p className="mt-6 text-[11px] text-[var(--lq-muted)]">{DEVICE_NOTE}</p>
+      {layout === 'carousel' ? (
+        <>
+          <HeroCarousel
+            items={items}
+            index={focusedIndex}
+            onIndexChange={setIndex}
+            onActivate={(i) => openSlide(items[i])}
+            brand="LYRIQ"
+            backgroundImage="/lyrq-wallpaper.jpg"
+            label="Songs"
+            onBack={onCloseLibrary}
+            backLabel="Studio"
+            onMenu={() => openMenu()}
+            className="h-svh"
+          />
+          {/* Layout switch, just under the top bar. */}
+          <div className="pointer-events-none absolute inset-x-0 top-[calc(4.25rem+env(safe-area-inset-top))] z-20 flex justify-center">
+            <div className="pointer-events-auto">
+              <LayoutToggle layout={layout} onChange={setLayout} onPhoto />
             </div>
           </div>
+          {/* One fixed action under the strip, for whichever card is in the middle. */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 flex justify-center">
+            <button
+              type="button"
+              onClick={() => openSlide(focused)}
+              className={`pointer-events-auto ${primaryBtn} min-w-[180px] justify-center`}
+            >
+              {focusedIsNew ? (
+                <>
+                  <Plus className="h-4 w-4" />
+                  <span>Start a song</span>
+                </>
+              ) : (
+                <>
+                  <span>Open song</span>
+                  <ArrowRight className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="flex h-full w-full flex-col">
+          <header className="flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+            <button type="button" onClick={onCloseLibrary} className={barBtn}>
+              <ArrowUpLeft className="h-4 w-4" />
+              <span>Studio</span>
+            </button>
+            <LayoutToggle layout={layout} onChange={setLayout} />
+            <button
+              type="button"
+              onClick={() => openMenu()}
+              aria-haspopup="dialog"
+              className={barBtn}
+            >
+              <span>Menu</span>
+              <Menu className="h-4 w-4" />
+            </button>
+          </header>
+
+          <h1
+            className="px-5 pt-6 pb-3 text-[34px] font-bold leading-tight tracking-tight"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            Songs
+          </h1>
+
+          <ul className="flex-1 overflow-y-auto px-3 pb-[calc(7rem+env(safe-area-inset-bottom))]">
+            {songSlides.length === 0 ? (
+              <li className="px-2 pt-10 text-center text-sm text-[var(--lq-muted)]">
+                No songs yet. Tap + to start one.
+              </li>
+            ) : null}
+            {songSlides.map((song) => {
+              const session = startedSessions.find((s) => s.id === song.id)!;
+              return (
+                <li key={song.id} className="flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => onSelectSession(song.id)}
+                    className="flex min-w-0 flex-1 items-center gap-4 rounded-2xl px-2 py-2 text-left transition-colors hover:bg-[rgb(var(--lq-ink-rgb)/0.05)] cursor-pointer"
+                  >
+                    <img
+                      src={song.image}
+                      alt=""
+                      draggable={false}
+                      onError={(e) => {
+                        const img = e.currentTarget;
+                        if (img.dataset.fallback) return;
+                        img.dataset.fallback = '1';
+                        img.src = gradientImage(song.accent);
+                      }}
+                      className="h-16 w-16 shrink-0 rounded-xl border border-[var(--lq-keyline)] object-cover"
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[17px] font-semibold">
+                        {song.name}
+                      </span>
+                      <span className="block truncate text-[15px] text-[var(--lq-muted)]">
+                        {dateLine(session)}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openMenu(song.id)}
+                    aria-label={`More for ${song.name}`}
+                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer"
+                  >
+                    <MoreHorizontal className="h-5 w-5" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <button
+            type="button"
+            onClick={handleStartSong}
+            aria-label="New song"
+            className="fixed right-5 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--lq-accent)] text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer"
+          >
+            <Plus className="h-7 w-7" />
+          </button>
         </div>
       )}
 
-      {/* Menu: actions for the focused song or beat, plus library-wide ones. */}
+      {/* Menu: actions for one song, plus library-wide ones. */}
       <AnimatePresence>
         {menuOpen ? (
           <>
@@ -507,17 +587,12 @@ export default function LibraryView({
             >
               <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" />
               <div className="flex items-center justify-between px-3 pb-1">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--lq-muted)]">
-                    {focused ? (focused.kind === 'beat' ? 'Beat' : 'Song') : 'Library'}
-                  </p>
-                  <p
-                    className="truncate text-lg font-semibold"
-                    style={{ fontFamily: 'var(--font-display)' }}
-                  >
-                    {focused?.name ?? 'Library'}
-                  </p>
-                </div>
+                <p
+                  className="min-w-0 truncate text-lg font-semibold"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {menuSong?.name ?? 'Menu'}
+                </p>
                 <button
                   type="button"
                   onClick={closeMenu}
@@ -528,7 +603,7 @@ export default function LibraryView({
                 </button>
               </div>
 
-              {focused ? (
+              {menuSong ? (
                 <div className="py-1">
                   {renaming !== null ? (
                     <form
@@ -551,158 +626,80 @@ export default function LibraryView({
                     </form>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className={sheetRow}
-                        onClick={() => {
-                          closeMenu();
-                          openSlide(focused);
-                        }}
-                      >
-                        <ArrowRight className="h-4 w-4 text-[var(--lq-accent)]" />
-                        {focusedBeat ? 'Use in current song' : 'Open song'}
-                      </button>
-                      {focusedBeat ? (
+                      {onRenameSession ? (
                         <button
                           type="button"
                           className={sheetRow}
-                          onClick={() => {
-                            closeMenu();
-                            onCreateSongWithBeat(focusedBeat);
-                          }}
-                        >
-                          <Plus className="h-4 w-4 text-[var(--lq-muted)]" />
-                          New song with this beat
-                        </button>
-                      ) : null}
-                      {(focusedBeat ? onRenameBeat : onRenameSession) ? (
-                        <button
-                          type="button"
-                          className={sheetRow}
-                          onClick={() => setRenaming(focused.name)}
+                          onClick={() => setRenaming(menuSong.name)}
                         >
                           <PenLine className="h-4 w-4 text-[var(--lq-muted)]" />
                           Rename
                         </button>
                       ) : null}
-                      {!focusedBeat && onToggleFavoriteSession ? (
-                        <button
-                          type="button"
-                          className={sheetRow}
-                          onClick={() => onToggleFavoriteSession(focused.id)}
-                        >
-                          <Heart
-                            className="h-4 w-4 text-[var(--lq-muted)]"
-                            fill={focused.isFavorite ? 'currentColor' : 'none'}
-                          />
-                          {focused.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                        </button>
-                      ) : null}
                       <button
                         type="button"
                         className={`${sheetRow} text-[#ff453a]`}
-                        disabled={!focusedBeat && sessions.length <= 1}
+                        disabled={sessions.length <= 1}
                         onClick={handleDelete}
                       >
                         <Trash2 className="h-4 w-4" />
-                        {confirmDelete
-                          ? `Tap again to delete ${focusedBeat ? 'beat' : 'song'}`
-                          : `Delete ${focusedBeat ? 'beat' : 'song'}`}
+                        {confirmDelete ? 'Tap again to delete song' : 'Delete song'}
                       </button>
                     </>
                   )}
                 </div>
               ) : null}
 
-              <div className="my-1 h-px bg-[var(--lq-keyline)]" />
-              <div className="py-1">
-                <button
-                  type="button"
-                  className={sheetRow}
-                  onClick={() => {
-                    closeMenu();
-                    handleStartSong();
-                  }}
-                >
-                  <Plus className="h-4 w-4 text-[var(--lq-muted)]" />
-                  New song
-                </button>
-                <button
-                  type="button"
-                  className={sheetRow}
-                  disabled={isImportingBeat}
-                  onClick={() => {
-                    closeMenu();
-                    beatInputRef.current?.click();
-                  }}
-                >
-                  {isImportingBeat ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" />
-                  ) : (
-                    <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
-                  )}
-                  Import beat
-                </button>
-                <button
-                  type="button"
-                  className={sheetRow}
-                  onClick={() => {
-                    closeMenu();
-                    setLookOpen(true);
-                  }}
-                >
-                  <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
-                  Settings
-                  <span className="ml-auto text-xs text-[var(--lq-muted)]">Theme &amp; font</span>
-                </button>
-              </div>
-
-              <div
-                role="tablist"
-                aria-label="Show"
-                className="mx-1 mt-1 grid grid-cols-3 gap-1 rounded-xl bg-[var(--lq-bg)] p-1"
-              >
-                {(['all', 'songs', 'beats'] as const).map((tab) => {
-                  const active = filter === tab;
-                  return (
+              {menuSongId ? null : (
+                <>
+                  {menuSong ? <div className="my-1 h-px bg-[var(--lq-keyline)]" /> : null}
+                  <div className="py-1">
                     <button
-                      key={tab}
                       type="button"
-                      role="tab"
-                      aria-selected={active}
+                      className={sheetRow}
+                      disabled={isImportingBeat}
                       onClick={() => {
-                        setFilter(tab);
-                        setIndex(0);
-                        setRenaming(null);
-                        setConfirmDelete(false);
+                        closeMenu();
+                        beatInputRef.current?.click();
                       }}
-                      className={`min-h-[40px] rounded-lg text-sm font-medium capitalize transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-[var(--lq-elevated)] text-[var(--lq-ink)]'
-                          : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'
-                      }`}
                     >
-                      {tab}
+                      {isImportingBeat ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" />
+                      ) : (
+                        <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
+                      )}
+                      Import beat
                     </button>
-                  );
-                })}
-              </div>
-              <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
-                {DEVICE_NOTE}
-                {FEEDBACK_URL ? (
-                  <>
-                    {' '}
-                    <a
-                      href={FEEDBACK_URL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline underline-offset-4 hover:text-[var(--lq-ink)]"
+                    <button
+                      type="button"
+                      className={sheetRow}
+                      onClick={() => {
+                        closeMenu();
+                        setLookOpen(true);
+                      }}
                     >
-                      Send feedback
-                    </a>
-                  </>
-                ) : null}
-              </p>
+                      <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
+                      Settings
+                    </button>
+                  </div>
+                  <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
+                    {DEVICE_NOTE}
+                    {FEEDBACK_URL ? (
+                      <>
+                        {' '}
+                        <a
+                          href={FEEDBACK_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline underline-offset-4 hover:text-[var(--lq-ink)]"
+                        >
+                          Send feedback
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                </>
+              )}
             </motion.div>
           </>
         ) : null}
