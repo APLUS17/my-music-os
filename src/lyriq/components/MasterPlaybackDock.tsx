@@ -9,7 +9,8 @@ import {
   MoreHorizontal,
   SlidersHorizontal,
   Magnet,
-  RotateCw
+  RotateCw,
+  Mic
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { SongSection, ImportedBeat, SectionType, getSectionTakeCode } from '../types';
@@ -25,6 +26,7 @@ import {
 } from '../utils/arrangement';
 import { Bars } from './Bars';
 import { ink, accent, themeColors } from '../lib/themeColors';
+import { BEAT_FILE_INPUT_ID } from './Header';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
 
@@ -63,6 +65,8 @@ export interface MasterPlaybackDockProps {
   onCommitSectionBoundary?: (boundaryIndex: number, newTimeSec: number) => void;
   /** Unused by the dock since the redesign: loop a section from its menu in the editor. */
   onToggleSectionLoop?: (sectionId: string) => void;
+  /** No beat, no take, nothing recording: show "upload beat" bottom-left and a floating mic bottom-right instead. */
+  isBlankSong?: boolean;
 }
 
 export interface SectionColorPalette {
@@ -150,6 +154,7 @@ function MasterPlaybackDock({
   snapToGrid = true,
   onToggleSnapToGrid,
   onCommitSectionBoundary,
+  isBlankSong = false,
 }: MasterPlaybackDockProps) {
   const dragControls = useDragControls();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -1188,6 +1193,50 @@ function MasterPlaybackDock({
     </Suspense>
   );
 
+  // --- BLANK SONG: two floating buttons instead of the transport (nothing to play yet) ---
+  if (isBlankSong) {
+    if (hideCollapsedPill) return null;
+    const floatingButton =
+      'pointer-events-auto w-14 h-14 rounded-full bg-ios-sheet/90 border border-ios-elevated/70 backdrop-blur-xl text-zinc-100 hover:text-white hover:bg-ios-elevated flex items-center justify-center cursor-pointer active:scale-95 transition-all';
+    return (
+      <motion.div
+        key="blank-song-actions"
+        id="blank-song-actions"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-5 sm:inset-x-8 max-w-xl mx-auto z-40 flex items-center justify-between pointer-events-none"
+      >
+        {/* A label for the header's hidden file input: the picker opens natively on iOS. */}
+        <label
+          htmlFor={BEAT_FILE_INPUT_ID}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              document.getElementById(BEAT_FILE_INPUT_ID)?.click();
+            }
+          }}
+          className={floatingButton}
+          title="Upload a beat"
+          aria-label="Upload a beat"
+        >
+          <AddBeatIcon className="w-[26px] h-[26px]" />
+        </label>
+        <button
+          type="button"
+          onClick={onToggleRecord}
+          className={floatingButton}
+          title="Start recording"
+          aria-label="Start recording"
+        >
+          <Mic className="w-[26px] h-[26px]" strokeWidth={2} />
+        </button>
+      </motion.div>
+    );
+  }
+
   // --- RENDER DOCK WITH SMOOTH SPRING ANIMATION ---
   return (
     <AnimatePresence mode="wait">
@@ -1411,6 +1460,17 @@ function MasterPlaybackDock({
 }
 
 /** Speech bubble with closing quote marks: the dock's lyrics button. Uses currentColor so it follows the theme. */
+/** Music note with a plus: "add a beat" (blank-song dock, bottom left). */
+function AddBeatIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <circle cx="7" cy="18" r="3" />
+      <path d="M10 18V6c2.5 0 5 1.5 5 4.5" />
+      <path d="M18.5 3v6M15.5 6h6" />
+    </svg>
+  );
+}
+
 function LyricsQuoteIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">

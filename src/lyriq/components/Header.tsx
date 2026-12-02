@@ -68,7 +68,12 @@ interface HeaderProps {
   isAnalyzingBeatExternal?: boolean;
   /** Triggers explicit non-destructive re-analysis of the active beat. */
   onReanalyzeBeat?: () => void;
+  /** Blank song (no beat, no take): the dock shows its own upload button, so the header drops "Add Beat". */
+  hideBeatButton?: boolean;
 }
+
+/** The dock's blank-song upload button is a <label> for this input, so the file picker opens natively (iOS needs a real tap). */
+export const BEAT_FILE_INPUT_ID = 'lyriq-beat-file-input';
 
 function Header({
   activeSessionTitle,
@@ -94,6 +99,7 @@ function Header({
   onExitReorderMode,
   isAnalyzingBeatExternal = false,
   onReanalyzeBeat,
+  hideBeatButton = false,
 }: HeaderProps) {
   const [isSessionDropdownOpen, setIsSessionDropdownOpen] = useState(false);
   const [isLookOpen, setIsLookOpen] = useState(false);
@@ -301,6 +307,7 @@ function Header({
       {/* Hidden File Input for Direct Audio Upload */}
       <input
         type="file"
+        id={BEAT_FILE_INPUT_ID}
         ref={beatFileInputRef}
         accept=".mp3,.wav,.m4a,.aac,.flac,.ogg,.aif,.aiff,audio/*,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,audio/flac"
         onChange={handleFileInputChange}
@@ -503,7 +510,7 @@ function Header({
             >
               Done
             </button>
-          ) : (
+          ) : hideBeatButton ? null : (
             <div className="relative" ref={beatMenuRef}>
               <button
                 id="btn-header-add-beat"

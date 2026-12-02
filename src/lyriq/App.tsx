@@ -1845,6 +1845,12 @@ export default function App() {
     onSectionFocus, onSectionBlur, onCanvasUserInteract, onSectionSelect, onSectionJump, onEnterReorderMode,
   ]);
 
+  // Blank song: no beat, no take, nothing recording. The dock shows "upload beat" (left) and a
+  // floating mic (right) instead of the transport, and the header drops its "Add Beat" button.
+  // The header stays without "Add Beat" through the first take's count-in and recording too.
+  const hasNoBeatOrTakes = !importedBeat && !sections.some(s => (s.voiceNotes?.length || 0) > 0);
+  const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
+
   return (
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
       {viewMode === 'library' ? (
@@ -1892,6 +1898,7 @@ export default function App() {
             onOpenLibrary={handleOpenLibrary}
             isAnalyzingBeatExternal={isAnalyzingBeatBg}
             onReanalyzeBeat={handleExplicitReanalyzeBeat}
+            hideBeatButton={hasNoBeatOrTakes}
           />
 
           {isGlobalPlaying && isAutoScrollPausedByUser && !isLiveLyricsOpen && (
@@ -1975,6 +1982,7 @@ export default function App() {
             onToggleSnapToGrid={() => setSnapToGrid(v => !v)}
             onCommitSectionBoundary={handleCommitSectionBoundary}
             onToggleSectionLoop={onSectionCycleLoop}
+            isBlankSong={isBlankSong}
           />
 
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
