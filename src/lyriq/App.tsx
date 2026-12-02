@@ -168,7 +168,9 @@ export default function App() {
       .then(loaded => {
         if (cancelled) return;
         if (loaded) {
-          let { sessions: restored, activeSessionId: restoredActive, beats: restoredBeats } = rehydrateSessions(loaded);
+          const rehydrated = rehydrateSessions(loaded);
+          const { activeSessionId: restoredActive, beats: restoredBeats } = rehydrated;
+          let restored = rehydrated.sessions;
           if (!hasAudioWipeMarker()) {
             markAudioWiped();
             restored = restored.map(s => ({
@@ -1378,15 +1380,15 @@ export default function App() {
     );
   };
 
-  const handleToggleFavoriteSession = useCallback((id: string) => {
-    setSessions(prev => prev.map(s => (s.id === id ? { ...s, isFavorite: !s.isFavorite } : s)));
-  }, []);
-
-  const handleImportBeatFilesToLibrary = useCallback(async (files: FileList | File[]) => {
+  /**
+   * Library "Import beat" (and drop): the first valid file becomes a new song on
+   * that beat. The Library no longer lists beats, so a beat only added to the
+   * catalog would be unreachable.
+   */
+  const handleImportBeatFilesToLibrary = async (files: FileList | File[]) => {
     const list = Array.from(files);
     if (list.length === 0) return;
     setIsImportingLibraryBeat(true);
-    let added = 0;
     try {
       for (const file of list) {
         const err = validateBeatFile(file);
@@ -1408,56 +1410,17 @@ export default function App() {
           continue;
         }
         upsertBeatInLibrary(decoded.beat);
-        added++;
-      }
-      if (added > 0) {
-        showNotice(`Added ${added} ${added === 1 ? 'beat' : 'beats'} to your library.`);
+        handleCreateSongWithBeat(decoded.beat);
+        break;
       }
     } finally {
       setIsImportingLibraryBeat(false);
     }
-  }, [showNotice, upsertBeatInLibrary]);
+  };
 
-  const handleDeleteBeatFromLibrary = useCallback((beatId: string) => {
-    setBeats(prev => prev.filter(b => b.id !== beatId));
-    setSessions(prev => prev.map(s => (s.importedBeat?.id === beatId ? { ...s, importedBeat: null } : s)));
-    if (importedBeatRef.current?.id === beatId) {
-      setImportedBeat(null);
-      setIsGlobalPlaying(false);
-    }
-    showNotice('Beat deleted from library.');
-  }, [showNotice, setIsGlobalPlaying]);
-
-  const handleRenameBeat = useCallback((beatId: string, newName: string) => {
-    setBeats(prev => prev.map(b => (b.id === beatId ? { ...b, name: newName } : b)));
-    setSessions(prev =>
-      prev.map(s => (s.importedBeat?.id === beatId ? { ...s, importedBeat: { ...s.importedBeat, name: newName } } : s))
-    );
-    if (importedBeatRef.current?.id === beatId) {
-      setImportedBeat(prev => (prev ? { ...prev, name: newName } : prev));
-    }
-  }, []);
-
-  const handleToggleFavoriteBeat = useCallback((beatId: string) => {
-    setBeats(prev => prev.map(b => (b.id === beatId ? { ...b, isFavorite: !b.isFavorite } : b)));
-  }, []);
-
-  const handleUseBeatInCurrentSong = useCallback((beat: ImportedBeat) => {
-    if (isBusyRecording()) return showNotice('Stop recording before changing the beat.');
-    const immediateArrangement = resolveLocalBeatArrangement(beat, bpmRef.current);
-    const readyBeat: ImportedBeat =
-      immediateArrangement && !beat.arrangement
-        ? { ...beat, arrangement: immediateArrangement }
-        : beat;
-    handleImportBeat(readyBeat, immediateArrangement);
-    setViewMode('studio');
-    showNotice(`Loaded "${readyBeat.name}" into current song.`);
-    if (!readyBeat.isStarter && !isFinalArrangement(readyBeat.arrangement) && readyBeat.audioBlob) {
-      void runBackgroundBeatAnalysis(readyBeat);
-    }
-  }, [handleImportBeat, runBackgroundBeatAnalysis, showNotice]);
-
-  const handleCreateSongWithBeat = useCallback((beat: ImportedBeat) => {
+  // Plain function on purpose: it calls switchToSession, which reads this render's state.
+  // Memoizing it froze an old switchToSession and could overwrite the song being left.
+  const handleCreateSongWithBeat = (beat: ImportedBeat) => {
     if (isBusyRecording()) return showNotice('Stop recording before starting a new song.');
     const now = Date.now();
     const resolvedBpm = beat.bpm && beat.bpm >= 40 && beat.bpm <= 240 ? beat.bpm : 120;
@@ -1521,7 +1484,7 @@ export default function App() {
     if (!readyBeat.isStarter && !isFinalArrangement(readyBeat.arrangement) && readyBeat.audioBlob) {
       void runBackgroundBeatAnalysis(readyBeat);
     }
-  }, [cacheBeatMetadata, requestFocusSection, runBackgroundBeatAnalysis, showNotice]);
+  };
 
   const handleOpenLibrary = useCallback(() => {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
@@ -1857,19 +1820,12 @@ export default function App() {
         <LibraryView
           sessions={liveSessions}
           activeSessionId={activeSessionId}
-          beats={beats}
           onCloseLibrary={() => setViewMode('studio')}
           onSelectSession={handleSelectSession}
           onCreateSession={handleCreateNewSession}
           onDeleteSession={handleDeleteSession}
           onRenameSession={handleRenameSession}
-          onToggleFavoriteSession={handleToggleFavoriteSession}
           onImportBeatFiles={handleImportBeatFilesToLibrary}
-          onDeleteBeat={handleDeleteBeatFromLibrary}
-          onRenameBeat={handleRenameBeat}
-          onToggleFavoriteBeat={handleToggleFavoriteBeat}
-          onUseBeatInCurrentSong={handleUseBeatInCurrentSong}
-          onCreateSongWithBeat={handleCreateSongWithBeat}
           isImportingBeat={isImportingLibraryBeat}
         />
       ) : (

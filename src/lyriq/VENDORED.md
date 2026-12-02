@@ -108,6 +108,13 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    that starts recording. The header hides "Add Beat" until the song has a beat or a take (`hideBeatButton`).
    `isBlankSong` / `hasNoBeatOrTakes` are computed in `App.tsx`.
 
+15. **Simple Library (ours).** `LibraryView.tsx`: songs only. Carousel (default, LYRIQ header, "+ New" first
+    card, one Open song / Start a song button) or List ("Songs", thumbnail, title, date, ··· menu, floating +),
+    switched by a toggle remembered in localStorage. The menu is only Rename / Delete for a song plus Import beat
+    and Settings. Beats are no longer listed: Import beat (or dropping a file) starts a new song on that beat.
+    The unused carousels (`ui/coverflow-carousel`, `wheel-carousel`, `disc-cascade-carousel`, `works-wheel`) and
+    `LyriqCurvedVault.tsx` were deleted.
+
 ## Re-syncing
 
 Copy upstream `src/{components,hooks,services,utils,lib}`, `App.tsx`, `types.ts`, `index.css` over

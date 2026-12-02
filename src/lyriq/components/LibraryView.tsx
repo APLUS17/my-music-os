@@ -20,33 +20,26 @@ import {
   gradientImage,
   type HeroCarouselItem,
 } from '@/components/ui/hero-carousel';
-import type { ImportedBeat, SongSession } from '../types';
+import type { SongSession } from '../types';
 import LookSettingsSheet from './LookSettingsSheet';
 
 /** Optional public feedback link (form, email, Discord). Hidden when unset. */
 const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
-const DEVICE_NOTE = 'Songs and beats are saved on this device only.';
+const DEVICE_NOTE = 'Songs are saved on this device only.';
 
-export type LibraryTab = 'songs' | 'beats';
 type LibraryLayout = 'carousel' | 'list';
 const LAYOUT_KEY = 'lyriq.library.layout';
 
 export interface LibraryViewProps {
   sessions: SongSession[];
   activeSessionId: string;
-  beats: ImportedBeat[];
   onCloseLibrary: () => void;
   onSelectSession: (id: string) => void;
   onCreateSession: () => void;
   onDeleteSession: (id: string) => void;
   onRenameSession?: (id: string, title: string) => void;
-  onToggleFavoriteSession?: (id: string) => void;
+  /** Imports a beat and starts a new song on it. */
   onImportBeatFiles: (files: FileList | File[]) => Promise<void>;
-  onDeleteBeat: (beatId: string) => void;
-  onRenameBeat?: (beatId: string, newName: string) => void;
-  onToggleFavoriteBeat?: (beatId: string) => void;
-  onUseBeatInCurrentSong: (beat: ImportedBeat) => void;
-  onCreateSongWithBeat: (beat: ImportedBeat) => void;
   isImportingBeat?: boolean;
 }
 
@@ -210,7 +203,7 @@ function LayoutToggle({
             aria-checked={active}
             aria-label={label}
             onClick={() => onChange(id)}
-            className={`flex h-9 w-11 items-center justify-center rounded-full transition-colors cursor-pointer ${
+            className={`flex h-10 w-11 items-center justify-center rounded-full transition-colors cursor-pointer ${
               onPhoto
                 ? active
                   ? 'bg-[rgb(255_255_255/0.22)] text-[#f5f5f7]'
@@ -420,7 +413,6 @@ export default function LibraryView({
         ref={beatInputRef}
         type="file"
         accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
-        multiple
         onChange={handleBeatFileChange}
         className="hidden"
       />
@@ -712,7 +704,7 @@ export default function LibraryView({
         <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--lq-accent)] bg-[rgb(0_0_0/0.8)] backdrop-blur-md">
           <Upload className="mb-3 h-7 w-7 text-[var(--lq-accent)]" />
           <p className="text-sm font-medium text-[#f5f5f7]">
-            Drop audio to add to your Beat Library
+            Drop a beat to start a new song
           </p>
           <p className="mt-1 font-mono text-[11px] text-[#a1a1a6]">
             MP3 · WAV · M4A · FLAC
