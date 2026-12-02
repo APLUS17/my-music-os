@@ -102,6 +102,12 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    one fixed hue per type at three opacities (verse is always amber, never the theme accent), so every section shows
    its colour ahead of the playhead and played vs upcoming differ by opacity only.
 
+14. **Blank-song actions (ours).** A song with no beat and no take (and nothing recording) shows two floating
+   round buttons instead of the transport bar: "upload beat" bottom-left (`AddBeatIcon`, a `<label>` for the
+   header's hidden file input `BEAT_FILE_INPUT_ID`, so the picker opens natively on iOS) and a mic bottom-right
+   that starts recording. The header hides "Add Beat" until the song has a beat or a take (`hideBeatButton`).
+   `isBlankSong` / `hasNoBeatOrTakes` are computed in `App.tsx`.
+
 ## Re-syncing
 
 Copy upstream `src/{components,hooks,services,utils,lib}`, `App.tsx`, `types.ts`, `index.css` over
