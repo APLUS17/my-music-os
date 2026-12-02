@@ -14,3 +14,13 @@ describe('sectionBarFill', () => {
     expect(sectionBarFill('hook', false, false)).toBe(p.dim);
   });
 });
+
+describe('getSectionColorPalette', () => {
+  it('keeps one hue per section at every strength, so upcoming sections show their colour', () => {
+    const v = getSectionColorPalette('verse');
+    expect(v.solid).toBe('#f59e0b');
+    expect(v.translucent).toBe('rgba(245, 158, 11, 0.7)');
+    expect(v.dim).toBe('rgba(245, 158, 11, 0.38)');
+    expect(getSectionColorPalette('bridge').dim).toBe('rgba(168, 85, 247, 0.38)');
+  });
+});

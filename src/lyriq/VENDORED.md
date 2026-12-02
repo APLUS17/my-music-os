@@ -93,6 +93,14 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
 - `src/app/api/health` -> `{ ai, features: { transcription, arrangement, suggestions } }`.
 - `src/app/api/analyze-beat`, `song-assistant` -> always `503 ai_unavailable` (beat sectioning is
   local; no AI service is wired for suggestions).
+13. **Lyrics button in the expanded dock (ours).** `MasterPlaybackDock.tsx`: the expanded sheet's bottom-left
+   dots button is now a speech-bubble quote button (`LyricsQuoteIcon`, inline SVG in `currentColor`) that opens
+   the timed lyrics, same as swiping the sheet up. The "Swipe up for lyrics" hint line (`getDockHint`) is gone.
+   Dock options (Mute vocals, Retry transcription, Snap to bar, Sync settings) stay on the collapsed bar's dots.
+   Collapsed bar waveform: a tap opens the dock (no seek); a 220 ms hold or an 8 px horizontal drag scrubs, with
+   the time pill scaling up as feedback; a swipe up opens the dock. Section colours (`getSectionColorPalette`) are
+   one fixed hue per type at three opacities (verse is always amber, never the theme accent), so every section shows
+   its colour ahead of the playhead and played vs upcoming differ by opacity only.
 
 ## Re-syncing
 
