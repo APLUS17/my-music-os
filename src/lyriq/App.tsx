@@ -2106,12 +2106,12 @@ export default function App() {
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
           {pendingReanalysis && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 lq-backdrop-in"
               role="dialog"
               aria-modal="true"
               aria-labelledby="reanalyze-modal-title"
             >
-              <div className="w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
+              <div className="lq-sheet-in w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
                 <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-white">
                   Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
                 </h3>
@@ -2210,7 +2210,7 @@ export default function App() {
         <div
           key={notice.id}
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl animate-fadeIn ${
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
             notice.tone === 'error'
               ? 'bg-red-950/90 border-red-500/30 text-red-100'
               : 'bg-zinc-900/90 border-white/10 text-zinc-100'

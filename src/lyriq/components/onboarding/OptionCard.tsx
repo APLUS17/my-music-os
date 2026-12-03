@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 /** A tappable choice row used by the goal and beat steps. */
@@ -12,6 +12,7 @@ export default function OptionCard({
   leading,
   trailing,
   role = 'checkbox',
+  index = 0,
 }: {
   label: string;
   hint?: string;
@@ -21,10 +22,13 @@ export default function OptionCard({
   /** Replaces the check mark (e.g. a play button). */
   trailing?: ReactNode;
   role?: 'checkbox' | 'radio';
+  /** Position in the list, for the staggered entrance. */
+  index?: number;
 }) {
   return (
+    <div style={{ '--i': index } as CSSProperties} className="lq-rise">
     <div
-      className={`flex w-full items-center gap-3 rounded-2xl border px-4 transition-colors ${
+      className={`${selected ? 'lq-bump ' : ''}flex w-full items-center gap-3 rounded-2xl border px-4 transition-colors ${
         selected ? 'border-amber-500 bg-amber-500/10' : 'border-ios-border bg-ios-card hover:bg-ios-elevated/40'
       }`}
     >
@@ -42,16 +46,17 @@ export default function OptionCard({
         </span>
         {!trailing && (
           <span
-            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-colors duration-200 ${
               selected ? 'border-amber-500 bg-amber-500 text-[var(--lq-on-accent)]' : 'border-ios-elevated'
             }`}
             aria-hidden
           >
-            {selected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+            {selected && <Check className="lq-pop h-3.5 w-3.5" strokeWidth={3} />}
           </span>
         )}
       </button>
       {trailing}
+    </div>
     </div>
   );
 }

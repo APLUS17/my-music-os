@@ -10,7 +10,7 @@ export default function CoachTip({ text, onDismiss }: { text: string; onDismiss:
   return (
     <div
       role="status"
-      className="fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-[45] flex justify-center px-4 pointer-events-none animate-fadeIn"
+      className="fixed inset-x-0 bottom-[calc(7.5rem+env(safe-area-inset-bottom))] z-[45] flex justify-center px-4 pointer-events-none lq-sheet-in"
     >
       <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-ios-border bg-ios-sheet px-4 py-3 shadow-2xl">
         <Lightbulb className="h-5 w-5 shrink-0 text-amber-500" aria-hidden />

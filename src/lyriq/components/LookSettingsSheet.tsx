@@ -56,8 +56,8 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
   // Portal to <body> so the sheet sits above the dock no matter where it is opened from.
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Look settings">
-      <button type="button" aria-label="Close settings" onClick={onClose} className="absolute inset-0 bg-black/60 cursor-default" />
-      <div className="relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      <button type="button" aria-label="Close settings" onClick={onClose} className="lq-no-press lq-backdrop-in absolute inset-0 bg-black/60 cursor-default" />
+      <div className="lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold tracking-tight text-foreground">Settings</h2>

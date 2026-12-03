@@ -23,6 +23,8 @@ export default function OnboardingStep({
   secondaryLabel,
   onSecondary,
   hideTopBar,
+  dir = 'fwd',
+  hero,
 }: {
   /** Changes per step so the body replays its fade-in. */
   stepKey: string;
@@ -40,6 +42,10 @@ export default function OnboardingStep({
   secondaryLabel?: string;
   onSecondary?: () => void;
   hideTopBar?: boolean;
+  /** Which way the step slides in. */
+  dir?: 'fwd' | 'back';
+  /** Visual above the heading (Welcome). Takes the free space. */
+  hero?: ReactNode;
 }) {
   return (
     <div className="mx-auto flex h-full w-full max-w-md flex-col px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -65,7 +71,7 @@ export default function OnboardingStep({
             aria-valuemax={100}
             aria-valuenow={Math.round(progress * 100)}
           >
-            <div className="h-full rounded-full bg-amber-500 transition-[width] duration-300" style={{ width: `${Math.max(4, progress * 100)}%` }} />
+            <div className="h-full rounded-full bg-amber-500 transition-[width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ width: `${Math.max(4, progress * 100)}%` }} />
           </div>
           {onSkip ? (
             <button
@@ -81,15 +87,18 @@ export default function OnboardingStep({
         </div>
       )}
 
-      <div key={stepKey} className="flex min-h-0 flex-1 flex-col animate-fadeIn">
-        <div className={hideTopBar ? 'mt-auto' : 'mt-6'}>
+      <div key={stepKey} className={`flex min-h-0 flex-1 flex-col ${dir === 'back' ? 'lq-slide-back' : 'lq-slide-fwd'}`}>
+        {hero && <div className="mt-2 flex min-h-0 flex-1 items-center justify-center">{hero}</div>}
+        <div className={hideTopBar && !hero ? 'mt-auto' : 'mt-6'}>
           {eyebrow && <div className="mb-3">{eyebrow}</div>}
           <h1 data-lq="title" className="text-[28px] leading-[1.15] font-semibold tracking-tight text-ios-text">
             {title}
           </h1>
           {subtitle && <p className="mt-2 text-[15px] leading-relaxed text-ios-secondary">{subtitle}</p>}
         </div>
-        <div className={`min-h-0 overflow-y-auto no-scrollbar ${hideTopBar ? 'mt-4' : 'mt-6 flex-1'}`}>{children}</div>
+        {children && (
+          <div className={`min-h-0 overflow-y-auto no-scrollbar ${hideTopBar ? 'mt-4' : 'mt-6 flex-1'}`}>{children}</div>
+        )}
       </div>
 
       <div className="shrink-0 pt-3">
