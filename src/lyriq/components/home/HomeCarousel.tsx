@@ -81,9 +81,9 @@ export default function HomeCarousel({
     return () => ro.disconnect();
   }, []);
 
-  const cardW = Math.min(Math.max(dims.w * 0.58, 150), 260);
+  const cardW = Math.min(Math.max(dims.w * 0.44, 130), 200);
   const cardH = cardW * 1.2;
-  const step = Math.min(cardW * 0.46, dims.w * 0.24);
+  const step = Math.min(cardW * 0.6, dims.w * 0.27);
 
   const go = useCallback(
     (dir: 1 | -1) => setFront((f) => (((f + dir) % n) + n) % n),
