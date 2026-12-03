@@ -8,7 +8,6 @@ import { buildRhymeWordMap } from '../../utils/rhyme';
 import { validateBeatFile } from '../../services/beatImport';
 import {
   GOAL_OPTIONS,
-  MAX_GOALS,
   STARTER_LINES,
   titleFromLine,
   toggleGoal,
@@ -143,7 +142,7 @@ export default function OnboardingFlow({
             </span>
           }
           title="Drop a beat. Write the song."
-          subtitle="Songs, not memos. Your first idea is about a minute away."
+          subtitle="Songs, not memos."
           primaryLabel="Get started"
           onPrimary={() => setStep('goal')}
           secondaryLabel="Skip intro"
@@ -160,7 +159,6 @@ export default function OnboardingFlow({
           onBack={back}
           onSkip={skip}
           title="What brings you here?"
-          subtitle={`Pick up to ${MAX_GOALS}.`}
           primaryLabel="Continue"
           onPrimary={() => setStep('beat')}
           primaryDisabled={goals.length === 0}
@@ -170,7 +168,6 @@ export default function OnboardingFlow({
               <OptionCard
                 key={opt.id}
                 label={opt.label}
-                hint={opt.hint}
                 selected={goals.includes(opt.id)}
                 onClick={() => setGoals(g => toggleGoal(g, opt.id))}
               />
@@ -188,7 +185,6 @@ export default function OnboardingFlow({
           onBack={back}
           onSkip={skip}
           title="Pick a beat"
-          subtitle="Tap one to hear it. You can swap it any time."
           primaryLabel="Continue"
           onPrimary={() => {
             stopPreview();
@@ -205,7 +201,7 @@ export default function OnboardingFlow({
                   key={b.id}
                   role="radio"
                   label={b.name}
-                  hint={[b.bpm ? `${Math.round(b.bpm)} BPM` : null, b.key].filter(Boolean).join(' · ')}
+                  hint={b.bpm ? `${Math.round(b.bpm)} BPM` : undefined}
                   selected={on}
                   onClick={() => pickStarter(b)}
                   leading={
@@ -229,7 +225,7 @@ export default function OnboardingFlow({
             <OptionCard
               role="radio"
               label={beatChoice?.kind === 'file' ? beatChoice.file.name : 'Upload my own'}
-              hint={fileError ?? (beatChoice?.kind === 'file' ? 'Ready' : 'WAV or MP3 from your files')}
+              hint={fileError ?? undefined}
               selected={beatChoice?.kind === 'file'}
               onClick={() => fileInputRef.current?.click()}
               leading={
@@ -241,7 +237,6 @@ export default function OnboardingFlow({
             <OptionCard
               role="radio"
               label="No beat"
-              hint="Just write for now"
               selected={beatChoice?.kind === 'none'}
               onClick={() => {
                 stopPreview();
@@ -285,8 +280,7 @@ export default function OnboardingFlow({
           progress={progress}
           onBack={back}
           onSkip={skip}
-          title="Write the first line that comes to you"
-          subtitle="It doesn’t have to be good. It just has to be yours."
+          title="Write a first line"
           primaryLabel={isSaving ? 'Saving…' : 'Save it'}
           onPrimary={() => void save(true)}
           primaryDisabled={!line.trim() || isSaving}
@@ -313,10 +307,9 @@ export default function OnboardingFlow({
             className="w-full rounded-2xl border border-ios-border bg-ios-card px-4 py-4 text-[18px] text-ios-text placeholder:text-ios-tertiary outline-none focus:border-amber-500"
           />
           <div className="mt-3 min-h-[24px] text-[15px] leading-relaxed text-ios-secondary" aria-live="polite">
-            {rhymes.size > 0 ? <RhymePreview text={line} rhymes={rhymes} /> : <span className="text-[13px]">Rhymes light up as you type.</span>}
+            {rhymes.size > 0 && <RhymePreview text={line} rhymes={rhymes} />}
           </div>
-          <div className="mt-4 text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">Or start with one</div>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
             {STARTER_LINES.map(s => (
               <button
                 key={s}
@@ -347,12 +340,11 @@ export default function OnboardingFlow({
               <Check className="h-3.5 w-3.5" strokeWidth={3} /> Saved
             </span>
           }
-          title="Your first idea is safe"
-          subtitle="It lives on this device. Give it a name, or keep this one."
+          title="Name your song"
           primaryLabel="Open my song"
           onPrimary={() => onFinish({ goals, title: title.trim(), saved: true })}
         >
-          <label htmlFor="lq-song-name" className="text-[11px] font-semibold uppercase tracking-wider text-ios-secondary">
+          <label htmlFor="lq-song-name" className="sr-only">
             Song name
           </label>
           <input
@@ -366,7 +358,7 @@ export default function OnboardingFlow({
             enterKeyHint="go"
             autoComplete="off"
             placeholder="Untitled Track"
-            className="mt-2 w-full rounded-2xl border border-ios-border bg-ios-card px-4 py-4 text-[18px] text-ios-text placeholder:text-ios-tertiary outline-none focus:border-amber-500"
+            className="w-full rounded-2xl border border-ios-border bg-ios-card px-4 py-4 text-[18px] text-ios-text placeholder:text-ios-tertiary outline-none focus:border-amber-500"
           />
         </OnboardingStep>
       );

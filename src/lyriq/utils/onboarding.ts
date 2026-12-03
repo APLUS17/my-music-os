@@ -16,11 +16,11 @@ export const ONBOARDING_REPLAY_PARAM = 'onboarding';
 
 export type OnboardingGoal = 'write' | 'record' | 'finish' | 'explore';
 
-export const GOAL_OPTIONS: ReadonlyArray<{ id: OnboardingGoal; label: string; hint: string }> = [
-  { id: 'write', label: 'Write lyrics', hint: 'Get words down over a beat' },
-  { id: 'record', label: 'Record ideas', hint: 'Hum or sing it before it’s gone' },
-  { id: 'finish', label: 'Finish songs', hint: 'Turn ideas into full songs' },
-  { id: 'explore', label: 'Just exploring', hint: 'See what this is' },
+export const GOAL_OPTIONS: ReadonlyArray<{ id: OnboardingGoal; label: string }> = [
+  { id: 'write', label: 'Write lyrics' },
+  { id: 'record', label: 'Record ideas' },
+  { id: 'finish', label: 'Finish songs' },
+  { id: 'explore', label: 'Just exploring' },
 ];
 
 export const MAX_GOALS = 2;
@@ -154,16 +154,16 @@ export function pickCoachTip(goals: readonly OnboardingGoal[], hasBeat: boolean)
   if (!hasBeat || first === 'record') {
     return {
       id: 'first-mic',
-      text: hasBeat ? 'Tap the mic to sing it over the beat.' : 'Tap the mic to hum the melody before it’s gone.',
+      text: hasBeat ? 'Tap the mic to sing over the beat.' : 'Tap the mic to hum it.',
     };
   }
   if (first === 'write') {
-    return { id: 'first-rhymes', text: 'Keep going. While you type, the bar above the keyboard shows your rhymes.' };
+    return { id: 'first-rhymes', text: 'Tap the rhyme button above the keyboard.' };
   }
   if (first === 'finish') {
-    return { id: 'first-sections', text: 'Your beat is split into sections. Write a few lines in each one.' };
+    return { id: 'first-sections', text: 'Your beat is split into sections. Fill them in.' };
   }
-  return { id: 'first-play', text: 'Press play to hear your beat under the words.' };
+  return { id: 'first-play', text: 'Press play to hear your beat.' };
 }
 
 export function readSeenTips(storage: StorageLike | null = safeStorage()): string[] {
