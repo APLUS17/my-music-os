@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "@/lyriq/index.css";
+import { themeBootScript } from "@/lyriq/themes";
 
 // Phone-first. Status bar is opaque black on the Home Screen app so the header can never sit under the clock;
 // bars still pad by the safe-area insets (notch in landscape, home indicator at the bottom).
@@ -31,13 +32,15 @@ export const metadata: Metadata = {
 
 export default function LyriqRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Cormorant Garamond (titles) and Inter (body fallback). The service worker caches them for offline use. */}
+        {/* Picks the design system (?theme=, remembered, or default) before first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript() }} />
+        {/* Inter is the stand-in for SF Pro on non-Apple devices (Apple devices use the system SF Pro). The service worker caches it for offline use. */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Inter:wght@300;400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>

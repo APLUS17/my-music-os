@@ -38,7 +38,7 @@ export default function SyncSettingsPanel({ settings, onChange, onReset, classNa
     <div
       role="dialog"
       aria-label="Audio and sync settings"
-      className={`w-[min(92vw,20rem)] max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#141416]/98 border border-white/10 shadow-2xl p-4 flex flex-col gap-4 text-white select-none ${className}`}
+      className={`w-[min(92vw,20rem)] max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl bg-ios-sheet/[0.98] border border-white/10 shadow-2xl p-4 flex flex-col gap-4 text-white select-none ${className}`}
       onClick={e => e.stopPropagation()}
       onPointerDown={e => e.stopPropagation()}
     >

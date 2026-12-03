@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo } from 'react';
+import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   Play,
   Pause,
@@ -8,12 +8,9 @@ import {
   VolumeX,
   MoreHorizontal,
   SlidersHorizontal,
-  Mic,
-  MicOff,
-  AudioLines,
   Magnet,
-  Repeat,
-  RotateCw
+  RotateCw,
+  Mic
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { SongSection, ImportedBeat, SectionType, getSectionTakeCode } from '../types';
@@ -28,6 +25,8 @@ import {
   type BeatGrid,
 } from '../utils/arrangement';
 import { Bars } from './Bars';
+import { ink, accent, themeColors } from '../lib/themeColors';
+import { BEAT_FILE_INPUT_ID } from './Header';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
 
@@ -64,7 +63,10 @@ export interface MasterPlaybackDockProps {
   snapToGrid?: boolean;
   onToggleSnapToGrid?: () => void;
   onCommitSectionBoundary?: (boundaryIndex: number, newTimeSec: number) => void;
+  /** Unused by the dock since the redesign: loop a section from its menu in the editor. */
   onToggleSectionLoop?: (sectionId: string) => void;
+  /** No beat, no take, nothing recording: show "upload beat" bottom-left and a floating mic bottom-right instead. */
+  isBlankSong?: boolean;
 }
 
 export interface SectionColorPalette {
@@ -73,62 +75,46 @@ export interface SectionColorPalette {
   dim: string;
 }
 
+/** Each section type's own hue. Verse is amber everywhere, never the theme accent, so every section reads ahead of the playhead. */
+const SECTION_HEX: Partial<Record<SectionType, string>> = {
+  verse: '#f59e0b', // Amber / Gold
+  chorus: '#38bdf8', // Sky / Cyan
+  hook: '#38bdf8',
+  bridge: '#a855f7', // Purple / Violet
+  'pre-chorus': '#34d399', // Emerald / Mint
+  intro: '#fb7185', // Coral / Rose
+  outro: '#818cf8', // Indigo / Lavender
+};
+
+function hexToRgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+/** Same hue at three strengths: played vs upcoming differ by opacity only, never by hue. */
 export function getSectionColorPalette(type?: SectionType): SectionColorPalette {
-  switch (type) {
-    case 'verse':
-      return {
-        solid: '#f59e0b', // Amber / Gold
-        translucent: 'rgba(245, 158, 11, 0.55)',
-        dim: 'rgba(245, 158, 11, 0.22)'
-      };
-    case 'chorus':
-    case 'hook':
-      return {
-        solid: '#38bdf8', // Sky / Cyan
-        translucent: 'rgba(56, 189, 248, 0.55)',
-        dim: 'rgba(56, 189, 248, 0.22)'
-      };
-    case 'bridge':
-      return {
-        solid: '#a855f7', // Purple / Violet
-        translucent: 'rgba(168, 85, 247, 0.55)',
-        dim: 'rgba(168, 85, 247, 0.22)'
-      };
-    case 'pre-chorus':
-      return {
-        solid: '#34d399', // Emerald / Mint
-        translucent: 'rgba(52, 211, 153, 0.55)',
-        dim: 'rgba(52, 211, 153, 0.22)'
-      };
-    case 'intro':
-      return {
-        solid: '#fb7185', // Coral / Rose
-        translucent: 'rgba(251, 113, 133, 0.55)',
-        dim: 'rgba(251, 113, 133, 0.22)'
-      };
-    case 'outro':
-      return {
-        solid: '#818cf8', // Indigo / Lavender
-        translucent: 'rgba(129, 140, 248, 0.55)',
-        dim: 'rgba(129, 140, 248, 0.22)'
-      };
-    default:
-      return {
-        solid: '#f59e0b',
-        translucent: 'rgba(245, 158, 11, 0.55)',
-        dim: 'rgba(245, 158, 11, 0.22)'
-      };
-  }
+  const hex = (type && SECTION_HEX[type]) || SECTION_HEX.verse!;
+  return {
+    solid: hex,
+    translucent: hexToRgba(hex, 0.7),
+    dim: hexToRgba(hex, 0.38),
+  };
 }
 
 /**
- * Dock waveform colours: the active section is amber, everything else is neutral.
- * (The per-type palette above is still used by the lyric labels and karaoke.)
+ * Dock waveform colours: every bar takes its section's colour (verse amber, hook blue, ...),
+ * so the song reads as coloured blocks. The section that is playing is brightest; played
+ * bars are fuller than upcoming ones.
  */
-function barFill(isActive: boolean, isPast: boolean): string {
-  if (isActive) return isPast ? '#f59e0b' : 'rgba(245, 158, 11, 0.55)';
-  return isPast ? 'rgba(255, 255, 255, 0.36)' : 'rgba(255, 255, 255, 0.15)';
+export function sectionBarFill(type: SectionType | undefined, isActive: boolean, isPast: boolean): string {
+  const palette = getSectionColorPalette(type);
+  if (isActive) return isPast ? palette.solid : palette.translucent;
+  return isPast ? palette.translucent : palette.dim;
 }
+
+/** Collapsed bar: how long a still finger must rest before it scrubs, and how far it must move to count as a drag. */
+const COLLAPSED_HOLD_MS = 220;
+const COLLAPSED_MOVE_PX = 8;
 
 function formatTime(seconds: number): string {
   if (isNaN(seconds) || seconds < 0) return '0:00';
@@ -168,7 +154,7 @@ function MasterPlaybackDock({
   snapToGrid = true,
   onToggleSnapToGrid,
   onCommitSectionBoundary,
-  onToggleSectionLoop,
+  isBlankSong = false,
 }: MasterPlaybackDockProps) {
   const dragControls = useDragControls();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -420,7 +406,7 @@ function MasterPlaybackDock({
           }
 
           const barH = Math.max(3, norm * maxBarH);
-          ctx.fillStyle = barFill(isActiveSection, isPast);
+          ctx.fillStyle = sectionBarFill(sectionMatch?.type, isActiveSection, isPast);
           ctx.beginPath();
           ctx.roundRect(x, centerY - barH / 2, barWidth, barH, 1.2);
           ctx.fill();
@@ -437,11 +423,11 @@ function MasterPlaybackDock({
           const x = i * step;
           const barTime = (x / width) * effectiveDuration;
 
-          // Determine which section this bar belongs to (active section amber, the rest neutral)
+          // Determine which section this bar belongs to (each section keeps its own colour across both lanes)
           const sectionMatch = renderTimings.find(st => barTime >= st.start && barTime < st.end);
           const isActiveSection = Boolean(sectionMatch && sectionMatch.id === activeSection?.id);
           const isPast = barTime <= displayTime;
-          const barColor = barFill(isActiveSection, isPast);
+          const barColor = sectionBarFill(sectionMatch?.type, isActiveSection, isPast);
 
           // Top Row: Vocal Takes
           const vocalHit = activeVocalSpans.find(s => barTime >= s.anchor && barTime < (s.anchor + s.duration));
@@ -455,13 +441,13 @@ function MasterPlaybackDock({
             const vocalBarH = Math.max(3, vocalNorm * topMaxBarH);
             const vocalY = topCenterY - vocalBarH / 2;
 
-            ctx.fillStyle = isVocalMuted ? (isPast ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)') : barColor;
+            ctx.fillStyle = isVocalMuted ? (isPast ? ink(0.22) : ink(0.08)) : barColor;
             ctx.beginPath();
             ctx.roundRect(x, vocalY, barWidth, vocalBarH, 1.2);
             ctx.fill();
           } else {
             // Subtle resting baseline for vocal row when silence / no take
-            ctx.fillStyle = isPast ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.04)';
+            ctx.fillStyle = isPast ? ink(0.12) : ink(0.04);
             ctx.beginPath();
             ctx.roundRect(x, topCenterY - 1, barWidth, 2, 1);
             ctx.fill();
@@ -482,13 +468,6 @@ function MasterPlaybackDock({
           ctx.fill();
         }
 
-        // Horizontal hairline divider separating Vocal and Beat lanes
-        ctx.beginPath();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
-        ctx.lineWidth = 1;
-        ctx.moveTo(0, midY);
-        ctx.lineTo(width, midY);
-        ctx.stroke();
       } else {
         // Single Full-Height Lane: Vocal Take (no beat imported)
         for (let i = 0; i < barCount; i++) {
@@ -498,7 +477,7 @@ function MasterPlaybackDock({
           const sectionMatch = renderTimings.find(st => barTime >= st.start && barTime < st.end);
           const isActiveSection = Boolean(sectionMatch && sectionMatch.id === activeSection?.id);
           const isPast = barTime <= displayTime;
-          const barColor = barFill(isActiveSection, isPast);
+          const barColor = sectionBarFill(sectionMatch?.type, isActiveSection, isPast);
 
           const vocalHit = activeVocalSpans.find(s => barTime >= s.anchor && barTime < (s.anchor + s.duration));
           let normalizedAmp = 0.08;
@@ -513,7 +492,7 @@ function MasterPlaybackDock({
           const barH = Math.max(4, normalizedAmp * (height - 10));
           const y = (height - barH) / 2;
 
-          ctx.fillStyle = isVocalMuted ? (isPast ? 'rgba(255, 255, 255, 0.22)' : 'rgba(255, 255, 255, 0.08)') : barColor;
+          ctx.fillStyle = isVocalMuted ? (isPast ? ink(0.22) : ink(0.08)) : barColor;
           ctx.beginPath();
           ctx.roundRect(x, y, barWidth, barH, 1.2);
           ctx.fill();
@@ -532,14 +511,15 @@ function MasterPlaybackDock({
           const secEndX = (st.end / effectiveDuration) * width;
           const secW = Math.max(2, secEndX - secStartX);
           const isCurrent = st.id === activeSection?.id;
+          const secPalette = getSectionColorPalette(st.type);
 
-          ctx.fillStyle = isCurrent ? 'rgba(245, 158, 11, 0.55)' : 'rgba(255, 255, 255, 0.12)';
+          ctx.fillStyle = isCurrent ? secPalette.translucent : secPalette.dim;
           ctx.beginPath();
           ctx.roundRect(secStartX, trackY, secW, trackHeight, 2);
           ctx.fill();
         });
       } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+        ctx.fillStyle = ink(0.1);
         ctx.beginPath();
         ctx.roundRect(0, trackY, width, trackHeight, 2);
         ctx.fill();
@@ -547,7 +527,7 @@ function MasterPlaybackDock({
 
       // Elapsed Progress (Highlighted with active section color)
       if (playheadX > 0) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = getSectionColorPalette(activeSection?.type).solid;
         ctx.beginPath();
         ctx.roundRect(0, trackY, Math.min(width, playheadX), trackHeight, 2);
         ctx.fill();
@@ -558,7 +538,7 @@ function MasterPlaybackDock({
     if (activeDrag && snapToGrid && activeBeatGrid && effectiveDuration > 0) {
       const barSec = barDurationSec(activeBeatGrid.bpm);
       const maxBars = Math.min(256, Math.ceil(effectiveDuration / barSec) + 1);
-      ctx.strokeStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.strokeStyle = accent(0.16);
       ctx.lineWidth = 1;
       for (let b = 0; b <= maxBars; b++) {
         const barTime = barIndexToSec(b, activeBeatGrid);
@@ -583,10 +563,10 @@ function MasterPlaybackDock({
           const isHovered = hoveredBoundaryRef.current === idx;
           ctx.beginPath();
           ctx.strokeStyle = isDragged
-            ? '#f59e0b'
+            ? accent()
             : isHovered
-              ? 'rgba(245, 158, 11, 0.85)'
-              : 'rgba(255, 255, 255, 0.24)';
+              ? accent(0.85)
+              : ink(0.24);
           ctx.lineWidth = isDragged ? 2 : isHovered ? 1.5 : 1;
           ctx.moveTo(startX, 0);
           ctx.lineTo(startX, height);
@@ -595,10 +575,10 @@ function MasterPlaybackDock({
           // Subtle top/bottom handle caps so draggable boundaries are discoverable
           if (boundaryEditable) {
             ctx.fillStyle = isDragged
-              ? '#fbbf24'
+              ? accent()
               : isHovered
-                ? 'rgba(245, 158, 11, 0.9)'
-                : 'rgba(255, 255, 255, 0.35)';
+                ? accent(0.9)
+                : ink(0.35);
             const capW = isDragged || isHovered ? 4 : 3;
             const capH = isDragged || isHovered ? 6 : 4;
             ctx.beginPath();
@@ -613,7 +593,7 @@ function MasterPlaybackDock({
     // 3. High-Precision Playhead Indicator
     if (isMinimized) {
       // Collapsed bar: a slim amber line, no knob
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = accent();
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -624,27 +604,21 @@ function MasterPlaybackDock({
       return;
     }
 
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+    ctx.shadowColor = ink(0.5);
     ctx.shadowBlur = 4;
-    ctx.strokeStyle = '#ffffff';
+    ctx.strokeStyle = ink(1);
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(playheadX, 0);
     ctx.lineTo(playheadX, height);
     ctx.stroke();
 
-    // Playhead thumb knob
+    // Playhead knob at the top of the lanes
     ctx.shadowBlur = 6;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = ink(1);
     ctx.beginPath();
-    ctx.arc(playheadX, height / 2, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner core of thumb
-    ctx.fillStyle = isPlaying ? '#f59e0b' : '#18181b';
-    ctx.beginPath();
-    ctx.arc(playheadX, height / 2, 2.5, 0, Math.PI * 2);
+    ctx.arc(Math.min(Math.max(playheadX, 6), width - 6), 6, 6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -839,7 +813,113 @@ function MasterPlaybackDock({
       ? Math.min(100, Math.max(0, (displayedTime / effectiveDuration) * 100))
       : 0;
 
-  const renderCanvas = (className: string) => (
+  // --- COLLAPSED BAR GESTURE: tap expands, hold or horizontal drag scrubs, swipe up expands ---
+  // A PWA gets no haptics, so a tap must never move the song. Scrubbing starts only after a short
+  // hold or a clearly horizontal drag; the time pill follows the finger as feedback.
+  const collapsedGestureRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    lastX: number;
+    timer: ReturnType<typeof setTimeout> | null;
+    mode: 'pending' | 'scrub' | 'done';
+  } | null>(null);
+  const [isCollapsedScrubbing, setIsCollapsedScrubbing] = useState(false);
+
+  const endCollapsedGesture = useCallback(() => {
+    const g = collapsedGestureRef.current;
+    if (g?.timer) clearTimeout(g.timer);
+    collapsedGestureRef.current = null;
+    setIsCollapsedScrubbing(false);
+  }, []);
+
+  const startCollapsedScrub = useCallback((clientX: number) => {
+    const g = collapsedGestureRef.current;
+    if (!g || g.mode !== 'pending') return;
+    if (g.timer) clearTimeout(g.timer);
+    g.timer = null;
+    g.mode = 'scrub';
+    isDraggingRef.current = true;
+    setIsCollapsedScrubbing(true);
+    handleScrub(clientX, true);
+  }, [handleScrub]);
+
+  useEffect(() => () => {
+    if (collapsedGestureRef.current?.timer) clearTimeout(collapsedGestureRef.current.timer);
+  }, []);
+
+  const collapsedCanvasHandlers = {
+    onPointerDown: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      e.stopPropagation();
+      if (isRecording || isCountingDown) return;
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+      endCollapsedGesture();
+      const g = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        timer: null as ReturnType<typeof setTimeout> | null,
+        mode: 'pending' as const,
+      };
+      collapsedGestureRef.current = g;
+      g.timer = setTimeout(() => startCollapsedScrub(collapsedGestureRef.current?.lastX ?? g.startX), COLLAPSED_HOLD_MS);
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      g.lastX = e.clientX;
+      if (g.mode === 'scrub') {
+        handleScrub(e.clientX, false);
+        return;
+      }
+      if (g.mode !== 'pending') return;
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (dy < -COLLAPSED_MOVE_PX && Math.abs(dy) > Math.abs(dx)) {
+        // Swipe up on the waveform opens the sheet, like the rest of the bar.
+        g.mode = 'done';
+        if (g.timer) clearTimeout(g.timer);
+        setIsMinimized(false);
+      } else if (Math.abs(dx) > COLLAPSED_MOVE_PX && Math.abs(dx) > Math.abs(dy)) {
+        startCollapsedScrub(e.clientX);
+      } else if (Math.abs(dy) > COLLAPSED_MOVE_PX) {
+        g.mode = 'done'; // vertical wobble or swipe down: do nothing
+        if (g.timer) clearTimeout(g.timer);
+      }
+    },
+    onPointerUp: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      const mode = g.mode;
+      endCollapsedGesture();
+      if (mode === 'scrub') handleScrubEnd();
+      else if (mode === 'pending') setIsMinimized(false); // a plain tap opens the dock
+    },
+    onPointerCancel: (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+      const g = collapsedGestureRef.current;
+      if (!g || g.pointerId !== e.pointerId) return;
+      const mode = g.mode;
+      endCollapsedGesture();
+      if (mode === 'scrub') handleScrubEnd();
+    },
+  };
+
+  const renderCanvas = (className: string) => isMinimized ? (
+    <canvas
+      ref={setCanvasRef}
+      className={className}
+      role="slider"
+      aria-label="Song position. Tap to open the dock, hold and drag to scrub"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(effectiveDuration)}
+      aria-valuenow={Math.round(displayedTime)}
+      aria-valuetext={formatTime(displayedTime)}
+      {...collapsedCanvasHandlers}
+    />
+  ) : (
     <canvas
       ref={setCanvasRef}
       className={className}
@@ -924,15 +1004,21 @@ function MasterPlaybackDock({
       className={
         compact
           ? 'w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
-          : 'w-12 h-12 sm:w-11 sm:h-11 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:scale-100'
+          : 'w-11 h-11 shrink-0 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
       }
       title={isRecording || isCountingDown ? 'Use the record button to stop' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
       aria-label={isPlaying ? 'Pause' : 'Play'}
     >
       {isPlaying ? (
-        <Pause className={compact ? 'w-5 h-5 fill-white' : 'w-4 h-4 fill-black'} />
+        <Pause className={compact ? 'w-5 h-5 fill-white' : 'w-6 h-6 fill-white stroke-white'} />
       ) : (
-        <Play className={compact ? 'w-5 h-5 fill-white ml-0.5' : 'w-4 h-4 fill-black ml-0.5'} />
+        compact ? (
+          <Play className="w-5 h-5 fill-white ml-0.5" />
+        ) : (
+          <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true" className="ml-1">
+            <path d="M2 1 L21 12 L2 23Z" fill="currentColor" strokeLinejoin="round" />
+          </svg>
+        )
       )}
     </button>
   );
@@ -949,11 +1035,15 @@ function MasterPlaybackDock({
       <button
         type="button"
         onClick={onToggleRecord}
-        className={`${
-          compact ? 'w-11 h-11' : 'w-12 h-12 sm:w-11 sm:h-11'
-        } shrink-0 rounded-full border-2 p-1 flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
-          isCountingDown ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/85 hover:bg-white/[0.06]'
-        }`}
+        className={
+          compact
+            ? `w-11 h-11 shrink-0 rounded-full border-2 p-1 flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
+                isCountingDown ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/85 hover:bg-white/[0.06]'
+              }`
+            : `w-[92px] h-[52px] shrink-0 rounded-3xl flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
+                isCountingDown ? 'bg-amber-500/15' : 'bg-ios-elevated/70 hover:bg-ios-elevated'
+              }`
+        }
         title={label}
         aria-label={label}
       >
@@ -963,8 +1053,8 @@ function MasterPlaybackDock({
           <div
             className={`transition-all duration-200 bg-red-500 ${
               isRecording
-                ? 'w-4.5 h-4.5 rounded-[3px] animate-pulse'
-                : 'w-7.5 h-7.5 rounded-full group-hover:scale-105'
+                ? compact ? 'w-4.5 h-4.5 rounded-[3px] animate-pulse' : 'w-[18px] h-[18px] rounded-[4px] animate-pulse'
+                : compact ? 'w-7.5 h-7.5 rounded-full group-hover:scale-105' : 'w-[22px] h-[22px] rounded-full'
             }`}
           />
         )}
@@ -973,6 +1063,27 @@ function MasterPlaybackDock({
   };
 
   const hasSnapOption = Boolean(canDragBoundaries && onToggleSnapToGrid);
+  const hasMuteOption = Boolean(onToggleMuteVocal && activeTakes.length > 0);
+  const hasRetryOption = Boolean(
+    isCurrentTakeTranscriptionFailed && takeSection && currentTake && onRetryTranscription
+  );
+  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
+  const canSwipeUpForLyrics = Boolean(onOpenLiveLyrics && activeTakes.length > 0);
+  const canTapForLyrics = canSwipeUpForLyrics && !isRecording && !isCountingDown;
+
+  /** Expanded dock, bottom left: opens the timed lyrics, same as swiping the sheet up. */
+  const renderLyricsButton = () => (
+    <button
+      type="button"
+      onClick={() => onOpenLiveLyrics?.()}
+      disabled={!canTapForLyrics}
+      className="w-11 h-11 shrink-0 rounded-full flex items-center justify-center cursor-pointer transition-colors active:scale-95 text-zinc-200 hover:text-white disabled:text-zinc-600 disabled:cursor-not-allowed disabled:active:scale-100"
+      title={canSwipeUpForLyrics ? 'Lyrics (or swipe up)' : 'Record a take to see its lyrics'}
+      aria-label={canSwipeUpForLyrics ? 'Open lyrics' : 'Open lyrics. Record a take first'}
+    >
+      <LyricsQuoteIcon className="w-[26px] h-[26px]" />
+    </button>
+  );
 
   const renderMenuButton = (compact: boolean) => (
     <div className="relative shrink-0" ref={menuWrapRef}>
@@ -980,8 +1091,39 @@ function MasterPlaybackDock({
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full right-0 mb-2 w-52 rounded-2xl bg-[#1c1c1f] p-1 shadow-[0_12px_32px_rgba(0,0,0,0.6)] z-50 animate-fadeIn"
+          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
         >
+          {hasMuteOption && (
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={isVocalMuted}
+              onClick={() => onToggleMuteVocal?.()}
+              className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-zinc-200 hover:bg-white/[0.06] active:bg-white/[0.1] transition-colors cursor-pointer"
+              aria-label={isVocalMuted ? 'Unmute vocals' : 'Mute vocals'}
+            >
+              {isVocalMuted ? <VolumeX className="w-4 h-4 text-zinc-400" /> : <Volume2 className="w-4 h-4 text-zinc-400" />}
+              <span className="flex-1 text-left">Mute vocals</span>
+              <span className={`font-mono text-[11px] ${isVocalMuted ? 'text-amber-400' : 'text-zinc-500'}`}>
+                {isVocalMuted ? 'On' : 'Off'}
+              </span>
+            </button>
+          )}
+          {hasRetryOption && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setIsMenuOpen(false);
+                if (takeSection && currentTake) onRetryTranscription?.(takeSection.id, currentTake.id);
+              }}
+              className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-zinc-200 hover:bg-white/[0.06] active:bg-white/[0.1] transition-colors cursor-pointer"
+              aria-label={`Retry transcription for ${currentTakeCode}`}
+            >
+              <RotateCw className="w-4 h-4 text-zinc-400" />
+              <span className="flex-1 text-left">Retry transcription</span>
+            </button>
+          )}
           {hasSnapOption && (
             <button
               type="button"
@@ -1018,24 +1160,24 @@ function MasterPlaybackDock({
         type="button"
         onClick={() => {
           // With nothing but Sync settings to offer, skip the one-item menu and open the panel.
-          if (!hasSnapOption) {
+          if (!hasMenuItems) {
             setIsMenuOpen(false);
             setIsSettingsOpen(v => !v);
             return;
           }
           setIsMenuOpen(v => !v);
         }}
-        aria-haspopup={hasSnapOption ? 'menu' : 'dialog'}
-        aria-expanded={hasSnapOption ? isMenuOpen : isSettingsOpen}
+        aria-haspopup={hasMenuItems ? 'menu' : 'dialog'}
+        aria-expanded={hasMenuItems ? isMenuOpen : isSettingsOpen}
         className={`${
-          compact ? 'w-11 h-11' : 'hit-44 min-w-[36px] min-h-[36px]'
+          compact ? 'w-11 h-11' : 'w-11 h-11'
         } rounded-full flex items-center justify-center cursor-pointer transition-colors active:scale-95 ${
-          isMenuOpen || isSettingsOpen ? 'text-amber-300' : 'text-zinc-400 hover:text-zinc-100'
+          isMenuOpen || isSettingsOpen ? 'text-amber-300' : compact ? 'text-zinc-400 hover:text-zinc-100' : 'text-zinc-200 hover:text-white'
         }`}
         title="More options"
         aria-label="More dock options"
       >
-        <MoreHorizontal className="w-5 h-5" />
+        <MoreHorizontal className={compact ? 'w-5 h-5' : 'w-6 h-6 fill-current'} strokeWidth={compact ? 2 : 2.5} />
       </button>
     </div>
   );
@@ -1050,6 +1192,50 @@ function MasterPlaybackDock({
       />
     </Suspense>
   );
+
+  // --- BLANK SONG: two floating buttons instead of the transport (nothing to play yet) ---
+  if (isBlankSong) {
+    if (hideCollapsedPill) return null;
+    const floatingButton =
+      'pointer-events-auto w-14 h-14 rounded-full bg-ios-sheet/90 border border-ios-elevated/70 backdrop-blur-xl text-zinc-100 hover:text-white hover:bg-ios-elevated flex items-center justify-center cursor-pointer active:scale-95 transition-all';
+    return (
+      <motion.div
+        key="blank-song-actions"
+        id="blank-song-actions"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 34 }}
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-5 sm:inset-x-8 max-w-xl mx-auto z-40 flex items-center justify-between pointer-events-none"
+      >
+        {/* A label for the header's hidden file input: the picker opens natively on iOS. */}
+        <label
+          htmlFor={BEAT_FILE_INPUT_ID}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              document.getElementById(BEAT_FILE_INPUT_ID)?.click();
+            }
+          }}
+          className={floatingButton}
+          title="Upload a beat"
+          aria-label="Upload a beat"
+        >
+          <AddBeatIcon className="w-[26px] h-[26px]" />
+        </label>
+        <button
+          type="button"
+          onClick={onToggleRecord}
+          className={floatingButton}
+          title="Start recording"
+          aria-label="Start recording"
+        >
+          <Mic className="w-[26px] h-[26px]" strokeWidth={2} />
+        </button>
+      </motion.div>
+    );
+  }
 
   // --- RENDER DOCK WITH SMOOTH SPRING ANIMATION ---
   return (
@@ -1069,7 +1255,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-[#141416] px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
           >
             {settingsPanel}
 
@@ -1084,7 +1270,10 @@ function MasterPlaybackDock({
                 type="button"
                 onClick={() => setIsMinimized(false)}
                 style={{ left: `clamp(56px, ${playheadPct}%, calc(100% - 56px))` }}
-                className="absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-black text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 before:absolute before:-inset-x-2 before:-inset-y-2.5"
+                data-lq="time-pill"
+                className={`absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 transition-transform before:absolute before:-inset-x-2 before:-inset-y-2.5 ${
+                  isCollapsedScrubbing ? 'scale-125 origin-bottom' : ''
+                }`}
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"
               >
@@ -1115,12 +1304,15 @@ function MasterPlaybackDock({
           dragConstraints={{ top: 0, bottom: 0 }}
           dragElastic={0.2}
           onDragEnd={(_, info) => {
-            if (!isRecording && !isCountingDown && (info.offset.y > 40 || info.velocity.y > 300)) {
+            if (isRecording || isCountingDown) return;
+            if (info.offset.y > 40 || info.velocity.y > 300) {
               setIsMinimized(true);
+            } else if (canSwipeUpForLyrics && (info.offset.y < -40 || info.velocity.y < -300)) {
+              onOpenLiveLyrics?.();
             }
           }}
           transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-[#111113] pt-1.5 pb-3.5 sm:pb-4 px-4 sm:px-5 select-none"
+          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-ios-sheet border border-ios-elevated/60 pt-2 pb-4 px-[18px] select-none"
         >
           {/* Tactile Swipe Handle (sole vertical drag initiator so touch waveform/buttons never conflict) */}
           <div
@@ -1130,194 +1322,171 @@ function MasterPlaybackDock({
               }
             }}
             onClick={() => setIsMinimized(true)}
-            className="w-full flex items-center justify-center py-2 -mt-0.5 cursor-pointer group touch-none"
-            title="Swipe or tap to minimize (Esc)"
+            className="w-full flex items-center justify-center pt-1 pb-2.5 cursor-pointer group touch-none"
+            title="Swipe up for lyrics, down to minimize (Esc)"
           >
-            <div className="w-11 h-1.5 rounded-full bg-white/25 group-hover:bg-white/50 group-active:bg-white/70 transition-colors" />
+            <div className="w-10 h-[5px] rounded-full bg-white/[0.22] group-hover:bg-white/50 group-active:bg-white/70 transition-colors" />
           </div>
 
           {settingsPanel}
 
-          <div className="w-full flex flex-col gap-2">
+          <div className="w-full flex flex-col">
 
-            {/* 1. Active section + time, loop and menu */}
-            <div className="flex items-center justify-between gap-2 text-xs min-h-[36px]">
-              <div className="flex items-center gap-2 min-w-0 shrink">
-                {activeSection && (
-                  <span
-                    className={`w-2 h-2 rounded-full bg-amber-500 shrink-0 transition-colors ${
-                      isPlaying ? 'animate-pulse' : ''
-                    }`}
-                    style={isPlaying ? { boxShadow: '0 0 8px #f59e0b' } : undefined}
-                  />
-                )}
-                <span className="font-semibold uppercase tracking-wider text-xs text-white truncate">
-                  {sectionLabel}
-                </span>
-              </div>
-
-              <div className="ml-auto flex items-center gap-1 shrink-0">
-                <span
-                  className={`font-mono text-xs tracking-tight whitespace-nowrap mr-1 ${
-                    dragBoundaryFeedback !== null ? 'invisible' : ''
-                  }`}
-                >
-                  <span className="text-white font-medium tabular-nums">{formatTime(displayedTime)}</span>
-                  <span className="text-zinc-600"> / </span>
-                  <span className="text-zinc-400 tabular-nums">{hasTimeline ? formatTime(totalDuration) : '–:––'}</span>
-                </span>
-                {activeSection && onToggleSectionLoop && (
-                  <button
-                    type="button"
-                    onClick={() => onToggleSectionLoop(activeSection.id)}
-                    aria-pressed={Boolean(activeSection.isLooping)}
-                    className={`hit-44 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center cursor-pointer transition-colors active:scale-95 ${
-                      activeSection.isLooping
-                        ? 'bg-amber-500/20 text-amber-300'
-                        : 'text-zinc-500 hover:text-zinc-200'
-                    }`}
-                    title={activeSection.isLooping ? 'Section loop: On (tap to disable)' : 'Loop this section'}
-                    aria-label={activeSection.isLooping ? 'Disable section loop' : 'Loop this section'}
-                  >
-                    <Repeat className="w-4 h-4" />
-                  </button>
-                )}
-                {renderMenuButton(false)}
-              </div>
-            </div>
-
-            {/* 2. Waveform: dual-lane display, section splits and draggable boundaries (no box around it) */}
+            {/* 1. Active section. Looping lives in each section's menu in the editor. */}
             <div
-              onPointerDown={(e) => e.stopPropagation()}
-              className={`relative w-full h-14 overflow-visible group touch-none ${
-                isRecording || isCountingDown
-                  ? 'cursor-default'
-                  : isBoundaryCursor
-                    ? 'cursor-ew-resize'
-                    : 'cursor-pointer'
-              }`}
+              className="flex items-center gap-2 min-w-0 h-9 touch-none"
+              onPointerDown={(e) => {
+                if (!isRecording && !isCountingDown) dragControls.start(e);
+              }}
             >
-              {dragBoundaryFeedback !== null && (
-                <div className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-zinc-900/95 border border-amber-500/40 text-[11px] font-mono text-amber-300 shadow-lg whitespace-nowrap">
-                  {formatTime(dragBoundaryFeedback.timeSec)}
-                  {dragBoundaryFeedback.snapped ? ' • Bar' : ''}
-                </div>
+              {activeSection && (
+                <span
+                  className={`w-[9px] h-[9px] rounded-full shrink-0 transition-colors ${isPlaying ? 'animate-pulse' : ''}`}
+                  style={{
+                    backgroundColor: getSectionColorPalette(activeSection.type).solid,
+                    boxShadow: isPlaying ? `0 0 8px ${getSectionColorPalette(activeSection.type).solid}` : undefined,
+                  }}
+                />
               )}
-              <div className="relative w-full h-full rounded-xl overflow-hidden touch-none">
-                {hasBeatAudio && (
-                  <div className="absolute inset-x-2 top-0 bottom-0 pointer-events-none flex flex-col justify-between py-1.5 select-none z-10">
-                    <div className="flex items-center">
-                      {isVocalMuted ? (
-                        <MicOff className="w-2.5 h-2.5 text-zinc-500/85" aria-label="Vocals muted" />
-                      ) : (
-                        <Mic className="w-2.5 h-2.5 text-amber-400/85" aria-label="Vocals" />
-                      )}
-                    </div>
-                    <div className="flex items-center">
-                      <AudioLines className="w-2.5 h-2.5 text-zinc-400/85" aria-label="Beat audio" />
-                    </div>
-                  </div>
-                )}
-                {renderCanvas('w-full h-full block touch-none')}
-              </div>
+              <span className="font-bold uppercase tracking-[0.12em] text-[13px] text-white truncate">
+                {sectionLabel}
+              </span>
             </div>
 
-            {/* 3. Transport: play, take switcher or beat status, record */}
-            <div className="flex items-center justify-between gap-2 pt-0.5">
-
-              <div className="flex items-center shrink-0">{renderPlayButton(false)}</div>
-
-              {/* Center: Dynamic Contextual Status */}
-              <div className="flex-1 flex items-center justify-center min-w-0 px-1 text-center">
-                {isCountingDown ? (
-                  <div className="inline-flex items-center gap-2 bg-amber-500/15 border border-amber-500/35 rounded-full px-3.5 py-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                    <span className="font-mono text-xs font-bold text-amber-400 tracking-wider">
-                      PRE-ROLL {countdownVal ?? 3}
-                    </span>
-                  </div>
-                ) : isRecording ? (
-                  <div className="inline-flex items-center gap-2 bg-red-500/15 border border-red-500/35 rounded-full px-3.5 py-2">
-                    <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-                    <span className="font-mono text-xs font-bold text-red-400 tracking-wider">
-                      REC {recordingTakeCode}
-                    </span>
-                  </div>
-                ) : activeTakes.length > 0 ? (
-                  /* Take switcher (< V1 >) with vocal mute */
-                  <div className="inline-flex items-center gap-0.5 bg-[#1b1b1d] border border-white/[0.08] rounded-full px-1.5 py-1">
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, -1); }}
-                      disabled={activeTakes.length <= 1 || isRecording || isCountingDown}
-                      className="hit-44 min-w-[34px] min-h-[34px] rounded-full flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
-                      title="Previous take"
-                      aria-label="Previous take"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onOpenLiveLyrics?.()}
-                      aria-busy={isCurrentTakeTranscribing || undefined}
-                      className="hit-44 min-h-[34px] inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-400 hover:text-amber-300 px-2 cursor-pointer transition-colors whitespace-nowrap active:scale-95"
-                      title={isCurrentTakeTranscribing ? 'Transcribing take…' : 'View timed lyrics'}
-                    >
-                      <span>{currentTakeCode}</span>
-                      {isCurrentTakeTranscribing && <Bars className="h-2.5 w-3 text-amber-400" />}
-                    </button>
-                    {isCurrentTakeTranscriptionFailed && takeSection && currentTake && onRetryTranscription && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRetryTranscription(takeSection.id, currentTake.id);
-                        }}
-                        className="hit-44 min-h-[28px] inline-flex items-center gap-1 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-2 py-0.5 text-[11px] font-medium text-zinc-300 hover:text-amber-300 transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
-                        title="Retry lyrics transcription"
-                        aria-label={`Retry transcription for ${currentTakeCode}`}
-                      >
-                        <RotateCw className="w-3 h-3 shrink-0" />
-                        <span>Retry</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, 1); }}
-                      disabled={activeTakes.length <= 1 || isRecording || isCountingDown}
-                      className="hit-44 min-w-[34px] min-h-[34px] rounded-full flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
-                      title="Next take"
-                      aria-label="Next take"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                    {onToggleMuteVocal && (
-                      <>
-                        <span className="w-px h-4 bg-white/10 mx-0.5" />
+            {/* 2. Lanes: names on the left (take switcher, Beat), waveform on the right */}
+            <div className="flex items-stretch mt-2.5">
+              {(hasBeatAudio || activeTakes.length > 0) && (
+                <div
+                  className={`w-[74px] shrink-0 flex flex-col gap-2 ${hasBeatAudio ? 'h-[88px]' : 'h-10'}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <div className="flex-1 flex items-center min-w-0">
+                    {isRecording || isCountingDown ? (
+                      <span className="text-[13px] font-semibold text-red-400 tabular-nums truncate">
+                        {isCountingDown ? `PRE-ROLL ${countdownVal ?? 3}` : `REC ${recordingTakeCode}`}
+                      </span>
+                    ) : activeTakes.length > 0 ? (
+                      <div className="flex items-center -ml-1.5">
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); onToggleMuteVocal(); }}
-                          aria-pressed={isVocalMuted}
-                          className={`hit-44 min-w-[34px] min-h-[34px] rounded-full flex items-center justify-center transition-colors cursor-pointer ${isVocalMuted ? 'text-zinc-500 hover:text-zinc-300' : 'text-zinc-300 hover:text-white'}`}
-                          title={isVocalMuted ? 'Unmute vocals' : 'Mute vocals (hear the beat solo)'}
-                          aria-label={isVocalMuted ? 'Unmute vocals' : 'Mute vocals'}
+                          onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, -1); }}
+                          disabled={activeTakes.length <= 1}
+                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                          title="Previous take"
+                          aria-label="Previous take"
                         >
-                          {isVocalMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={1.75} />
                         </button>
-                      </>
+                        <button
+                          type="button"
+                          onClick={() => onOpenLiveLyrics?.()}
+                          aria-busy={isCurrentTakeTranscribing || undefined}
+                          style={{ color: isVocalMuted ? undefined : getSectionColorPalette(takeSection?.type).solid }}
+                          className={`h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
+                            isVocalMuted ? 'text-zinc-500 line-through' : ''
+                          }`}
+                          title={isCurrentTakeTranscribing ? 'Transcribing take…' : 'View timed lyrics'}
+                          aria-label={`Take ${currentTakeCode}${isVocalMuted ? ' (muted)' : ''}. View timed lyrics`}
+                        >
+                          <span>{currentTakeCode}</span>
+                          {isCurrentTakeTranscribing && <Bars className="h-2.5 w-3" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, 1); }}
+                          disabled={activeTakes.length <= 1}
+                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                          title="Next take"
+                          aria-label="Next take"
+                        >
+                          <ChevronRight className="w-[18px] h-[18px]" strokeWidth={1.75} />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-[15px] text-zinc-600">Vocal</span>
                     )}
                   </div>
-                ) : null}
+                  {hasBeatAudio && (
+                    <div className="flex-1 flex items-center gap-[7px] text-[15px] text-zinc-400">
+                      <span aria-hidden="true">&#x266B;</span>
+                      <span>Beat</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Waveform: dual-lane display, section splits and draggable boundaries */}
+              <div
+                onPointerDown={(e) => e.stopPropagation()}
+                className={`relative flex-1 min-w-0 ${hasBeatAudio ? 'h-[88px]' : 'h-10'} overflow-visible group touch-none ${
+                  isRecording || isCountingDown
+                    ? 'cursor-default'
+                    : isBoundaryCursor
+                      ? 'cursor-ew-resize'
+                      : 'cursor-pointer'
+                }`}
+              >
+                {dragBoundaryFeedback !== null && (
+                  <div className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-zinc-900/95 border border-amber-500/40 text-[11px] font-mono text-amber-300 shadow-lg whitespace-nowrap">
+                    {formatTime(dragBoundaryFeedback.timeSec)}
+                    {dragBoundaryFeedback.snapped ? ' • Bar' : ''}
+                  </div>
+                )}
+                <div className="relative w-full h-full rounded-xl overflow-hidden touch-none">
+                  {renderCanvas('w-full h-full block touch-none')}
+                </div>
               </div>
+            </div>
 
-              <div className="flex items-center shrink-0">{renderRecordButton(false)}</div>
+            {/* 3. Time, centered */}
+            <div className="mt-1.5 text-center text-[15px] whitespace-nowrap tabular-nums">
+              <span className="text-zinc-300">{formatTime(displayedTime)}</span>
+              <span className="text-zinc-500"> / </span>
+              <span className="text-zinc-500">{hasTimeline ? formatTime(totalDuration) : '–:––'}</span>
+            </div>
 
+            {/* 4. Transport: lyrics, record, play. Dock options live on the collapsed bar's dots. */}
+            <div className="grid grid-cols-3 items-center px-[26px] pt-3.5">
+              <div className="flex justify-start">{renderLyricsButton()}</div>
+              <div className="flex justify-center">{renderRecordButton(false)}</div>
+              <div className="flex justify-end">{renderPlayButton(false)}</div>
             </div>
 
           </div>
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** Speech bubble with closing quote marks: the dock's lyrics button. Uses currentColor so it follows the theme. */
+/** Music note with a plus: "add a beat" (blank-song dock, bottom left). */
+function AddBeatIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <circle cx="7" cy="18" r="3" />
+      <path d="M10 18V6c2.5 0 5 1.5 5 4.5" />
+      <path d="M18.5 3v6M15.5 6h6" />
+    </svg>
+  );
+}
+
+function LyricsQuoteIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
+      <path
+        d="M6.5 3.75h11a2.75 2.75 0 0 1 2.75 2.75v7.5a2.75 2.75 0 0 1-2.75 2.75H10l-3.6 3.1c-.5.43-1.15.08-1.15-.57V16.7A2.75 2.75 0 0 1 3.75 14V6.5A2.75 2.75 0 0 1 6.5 3.75Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9.1 7.6a1.55 1.55 0 1 1 0 3.1c.02.82-.4 1.6-1.25 2.05l-.5-.62c.5-.38.7-.83.66-1.5A1.55 1.55 0 0 1 9.1 7.6Zm5 0a1.55 1.55 0 1 1 0 3.1c.02.82-.4 1.6-1.25 2.05l-.5-.62c.5-.38.7-.83.66-1.5A1.55 1.55 0 0 1 14.1 7.6Z"
+        fill="currentColor"
+        transform="translate(12 10.1) scale(1.2) translate(-11.55 -10.2)"
+      />
+    </svg>
   );
 }
 

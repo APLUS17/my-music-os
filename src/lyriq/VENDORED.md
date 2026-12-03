@@ -60,6 +60,32 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    track's `latency`; otherwise it falls back to the old reading. Safari reports no `outputLatency`, so
    iPhone still undercounts until loopback calibration lands.
 
+11. **Apple-style look (ours).** `index.css` remaps the theme to the LYRIQ design system (the same tokens as
+   `/launch`): the `amber-*` scale now resolves to Electric Link blue (#2997ff), `zinc-*` and `ios-*` to the
+   Apple grays (Obsidian, Carbon #1d1d1f, Steel, Ash, Porcelain), titles use SF Pro Display instead of
+   Cormorant, `font-mono` is SF Pro with tabular figures, Tailwind shadows become a 1px keyline and radii
+   grow (sheets 20px, cards 28px). Components only had hard-coded hex surfaces, drop shadows and a few
+   uppercase labels swapped. Song-section colors are untouched and remain the only warm accent.
+
+12. **Swappable design systems (ours).** Apple (#11) is the default; other systems are entries in
+   `themes/themes.json` (role colors, fonts, radii, shadow, source URL). `npm run themes`
+   (`scripts/themes/build-themes.mjs`) expands each into `themes/themes.css` as a `:root[data-theme=id]`
+   override of every token the Tailwind classes read (zinc + amber scales, `ios-*`, white/black, radii,
+   shadows, fonts) plus `--lq-*` semantic tokens. The mapping is by role, so light themes work too
+   (`white` = ink, `black` = page). Pick with `?theme=<id>` (remembered) or Settings in the songs
+   menu (`components/LookSettingsSheet.tsx`); `themes/index.ts` has the inline boot script that sets the
+   theme before first paint. Components use tokens only (`bg-ios-sheet`, `bg-[var(--lq-cta)]`, ...);
+   canvas drawing reads them via `lib/themeColors.ts` (`ink()`, `accent()`). To add a system: add a
+   JSON entry, run `npm run themes`. Section colors stay per-section in every theme.
+   An optional `type` block applies the system's DESIGN.md typography (font weights incl. Linear's 510/590,
+   font features, title/label/lyric/lyric-view/time-pill styles) through `data-lq` hooks on those elements;
+   `fontNote` records which fonts are the spec's and which are free substitutes.
+   **Font pairs** are a separate user setting (`fonts.pairs` in the same JSON, default `unbounded`):
+   a UI font (buttons, menus, titles) plus a label font (section labels, time pills), all free Google
+   Fonts. They are emitted as `html:root[data-font=id]` so they beat any theme; lyrics keep the theme's
+   text face via `--lq-font-lyric`. Pick with `?font=<id>` (`?font=theme` = the theme's own fonts) or
+   Settings > Font.
+
 ## Server side (ours, not vendored)
 
 - `src/app/api/transcribe-audio` -> Groq Whisper with word timestamps, your written lyrics as the
@@ -67,8 +93,29 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
 - `src/app/api/health` -> `{ ai, features: { transcription, arrangement, suggestions } }`.
 - `src/app/api/analyze-beat`, `song-assistant` -> always `503 ai_unavailable` (beat sectioning is
   local; no AI service is wired for suggestions).
+13. **Lyrics button in the expanded dock (ours).** `MasterPlaybackDock.tsx`: the expanded sheet's bottom-left
+   dots button is now a speech-bubble quote button (`LyricsQuoteIcon`, inline SVG in `currentColor`) that opens
+   the timed lyrics, same as swiping the sheet up. The "Swipe up for lyrics" hint line (`getDockHint`) is gone.
+   Dock options (Mute vocals, Retry transcription, Snap to bar, Sync settings) stay on the collapsed bar's dots.
+   Collapsed bar waveform: a tap opens the dock (no seek); a 220 ms hold or an 8 px horizontal drag scrubs, with
+   the time pill scaling up as feedback; a swipe up opens the dock. Section colours (`getSectionColorPalette`) are
+   one fixed hue per type at three opacities (verse is always amber, never the theme accent), so every section shows
+   its colour ahead of the playhead and played vs upcoming differ by opacity only.
+
+14. **Blank-song actions (ours).** A song with no beat and no take (and nothing recording) shows two floating
+   round buttons instead of the transport bar: "upload beat" bottom-left (`AddBeatIcon`, a `<label>` for the
+   header's hidden file input `BEAT_FILE_INPUT_ID`, so the picker opens natively on iOS) and a mic bottom-right
+   that starts recording. The header hides "Add Beat" until the song has a beat or a take (`hideBeatButton`).
+   `isBlankSong` / `hasNoBeatOrTakes` are computed in `App.tsx`.
+
+15. **Simple Library (ours).** `LibraryView.tsx`: songs only. Carousel (default, LYRIQ header, "+ New" first
+    card, one Open song / Start a song button) or List ("Songs", thumbnail, title, date, ··· menu, floating +),
+    switched by a toggle remembered in localStorage. The menu is only Rename / Delete for a song plus Import beat
+    and Settings. Beats are no longer listed: Import beat (or dropping a file) starts a new song on that beat.
+    The unused carousels (`ui/coverflow-carousel`, `wheel-carousel`, `disc-cascade-carousel`, `works-wheel`) and
+    `LyriqCurvedVault.tsx` were deleted.
 
 ## Re-syncing
 
 Copy upstream `src/{components,hooks,services,utils,lib}`, `App.tsx`, `types.ts`, `index.css` over
-this folder, re-apply the nine differences above, run `npx tsc --noEmit` and `npx vitest run src/lyriq`.
+this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vitest run src/lyriq`.

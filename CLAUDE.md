@@ -10,7 +10,7 @@
 
 | Route | What it is |
 |---|---|
-| `/` | The minimal editor. Code in `src/lyriq/` (a vendored copy, see `src/lyriq/VENDORED.md`). Library + editor, bottom dock, timed-lyrics popup (tap the take chip, e.g. `C1`), keyboard bar, undo, rhymes, reorder. Own theme: black, amber, Cormorant/Inter. |
+| `/` | The minimal editor. Code in `src/lyriq/` (a vendored copy, see `src/lyriq/VENDORED.md`). Library + editor, bottom dock, timed-lyrics popup (tap the take chip, e.g. `C1`), keyboard bar, undo, rhymes, reorder. Own theme: the Apple-style LYRIQ design system (black, carbon, Electric Link blue, SF Pro/Inter; section colors as the only warm accent), see `src/lyriq/VENDORED.md` #11. Other design systems are swappable themes (`?theme=linear`, or Settings in the songs menu), plus separate UI font pairs (`?font=unbounded`), defined in `src/lyriq/themes/themes.json`, see VENDORED.md #12. |
 | `/classic` | Our previous studio (`StudioWorkspace`, Vault, Muse, FX, 5 themes). Unchanged; everything below under "Song timeline" and "Project Structure" describes this one. |
 | `/mission-control` | Business dashboard (unchanged). |
 | `/launch` | Apple-style launch page (`src/app/(launch)/`, own root layout + `launch.css`). Tokens from `/mnt/project-files/design-system/lyriq-apple-style.md`. Film, poster, phone stills and OG image in `public/launch/`; swap the film by replacing `public/launch/lyriq-film.mp4`. Every CTA goes to `/`. |

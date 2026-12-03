@@ -1,0 +1,668 @@
+{
+  "default": "apple",
+  "themes": [
+    {
+      "id": "apple",
+      "label": "Apple",
+      "source": "LYRIQ Apple style (current)",
+      "sourceUrl": "",
+      "mode": "dark",
+      "builtIn": true,
+      "bg": "#000000"
+    },
+    {
+      "id": "linear",
+      "label": "Linear",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/90ce5883-bb24-4466-93f7-801cd617b0d1",
+      "mode": "dark",
+      "bg": "#08090a",
+      "surface": "#0f1011",
+      "elevated": "#2a2c31",
+      "keyline": "#23252a",
+      "ink": "#f7f8f8",
+      "muted": "#8a8f98",
+      "tertiary": "#62666d",
+      "accent": "#e4f222",
+      "accentStrong": "#d4e10f",
+      "onAccent": "#08090a",
+      "cta": "#e4f222",
+      "ctaHover": "#eef75a",
+      "onCta": "#08090a",
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "inset 0 0 0 1px #23252a",
+      "fontSans": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "tracking": "-0.011em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "Inter Variable (spec) via Google Inter; Berkeley Mono -> JetBrains Mono (spec substitute)",
+      "type": {
+        "weights": {
+          "medium": 510,
+          "semibold": 590,
+          "bold": 590,
+          "extrabold": 590
+        },
+        "features": "\"cv01\" on, \"ss03\" on, \"zero\" on",
+        "title": {
+          "weight": 510,
+          "tracking": "-0.012em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "-0.01em",
+          "weight": 510,
+          "size": "12px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "16px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.011em"
+        },
+        "karaoke": {
+          "weight": 510,
+          "tracking": "-0.012em"
+        },
+        "pill": {
+          "radius": "4px",
+          "weight": 510,
+          "font": "mono",
+          "bg": "rgb(255 255 255 / 0.05)",
+          "color": "#d0d6e0",
+          "border": "inset 0 0 0 1px #23252a"
+        }
+      }
+    },
+    {
+      "id": "catppuccin",
+      "label": "Catppuccin",
+      "source": "21st.dev community themes",
+      "sourceUrl": "https://21st.dev/community/themes/catppuccin",
+      "mode": "dark",
+      "bg": "#181825",
+      "surface": "#1e1e2e",
+      "elevated": "#45475a",
+      "keyline": "#313244",
+      "ink": "#cdd6f4",
+      "muted": "#a6adc8",
+      "tertiary": "#7f849c",
+      "accent": "#cba6f7",
+      "accentStrong": "#b48ef0",
+      "onAccent": "#1e1e2e",
+      "cta": "#cba6f7",
+      "ctaHover": "#d8bcfa",
+      "onCta": "#1e1e2e",
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 16
+      },
+      "shadow": "0 4px 16px rgba(17, 17, 27, 0.45)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "tracking": "-0.01em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "21st.dev ships colors and radius only, no fonts; Inter + JetBrains Mono are Claude's pick"
+    },
+    {
+      "id": "zen-linen",
+      "label": "Zen Linen",
+      "source": "21st.dev community themes",
+      "sourceUrl": "https://21st.dev/community/themes/zen-linen",
+      "mode": "light",
+      "bg": "#e9e4d8",
+      "surface": "#f4efe4",
+      "elevated": "#d8d2c4",
+      "keyline": "#d2cbbb",
+      "ink": "#1e1e1e",
+      "muted": "#5e5a52",
+      "tertiary": "#8a8478",
+      "accent": "#2e2e2e",
+      "accentStrong": "#1e1e1e",
+      "onAccent": "#e6e4d7",
+      "cta": "#2e2e2e",
+      "ctaHover": "#1e1e1e",
+      "onCta": "#e6e4d7",
+      "radii": {
+        "lg": 8,
+        "xl": 10,
+        "2xl": 12,
+        "3xl": 16
+      },
+      "shadow": "0 0 0 1px #d2cbbb",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Newsreader\", Georgia, serif",
+      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "tracking": "-0.01em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap",
+      "fontNote": "21st.dev ships colors and radius only, no fonts; Newsreader (serif lyrics + titles) + Inter are Claude's pick for the notebook feel",
+      "type": {
+        "title": {
+          "weight": 500,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "display",
+          "style": "italic"
+        },
+        "lyric": {
+          "size": "19px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0",
+          "font": "display"
+        },
+        "karaoke": {
+          "weight": 500,
+          "tracking": "-0.01em",
+          "font": "display"
+        },
+        "pill": {
+          "radius": "8px",
+          "weight": 500,
+          "font": "sans"
+        }
+      }
+    },
+    {
+      "id": "render",
+      "label": "Render",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/c14bfde7-6f08-4b54-bd9b-39989d10cfef",
+      "mode": "light",
+      "bg": "#ffffff",
+      "surface": "#ffffff",
+      "elevated": "#e3e3e3",
+      "keyline": "#e3e3e3",
+      "ink": "#0d0d0d",
+      "muted": "#4d4d4d",
+      "tertiary": "#6b6b6b",
+      "accent": "#8a05ff",
+      "accentStrong": "#48008c",
+      "onAccent": "#ffffff",
+      "cta": "#0d0d0d",
+      "ctaHover": "#272727",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 2,
+        "xl": 2,
+        "2xl": 2,
+        "3xl": 2
+      },
+      "shadow": "0 0 0 1px #e3e3e3",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"IBM Plex Mono\", ui-monospace, monospace",
+      "tracking": "0",
+      "displayWeight": 300,
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap",
+      "fontNote": "PP Neue Montreal + Roobert (commercial) -> Inter / Inter 300 (spec substitutes); PP Neue Montreal Mono -> IBM Plex Mono (spec substitute)",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 500,
+          "bold": 500,
+          "extrabold": 500
+        },
+        "title": {
+          "weight": 300,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.02em",
+          "weight": 500,
+          "size": "12px",
+          "font": "mono"
+        },
+        "lyric": {
+          "size": "16px",
+          "weight": 400,
+          "lineHeight": "1.5",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 400,
+          "tracking": "-0.01em"
+        },
+        "pill": {
+          "radius": "2px",
+          "weight": 500,
+          "font": "mono",
+          "bg": "#0d0d0d",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "things",
+      "label": "Things",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/ec0f5bca-8367-49e7-b8aa-73b3fa09a4a0",
+      "mode": "light",
+      "bg": "#f2f5f7",
+      "surface": "#ffffff",
+      "elevated": "#dfe3e8",
+      "keyline": "#dfe3e8",
+      "ink": "#303336",
+      "muted": "#838b96",
+      "tertiary": "#9299a4",
+      "accent": "#2576eb",
+      "accentStrong": "#1a5fb8",
+      "onAccent": "#ffffff",
+      "cta": "#2576eb",
+      "ctaHover": "#1a5fb8",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 6,
+        "xl": 10,
+        "2xl": 14,
+        "3xl": 18
+      },
+      "shadow": "0 2px 8px rgba(0, 0, 0, 0.1), 0 0 2px rgba(0, 0, 0, 0.1)",
+      "fontSans": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, system-ui, sans-serif",
+      "fontDisplay": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Display\", Inter, system-ui, sans-serif",
+      "fontMono": "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, system-ui, sans-serif",
+      "tracking": "0",
+      "fontsHref": "",
+      "fontNote": "System stack only (SF Pro on Apple devices), as the spec says; Inter elsewhere",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 800
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 600,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 600,
+          "font": "sans"
+        }
+      }
+    },
+    {
+      "id": "splice",
+      "label": "Splice",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/1f69df96-675d-4ee0-aa85-e085d9d39981",
+      "mode": "dark",
+      "bg": "#121214",
+      "surface": "#232426",
+      "elevated": "#45464d",
+      "keyline": "#45464d",
+      "ink": "#ffffff",
+      "muted": "#a6a8ad",
+      "tertiary": "#76787d",
+      "accent": "#528fff",
+      "accentStrong": "#1253ff",
+      "onAccent": "#ffffff",
+      "cta": "#1253ff",
+      "ctaHover": "#2a64ff",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 4,
+        "xl": 4,
+        "2xl": 8,
+        "3xl": 8
+      },
+      "shadow": "inset 0 0 0 1px #45464d",
+      "fontSans": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter Variable\", \"Inter\", system-ui, sans-serif",
+      "fontMono": "\"JetBrains Mono\", ui-monospace, monospace",
+      "tracking": "-0.01em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "Inter Variable (free, the spec's UI font); Söhne/Söhne Breit are only for Splice marketing headlines and are left out",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.06em",
+          "weight": 600,
+          "size": "11px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.01em"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "-0.02em"
+        },
+        "pill": {
+          "radius": "60px",
+          "weight": 600,
+          "font": "sans",
+          "bg": "#1253ff",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "flighty",
+      "label": "Flighty",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/0d0de64c-1891-4984-9e12-8976e042ce11",
+      "mode": "dark",
+      "bg": "#0d0021",
+      "surface": "#05010d",
+      "elevated": "#2a2140",
+      "keyline": "#241a35",
+      "ink": "#ffffff",
+      "muted": "#a39fb0",
+      "tertiary": "#77718a",
+      "accent": "#007bff",
+      "accentStrong": "#0062cc",
+      "onAccent": "#ffffff",
+      "cta": "#f7be00",
+      "ctaHover": "#ffcc29",
+      "onCta": "#0d0021",
+      "radii": {
+        "lg": 12,
+        "xl": 16,
+        "2xl": 16,
+        "3xl": 20
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.03), 0 0 0 1px rgba(255,255,255,0.08)",
+      "fontSans": "system-ui, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, sans-serif",
+      "fontDisplay": "\"EB Garamond\", Georgia, serif",
+      "fontMono": "system-ui, -apple-system, BlinkMacSystemFont, \"SF Pro Text\", Inter, sans-serif",
+      "tracking": "0",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;700&family=Inter:wght@400;500;600;700&display=swap",
+      "fontNote": "system-ui (SF Pro on iPhone) + EB Garamond, both free, as the spec says; uses Flighty's midnight #0d0021 sections",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "0"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 600,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.55",
+          "tracking": "0"
+        },
+        "karaoke": {
+          "weight": 700,
+          "tracking": "0",
+          "font": "display"
+        },
+        "pill": {
+          "radius": "999px",
+          "weight": 700,
+          "font": "sans",
+          "bg": "#f7be00",
+          "color": "#0d0021"
+        }
+      }
+    },
+    {
+      "id": "campsite",
+      "label": "Campsite",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/5d8ad116-b3d8-4890-a969-5b856b35c678",
+      "mode": "light",
+      "bg": "#fffdf9",
+      "surface": "#ffffff",
+      "elevated": "#f5f5f5",
+      "keyline": "#ebebeb",
+      "ink": "#171717",
+      "muted": "#525252",
+      "tertiary": "#a3a3a3",
+      "accent": "#16a34a",
+      "accentStrong": "#15803d",
+      "onAccent": "#ffffff",
+      "cta": "#171717",
+      "ctaHover": "#262626",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 8,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.05), 0 4px 12px rgba(0,0,0,0.05)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "ui-monospace, SFMono-Regular, Menlo, monospace",
+      "tracking": "-0.006em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap",
+      "fontNote": "Inter + system mono, all free, exactly the spec",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 600,
+          "extrabold": 600
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "17px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "-0.006em"
+        },
+        "karaoke": {
+          "weight": 600,
+          "tracking": "-0.015em"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "mono",
+          "bg": "#171717",
+          "color": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": "notion",
+      "label": "Notion",
+      "source": "Refero Styles",
+      "sourceUrl": "https://styles.refero.design/style/2bf4c61f-de10-4614-ba1b-20c0453bd2a9",
+      "mode": "light",
+      "bg": "#f6f5f4",
+      "surface": "#ffffff",
+      "elevated": "#e9e8e6",
+      "keyline": "#e3e2e0",
+      "ink": "#191919",
+      "muted": "#615d59",
+      "tertiary": "#9b9894",
+      "accent": "#0075de",
+      "accentStrong": "#005bab",
+      "onAccent": "#ffffff",
+      "cta": "#0075de",
+      "ctaHover": "#005bab",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 4,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 0 0 1px rgba(0,0,0,0.08)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"Inter\", system-ui, sans-serif",
+      "fontReading": "\"Source Serif 4\", Georgia, serif",
+      "tracking": "-0.005em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap",
+      "fontNote": "Inter (free stand-in for NotionInter, per spec) + Source Serif 4 (the spec's free fallback for Lyon Text) for lyrics",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 700,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "none",
+          "tracking": "0",
+          "weight": 500,
+          "size": "13px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "18px",
+          "weight": 400,
+          "lineHeight": "1.75",
+          "tracking": "0",
+          "font": "reading"
+        },
+        "karaoke": {
+          "weight": 600,
+          "tracking": "-0.01em",
+          "font": "reading"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "sans",
+          "bg": "#e6f3fe",
+          "color": "#0075de"
+        }
+      }
+    }
+  ],
+  "fonts": {
+    "default": "unbounded",
+    "pairs": [
+      {
+        "id": "plex",
+        "label": "IBM Plex",
+        "ui": "IBM Plex Sans",
+        "labels": "IBM Plex Mono",
+        "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "syne",
+        "label": "Syne",
+        "ui": "Syne",
+        "labels": "Space Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap"
+      },
+      {
+        "id": "unbounded",
+        "label": "Unbounded",
+        "ui": "Unbounded",
+        "labels": "JetBrains Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      },
+      {
+        "id": "bricolage",
+        "label": "Bricolage",
+        "ui": "Bricolage Grotesque",
+        "labels": "DM Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap"
+      },
+      {
+        "id": "sora",
+        "label": "Sora",
+        "ui": "Sora",
+        "labels": "Martian Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "rubik",
+        "label": "Rubik",
+        "ui": "Rubik",
+        "labels": "Azeret Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&family=Azeret+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "familjen",
+        "label": "Familjen",
+        "ui": "Familjen Grotesk",
+        "labels": "IBM Plex Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "outfit",
+        "label": "Outfit",
+        "ui": "Outfit",
+        "labels": "Red Hat Mono",
+        "href": "https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Red+Hat+Mono:wght@400;500;600&display=swap"
+      },
+      {
+        "id": "archivo",
+        "label": "Archivo",
+        "ui": "Archivo",
+        "labels": "Archivo",
+        "href": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..700&display=swap",
+        "labelStretch": "125%"
+      }
+    ]
+  }
+}

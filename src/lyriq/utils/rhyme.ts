@@ -207,7 +207,7 @@ function getRhymeKey(word: string): string {
   }
 
   // 2. Common rule-based phonetic normalization for English endings
-  let normalized = clean;
+  const normalized = clean;
   if (normalized.endsWith('ight') || normalized.endsWith('ite')) return 'R_AIT';
   if (normalized.endsWith('eigh') || normalized.endsWith('ay') || normalized.endsWith('ey')) return 'R_EI';
   if (normalized.endsWith('tion') || normalized.endsWith('sion')) return 'R_SHUN';

@@ -11,8 +11,10 @@ import {
   Pencil,
   Disc3,
   ChevronLeft,
-  RefreshCw
+  RefreshCw,
+  Settings
 } from 'lucide-react';
+import LookSettingsSheet from './LookSettingsSheet';
 import { SongSession, ImportedBeat, BeatAnalysis } from '../types';
 import {
   createImmediateBeat,
@@ -66,7 +68,12 @@ interface HeaderProps {
   isAnalyzingBeatExternal?: boolean;
   /** Triggers explicit non-destructive re-analysis of the active beat. */
   onReanalyzeBeat?: () => void;
+  /** Blank song (no beat, no take): the dock shows its own upload button, so the header drops "Add Beat". */
+  hideBeatButton?: boolean;
 }
+
+/** The dock's blank-song upload button is a <label> for this input, so the file picker opens natively (iOS needs a real tap). */
+export const BEAT_FILE_INPUT_ID = 'lyriq-beat-file-input';
 
 function Header({
   activeSessionTitle,
@@ -92,8 +99,10 @@ function Header({
   onExitReorderMode,
   isAnalyzingBeatExternal = false,
   onReanalyzeBeat,
+  hideBeatButton = false,
 }: HeaderProps) {
   const [isSessionDropdownOpen, setIsSessionDropdownOpen] = useState(false);
+  const [isLookOpen, setIsLookOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [tempTitle, setTempTitle] = useState(activeSessionTitle);
   const [isBpmEditing, setIsBpmEditing] = useState(false);
@@ -298,6 +307,7 @@ function Header({
       {/* Hidden File Input for Direct Audio Upload */}
       <input
         type="file"
+        id={BEAT_FILE_INPUT_ID}
         ref={beatFileInputRef}
         accept=".mp3,.wav,.m4a,.aac,.flac,.ogg,.aif,.aiff,audio/*,audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a,audio/aac,audio/flac"
         onChange={handleFileInputChange}
@@ -341,7 +351,7 @@ function Header({
               <button
                 type="button"
                 onClick={handleTitleSubmit}
-                className="p-1.5 rounded-lg bg-amber-500 text-black hover:bg-amber-400 cursor-pointer transition"
+                className="p-1.5 rounded-lg bg-amber-500 text-[var(--lq-on-accent)] hover:bg-amber-400 cursor-pointer transition"
                 title="Save title (Enter)"
               >
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -375,6 +385,7 @@ function Header({
                 title="Switch songs or double-click to rename"
               >
                 <span
+                  data-lq="title"
                   className={`max-w-[155px] sm:max-w-[280px] truncate font-serif text-base sm:text-lg tracking-tight transition-colors ${
                     isUntitled ? 'font-normal' : 'font-semibold'
                   }`}
@@ -385,7 +396,7 @@ function Header({
 
               {/* Session Management Popover */}
               {isSessionDropdownOpen && (
-                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-[#18181A]/95 border-white/10 text-white">
+                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-zinc-500/10 mb-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Your Songs</span>
                     <button
@@ -470,6 +481,19 @@ function Header({
                       </button>
                     </div>
                   )}
+                  <div className="px-2 pt-1.5 pb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSessionDropdownOpen(false);
+                        setIsLookOpen(true);
+                      }}
+                      className="w-full min-h-[44px] py-1.5 px-2.5 rounded-lg hover:bg-white/5 text-[11px] font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Settings: theme and font</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -486,7 +510,7 @@ function Header({
             >
               Done
             </button>
-          ) : (
+          ) : hideBeatButton ? null : (
             <div className="relative" ref={beatMenuRef}>
               <button
                 id="btn-header-add-beat"
@@ -519,7 +543,7 @@ function Header({
 
             {/* DIRECT BACKING BEAT POPOVER MODAL */}
             {isBeatMenuOpen && (
-              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl z-50 p-4 border backdrop-blur-2xl animate-fadeIn bg-[#18181A]/95 border-white/10 text-white shadow-[0_20px_50px_rgba(0,0,0,0.7)]">
+              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl z-50 p-4 border backdrop-blur-2xl animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
                 {/* Header Row */}
                 <div className="flex items-center justify-between pb-3 border-b border-zinc-500/10 mb-3">
                   <div className="flex items-center gap-2">
@@ -565,7 +589,7 @@ function Header({
                             onClick={handleToggleCurrentBeatPreview}
                             className={`w-11 h-11 flex items-center justify-center rounded-lg transition cursor-pointer border ${
                               isBeatAudioPreviewPlaying
-                                ? 'bg-amber-500 text-black border-amber-400'
+                                ? 'bg-amber-500 text-[var(--lq-on-accent)] border-amber-400'
                                 : 'bg-black/40 text-amber-300 border-amber-500/40 hover:bg-amber-500/20'
                             }`}
                             title={isBeatAudioPreviewPlaying ? 'Pause Preview' : 'Play Beat Preview'}
@@ -731,12 +755,13 @@ function Header({
       {/* Subtle Floating Audio Upload Feedback Toast */}
       {uploadFeedback && (
         <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-fadeIn">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#161619]/95 text-white border border-amber-500/40 shadow-[0_12px_32px_rgba(0,0,0,0.85)] backdrop-blur-2xl text-xs font-mono">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-ios-sheet/95 text-white border border-amber-500/40 backdrop-blur-2xl text-xs font-mono">
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-medium text-amber-200">{uploadFeedback}</span>
           </div>
         </div>
       )}
+      <LookSettingsSheet open={isLookOpen} onClose={() => setIsLookOpen(false)} />
     </header>
   );
 }

@@ -68,7 +68,7 @@ function LyricToolbar({
           aria-label="Writing accessory tools"
           className={
             isVirtualKeyboardOpen
-              ? 'fixed inset-x-0 z-50 bg-[#141416]/95 backdrop-blur-2xl border-t border-white/[0.08] px-3 py-1.5'
+              ? 'fixed inset-x-0 z-50 bg-ios-sheet/95 backdrop-blur-2xl border-t border-white/[0.08] px-3 py-1.5'
               : 'fixed bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6rem)] sm:bottom-[6.5rem] inset-x-0 z-30 flex justify-center pointer-events-none px-4'
           }
         >
@@ -76,7 +76,7 @@ function LyricToolbar({
             className={
               isVirtualKeyboardOpen
                 ? 'max-w-3xl mx-auto flex items-center justify-between gap-2'
-                : 'pointer-events-auto inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#161618]/92 backdrop-blur-2xl border border-white/[0.09] shadow-[0_10px_28px_rgba(0,0,0,0.65)]'
+                : 'pointer-events-auto inline-flex items-center gap-1 px-2 py-1 rounded-full bg-ios-sheet/[0.92] backdrop-blur-2xl border border-white/[0.09]'
             }
           >
             <div className="flex items-center gap-1">
