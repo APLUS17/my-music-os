@@ -46,15 +46,16 @@ const STEP = 30; // pitch between cards on the drum
 const DRUM = 2.22;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
-/* The strip curves away round an arc whose centre sits off to the left, as in the original:
-   the front card stays centred and its neighbours swing back left as well as up and down.
-   BOW is the arc's radius in card heights. */
-const BOW = 1.65;
-const LENS = 2.2; // perspective = card height x LENS: a close lens, so the drum reads as a cylinder
-const ARC_YAW = 0.25; // each card turns round the arc (rotateY) in step with its pitch
+/* The drum, as in the reference: the front card sits flat a little right of centre, and the
+   cards above and below sit back on the curve, both shifted left by the same amount so they line
+   up with each other, right under the vanishing point. That keeps them symmetric trapezoids (a
+   clean tilt, no skew). FRONT_X is how far right the front card sits, as a share of the stage. */
+const FRONT_X = 0.09;
+const TILT = 8; // extra lean back on the side cards, past the drum's own slope, so they read as tilted
+const LENS = 2.2; // perspective = card height x LENS
 /* Off-front cards shrink and dim with distance so the eye locks on the flat front card. */
-const SCALE_FLOOR = 0.74;
-const ALPHA_FLOOR = 0.45;
+const SCALE_FLOOR = 0.78;
+const ALPHA_FLOOR = 0.5;
 const TITLE = 0.2;
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
@@ -62,16 +63,17 @@ const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and la
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const bowAt = (drumDeg: number, bow: number) => -bow * (1 - Math.cos(rad(drumDeg)));
+/** Sideways shift of a card on the drum: 0 at the front, -shift at one step either side (same both ways). */
+const arcX = (drumDeg: number, shift: number) => (-shift * (1 - Math.cos(rad(drumDeg)))) / (1 - Math.cos(rad(STEP)));
 
-function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, bow: number, m: number) {
+function place(ringDeg: number, d: number, ringR: number, drumR: number, shift: number, m: number) {
+  const drumDeg = d * STEP;
+  const tilt = clamp(d, -1, 1) * TILT;
   return (
-    `translateX(${m * bowAt(drumDeg, bow)}px)` +
+    `translateX(${m * arcX(drumDeg, shift)}px)` +
     ` rotateZ(${(1 - m) * ringDeg}deg) translateY(${-(1 - m) * ringR}px)` +
-    ` rotateX(${m * drumDeg}deg)` +
-    // Turn round the arc in step with the pitch, so the strip curves left as one smooth surface.
-    ` rotateY(${m * (-drumDeg * ARC_YAW)}deg)` +
-    ` translateZ(${m * drumR}px)`
+    ` rotateX(${m * drumDeg}deg) translateZ(${m * drumR}px)` +
+    ` rotateX(${m * tilt}deg)`
   );
 }
 
@@ -150,7 +152,7 @@ export default function SongWheel() {
     const ringOuter = Math.min(w * RING_FIT, h * 0.44);
     const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
     const ringR = ringOuter - (cardH * ringScale) / 2;
-    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, shift: w * FRONT_X, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
   // One pass per frame: ease toward the target, then write every transform.
@@ -160,7 +162,7 @@ export default function SongWheel() {
     let lastT = NaN;
     let last = performance.now();
     let vel = 0;
-    const { ringR, ringScale, drumR, bow } = metrics;
+    const { ringR, ringScale, drumR, shift } = metrics;
     const reserve = stage.reserve;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
@@ -180,8 +182,8 @@ export default function SongWheel() {
       lastT = t;
       const m = clamp(t, 0, 1);
       const pos = Math.max(0, t - 1);
-      if (wheelRef.current) wheelRef.current.style.transform = `translateZ(${-m * drumR}px)`;
-      // Vanishing point at the drum's centre (like the original), lifted with it above the heading.
+      if (wheelRef.current) wheelRef.current.style.transform = `translateX(${m * shift}px) translateZ(${-m * drumR}px)`;
+      // Vanishing point at the stage's centre line, where the side cards sit, lifted above the heading.
       if (stageRef.current) stageRef.current.style.perspectiveOrigin = `50% calc(50% - ${reserve / 2}px)`;
       for (let i = 0; i < count; i++) {
         // Wrapped offset, so the drum loops and always has cards above and below the front one.
@@ -189,7 +191,7 @@ export default function SongWheel() {
         const card = cardRefs.current[i];
         if (card) {
           const dist = Math.abs(d);
-          card.style.transform = place(d * (360 / count), d * STEP, ringR, drumR, bow, m);
+          card.style.transform = place(d * (360 / count), d, ringR, drumR, shift, m);
           card.style.opacity = m > 0.5 && dist > CULL ? '0' : String(lerp(1, drumAlpha(dist), m));
           card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
         }
