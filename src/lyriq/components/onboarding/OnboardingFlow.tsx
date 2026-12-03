@@ -180,8 +180,6 @@ export default function OnboardingFlow({
           dir={dir}
           primaryLabel="Get started"
           onPrimary={() => setStep('goal')}
-          secondaryLabel="Skip intro"
-          onSecondary={skip}
         />
       );
       break;

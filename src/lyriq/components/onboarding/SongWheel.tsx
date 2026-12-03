@@ -42,14 +42,15 @@ const SONGS: Song[] = [
 const CARD_H = 0.34;
 const CARD_MAX_W = 0.44;
 const CARD_RATIO = 0.76; // portrait song cards
-const STEP = 40;
+const STEP = 27; // drum spacing: neighbours sit just above and below the front card
 const DRUM = 2.22;
 const LENS = 2.7;
-const RING_R = 0.8;
+const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
+const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
 const BOW = 1.82;
 const TITLE = 0.2;
 const CULL = 1.6;
-const EASE = 0.1;
+const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -78,8 +79,8 @@ interface Scene {
 const SCENE_ICONS = [Music, Mic, PenLine];
 const SCENES: Scene[] = [
   { kind: 'lyrics', themeId: 'flighty', fontId: 'syne', beat: '92 BPM' },
-  { kind: 'recording', themeId: 'zen-linen', fontId: 'bricolage', beat: '84 BPM' },
-  { kind: 'empty', themeId: 'render', fontId: 'sora', beat: 'No beat' },
+  { kind: 'recording', themeId: 'splice', fontId: 'bricolage', beat: '84 BPM' },
+  { kind: 'empty', themeId: 'linear', fontId: 'sora', beat: 'No beat' },
 ];
 
 export default function SongWheel() {
@@ -129,8 +130,12 @@ export default function SongWheel() {
     const h = stage.h - reserve;
     const cardW = Math.min(h * CARD_H * CARD_RATIO, w * CARD_MAX_W);
     const cardH = cardW / CARD_RATIO;
-    const ringR = cardH * RING_R;
-    const ringScale = clamp((((2 * Math.PI * ringR) / count) * 0.82) / (cardW || 1), 0.16, 1);
+    // Ring: fit the outer edge to the screen, then size the cards so neighbours' inner corners
+    // just meet. With k = tan(pi/n): R + Hs/2 = Ro and 2k(R - Hs/2) = gap * W * s.
+    const k = Math.tan(Math.PI / count);
+    const ringOuter = Math.min(w * RING_FIT, h * 0.44);
+    const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
+    const ringR = ringOuter - (cardH * ringScale) / 2;
     return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
@@ -139,12 +144,22 @@ export default function SongWheel() {
     if (!stage.h) return;
     let frame = 0;
     let lastT = NaN;
+    let last = performance.now();
+    let vel = 0;
     const { ringR, ringScale, drumR, bow } = metrics;
-    const draw = () => {
+    const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+      last = now;
+      // Critically damped spring toward the target: frame-rate independent, no hard starts.
       const gap = target.current - turn.current;
-      if (Math.abs(gap) < 0.0005) turn.current = target.current;
-      else turn.current += gap * EASE;
+      if (Math.abs(gap) < 0.0004 && Math.abs(vel) < 0.002) {
+        turn.current = target.current;
+        vel = 0;
+      } else {
+        vel += (OMEGA * OMEGA * gap - 2 * OMEGA * vel) * dt;
+        turn.current += vel * dt;
+      }
       const t = turn.current;
       if (t === lastT) return;
       lastT = t;
@@ -295,16 +310,24 @@ export default function SongWheel() {
       {/* The opened card: grows out of the front card to fill the stage. */}
       {open && song && (
         <div
-          className="absolute inset-x-0 top-0 z-[200] flex flex-col"
+          className="absolute inset-x-0 top-0 z-[200] flex flex-col bg-ios-bg"
           style={{
             bottom: stage.reserve,
-            background: `linear-gradient(155deg, ${song.from}, ${song.to})`,
             clipPath: open.phase === 'to' ? 'inset(0px 0px 0px 0px round 0px)' : collapsed,
             transition: 'clip-path 0.65s cubic-bezier(0.16, 1, 0.3, 1)',
           }}
         >
+          {/* The card's own colour, fading to the page black as it opens (and back as it closes). */}
           <div
-            className="min-h-0 flex-1"
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(155deg, ${song.from}, ${song.to})`,
+              opacity: open.phase === 'to' ? 0 : 1,
+              transition: 'opacity 0.55s ease',
+            }}
+          />
+          <div
+            className="relative min-h-0 flex-1"
             style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease', transitionDelay: open.phase === 'to' ? '0.3s' : '0s' }}
           >
             <ThemedScreen
@@ -315,6 +338,7 @@ export default function SongWheel() {
                 beat={SCENES[open.scene].beat}
                 title={song.title}
                 lines={song.lyrics}
+                bare
               />
           </div>
         </div>

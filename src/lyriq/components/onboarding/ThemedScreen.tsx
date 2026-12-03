@@ -89,6 +89,7 @@ export default function ThemedScreen({
   title,
   lines,
   beat,
+  bare,
 }: {
   kind: ScreenKind;
   themeId: string;
@@ -96,6 +97,8 @@ export default function ThemedScreen({
   title: string;
   lines: string[];
   beat: string;
+  /** Draw on whatever is behind (the page), not the theme's own background. */
+  bare?: boolean;
 }) {
   const t = themeLook(themeId);
   const f = fontLook(fontId);
@@ -103,7 +106,7 @@ export default function ThemedScreen({
   const mono = `"${f.labels}", ui-monospace, monospace`;
   const dim = `color-mix(in srgb, ${t.ink} 34%, transparent)`;
   const root: CSSProperties = {
-    background: t.bg,
+    background: bare ? 'transparent' : t.bg,
     color: t.ink,
     fontFamily: ui,
     ['--m-ink' as string]: t.ink,
