@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 
 /**
@@ -25,6 +25,7 @@ export default function OnboardingStep({
   hideTopBar,
   dir = 'fwd',
   hero,
+  heroFull,
 }: {
   /** Changes per step so the body replays its fade-in. */
   stepKey: string;
@@ -46,9 +47,27 @@ export default function OnboardingStep({
   dir?: 'fwd' | 'back';
   /** Visual above the heading (Welcome). Takes the free space. */
   hero?: ReactNode;
+  /** The hero fills the whole screen behind the heading and buttons (Welcome). */
+  heroFull?: boolean;
 }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  // Tell a full-screen hero how much room the heading and buttons take, so it centers above them.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const head = headRef.current;
+    if (!heroFull || !root || !head) return;
+    // Everything from the top of the heading to the bottom of the screen.
+    const set = () => root.style.setProperty('--lq-reserve', `${Math.round(root.getBoundingClientRect().bottom - head.getBoundingClientRect().top + 8)}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(root);
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, [heroFull]);
+
   return (
-    <div className="mx-auto flex h-full w-full max-w-md flex-col px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div ref={rootRef} className="relative mx-auto flex h-full w-full max-w-md flex-col px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
       {!hideTopBar && (
         <div className="flex h-11 shrink-0 items-center gap-2">
           {onBack ? (
@@ -87,15 +106,27 @@ export default function OnboardingStep({
         </div>
       )}
 
+      {heroFull && hero && (
+        <>
+          <div className="absolute inset-0">{hero}</div>
+          {/* Cards fade out behind the heading and buttons. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ios-bg from-60% to-transparent"
+            style={{ height: 'calc(var(--lq-reserve, 0px) + 56px)' }}
+          />
+        </>
+      )}
+
       <div key={stepKey} className={`flex min-h-0 flex-1 flex-col ${dir === 'back' ? 'lq-slide-back' : 'lq-slide-fwd'}`}>
-        {hero && (
+        {hero && !heroFull && (
           <div className="relative mt-2 min-h-0 flex-1">
             <div className="absolute inset-0">{hero}</div>
           </div>
         )}
-        <div className={hideTopBar && !hero ? 'mt-auto' : 'mt-6'}>
+        <div ref={headRef} className={heroFull ? 'relative z-10 mt-auto' : hideTopBar && !hero ? 'mt-auto' : 'mt-6'}>
           {eyebrow && <div className="mb-3">{eyebrow}</div>}
-          <h1 data-lq="title" className="text-[28px] leading-[1.15] font-semibold tracking-tight text-ios-text">
+          <h1 data-lq="title" className={heroFull ? 'text-[clamp(52px,16vw,68px)] leading-none font-bold tracking-tight text-ios-text' : 'text-[28px] leading-[1.15] font-semibold tracking-tight text-ios-text'}>
             {title}
           </h1>
           {subtitle && <p className="mt-2 text-[15px] leading-relaxed text-ios-secondary">{subtitle}</p>}
@@ -105,7 +136,7 @@ export default function OnboardingStep({
         )}
       </div>
 
-      <div className="shrink-0 pt-3">
+      <div className="relative z-10 shrink-0 pt-3">
         <button
           type="button"
           onClick={onPrimary}

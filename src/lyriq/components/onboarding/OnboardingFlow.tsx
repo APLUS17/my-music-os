@@ -173,15 +173,11 @@ export default function OnboardingFlow({
           stepKey="welcome"
           progress={progress}
           hideTopBar
-          eyebrow={
-            <span data-lq="section-label" className="text-[13px] font-semibold uppercase tracking-[0.2em] text-amber-500">
-              LYRIQ
-            </span>
-          }
-          title="Drop a beat. Write the song."
-          hero={<SongWheel />}
-          dir={dir}
+          title="Lyriq"
           subtitle="Songs, not memos."
+          hero={<SongWheel />}
+          heroFull
+          dir={dir}
           primaryLabel="Get started"
           onPrimary={() => setStep('goal')}
           secondaryLabel="Skip intro"

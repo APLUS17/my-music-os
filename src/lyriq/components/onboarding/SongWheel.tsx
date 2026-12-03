@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Mic, Music, PenLine } from 'lucide-react';
 import ThemedScreen, { fontLook, loadFontHref, type ScreenKind } from './ThemedScreen';
 
 interface Song {
@@ -39,7 +40,7 @@ const SONGS: Song[] = [
 /* Geometry, tuned for a tall phone-width stage. The card is measured against the stage and
    everything else against the card, as in the original, so the wheel scales as one. */
 const CARD_H = 0.34;
-const CARD_MAX_W = 0.5;
+const CARD_MAX_W = 0.44;
 const CARD_RATIO = 0.76; // portrait song cards
 const STEP = 40;
 const DRUM = 2.22;
@@ -63,7 +64,7 @@ function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, b
   );
 }
 
-type Stage = { w: number; h: number };
+type Stage = { w: number; h: number; reserve: number };
 type Rect = { top: number; left: number; right: number; bottom: number };
 type Open = { index: number; phase: 'from' | 'to'; scene: number };
 
@@ -74,6 +75,7 @@ interface Scene {
   fontId: string;
   beat: string;
 }
+const SCENE_ICONS = [Music, Mic, PenLine];
 const SCENES: Scene[] = [
   { kind: 'lyrics', themeId: 'flighty', fontId: 'syne', beat: '92 BPM' },
   { kind: 'recording', themeId: 'zen-linen', fontId: 'bricolage', beat: '84 BPM' },
@@ -84,15 +86,15 @@ export default function SongWheel() {
   const stageRef = useRef<HTMLDivElement>(null);
   const wheelRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const labelRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLDivElement>(null);
   const fromRect = useRef<Rect>({ top: 0, left: 0, right: 0, bottom: 0 });
 
   const turn = useRef(0);
   const target = useRef(0);
-  const [stage, setStage] = useState<Stage>({ w: 0, h: 0 });
+  const [stage, setStage] = useState<Stage>({ w: 0, h: 0, reserve: 0 });
   const [open, setOpen] = useState<Open | null>(null);
   const [faded, setFaded] = useState(false);
+  const [iconScene, setIconScene] = useState(0);
   const [reduced, setReduced] = useState(false);
   const count = SONGS.length;
 
@@ -111,7 +113,11 @@ export default function SongWheel() {
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    const read = () => setStage({ w: el.clientWidth, h: el.clientHeight });
+    const read = () => {
+      // The parent may reserve room at the bottom (heading + buttons) via --lq-reserve.
+      const reserve = parseFloat(getComputedStyle(el).getPropertyValue('--lq-reserve')) || 0;
+      setStage({ w: el.clientWidth, h: el.clientHeight, reserve });
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
@@ -119,12 +125,13 @@ export default function SongWheel() {
   }, []);
 
   const metrics = useMemo(() => {
-    const { w, h } = stage;
+    const { w, reserve } = stage;
+    const h = stage.h - reserve;
     const cardW = Math.min(h * CARD_H * CARD_RATIO, w * CARD_MAX_W);
     const cardH = cardW / CARD_RATIO;
     const ringR = cardH * RING_R;
     const ringScale = clamp((((2 * Math.PI * ringR) / count) * 0.82) / (cardW || 1), 0.16, 1);
-    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE };
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
   // One pass per frame: ease toward the target, then write every transform.
@@ -155,7 +162,6 @@ export default function SongWheel() {
         const face = card?.firstElementChild as HTMLElement | null;
         if (face) face.style.transform = `scale(${lerp(ringScale, 1, m)})`;
       }
-      if (labelRef.current) labelRef.current.style.opacity = String(1 - m);
       if (titleRef.current) titleRef.current.style.opacity = String(m);
     };
     frame = requestAnimationFrame(draw);
@@ -184,7 +190,7 @@ export default function SongWheel() {
       if (stageEl && card) {
         const s = stageEl.getBoundingClientRect();
         const c = card.getBoundingClientRect();
-        fromRect.current = { top: c.top - s.top, left: c.left - s.left, right: s.right - c.right, bottom: s.bottom - c.bottom };
+        fromRect.current = { top: c.top - s.top, left: c.left - s.left, right: s.right - c.right, bottom: s.bottom - c.bottom - stage.reserve };
       }
       setOpen({ index, phase: 'from', scene });
       await wait(40); // let the collapsed state paint, then transition out of it
@@ -205,16 +211,19 @@ export default function SongWheel() {
         setFaded(false);
         await wait(2400); // the ring at rest
         if (dead) return;
+        setIconScene(0);
         target.current = 1; // blow open into the drum
         await wait(1900);
         if (dead) return;
         await showLyrics(0, 5200); // front card opens to the lyrics player, then closes
         if (dead) return;
+        setIconScene(1);
         target.current = 3; // turn a couple of songs on
         await wait(1900);
         if (dead) return;
         await showLyrics(1, 5200); // a different card: the editor mid-recording
         if (dead) return;
+        setIconScene(2);
         target.current = 5;
         await wait(1900);
         if (dead) return;
@@ -230,7 +239,7 @@ export default function SongWheel() {
       timers.forEach(clearTimeout);
       setOpen(null);
     };
-  }, [reduced, stage.h, count]);
+  }, [reduced, stage.h, stage.reserve, count]);
 
   const r = fromRect.current;
   const collapsed = `inset(${r.top}px ${r.right}px ${r.bottom}px ${r.left}px round 10px)`;
@@ -241,9 +250,9 @@ export default function SongWheel() {
       ref={stageRef}
       aria-hidden
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ perspective: `${metrics.depth}px`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
+      style={{ perspective: `${metrics.depth}px`, perspectiveOrigin: `50% calc(50% - ${stage.reserve / 2}px)`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
     >
-      <div ref={wheelRef} className="absolute left-1/2 top-1/2 [transform-style:preserve-3d]">
+      <div ref={wheelRef} className="absolute left-1/2 [transform-style:preserve-3d]" style={{ top: `calc(50% - ${stage.reserve / 2}px)` }}>
         {SONGS.map((s, i) => (
           <div
             key={s.title}
@@ -258,7 +267,7 @@ export default function SongWheel() {
               style={{ background: `linear-gradient(155deg, ${s.from}, ${s.to})` }}
             >
               <span
-                className="absolute bottom-2.5 left-3 right-3 truncate text-left text-[13px] font-bold tracking-tight"
+                className="absolute bottom-2.5 left-3 right-3 truncate text-left text-[11px] font-bold tracking-tight"
                 style={{ color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,0.35)' }}
               >
                 {s.title}
@@ -268,27 +277,27 @@ export default function SongWheel() {
         ))}
       </div>
 
-      {/* Ring title and drum title trade places; both always read "Lyriq". */}
-      <div
-        ref={labelRef}
-        className="pointer-events-none absolute inset-0 grid place-items-center font-semibold tracking-tight text-foreground"
-        style={{ fontSize: metrics.title }}
-      >
-        Lyriq
-      </div>
+      {/* Beside the drum, an icon says which flow the next card shows: the song player (note),
+          the recorder (mic) or a blank page (pen). It swaps each time the drum turns. */}
       <div
         ref={titleRef}
-        className="pointer-events-none absolute left-[7%] top-1/2 -translate-y-1/2 font-semibold tracking-tight text-foreground opacity-0"
-        style={{ fontSize: metrics.title }}
+        className="pointer-events-none absolute left-[5%] -translate-y-1/2 text-foreground opacity-0"
+        style={{ top: `calc(50% - ${stage.reserve / 2}px)` }}
       >
-        Lyriq
+        <span key={iconScene} className="lq-pop block">
+          {(() => {
+            const Icon = SCENE_ICONS[iconScene];
+            return <Icon style={{ width: metrics.hero * 1.15, height: metrics.hero * 1.15 }} strokeWidth={2.2} />;
+          })()}
+        </span>
       </div>
 
       {/* The opened card: grows out of the front card to fill the stage. */}
       {open && song && (
         <div
-          className="absolute inset-0 z-[200] flex flex-col"
+          className="absolute inset-x-0 top-0 z-[200] flex flex-col"
           style={{
+            bottom: stage.reserve,
             background: `linear-gradient(155deg, ${song.from}, ${song.to})`,
             clipPath: open.phase === 'to' ? 'inset(0px 0px 0px 0px round 0px)' : collapsed,
             transition: 'clip-path 0.65s cubic-bezier(0.16, 1, 0.3, 1)',
