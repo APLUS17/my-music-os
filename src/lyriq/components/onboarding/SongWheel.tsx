@@ -57,6 +57,20 @@ const LENS = 2.2; // perspective = card height x LENS
 const SCALE_FLOOR = 0.78;
 const ALPHA_FLOOR = 0.5;
 const TITLE = 0.2;
+/* The face is cut into vertical strips, each pushed forward and turned a little, so the front card
+   bows towards you like a real curved card (a DOM middle ground, no WebGL). The curve fades off
+   with distance from the front, so the side cards stay clean tilts. */
+const STRIPS = 9;
+const CURVE = 0.085; // how far the middle bows forward, as a share of the card width
+const SHEEN = 0.1; // highlight down the middle of the curve
+const SHADE = 0.16; // falloff towards the edges
+/** Sheen down the middle, shade towards the edges, as a colour for a point u (-1 left, 1 right). */
+const lightAt = (u: number, bend: number) => {
+  const c = clamp(u, -1, 1);
+  const light = SHEEN * (1 - c * c) - SHADE * c * c;
+  return light >= 0 ? `rgba(255,255,255,${(light * bend).toFixed(3)})` : `rgba(0,0,0,${(-light * bend).toFixed(3)})`;
+};
+const STRIP_IDS = Array.from({ length: STRIPS }, (_, k) => k);
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
 
@@ -104,6 +118,9 @@ export default function SongWheel() {
   const wheelRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const titleRef = useRef<HTMLDivElement>(null);
+  const stripRefs = useRef<(HTMLElement | null)[][]>([]);
+  const shadeRefs = useRef<(HTMLElement | null)[][]>([]);
+  const labelRefs = useRef<(HTMLElement | null)[]>([]);
   const fromRect = useRef<Rect>({ top: 0, left: 0, right: 0, bottom: 0 });
 
   const turn = useRef(0);
@@ -152,7 +169,10 @@ export default function SongWheel() {
     const ringOuter = Math.min(w * RING_FIT, h * 0.44);
     const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
     const ringR = ringOuter - (cardH * ringScale) / 2;
-    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, shift: w * FRONT_X, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
+    const curveDepth = cardW * CURVE;
+    // Each strip turns by the slope of the bow at its edge, so neighbours meet with no seam.
+    const curveYaw = (Math.atan((4 * curveDepth) / (cardW || 1)) * 180) / Math.PI;
+    return { curveDepth, curveYaw, cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, shift: w * FRONT_X, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
   // One pass per frame: ease toward the target, then write every transform.
@@ -162,7 +182,7 @@ export default function SongWheel() {
     let lastT = NaN;
     let last = performance.now();
     let vel = 0;
-    const { ringR, ringScale, drumR, shift } = metrics;
+    const { ringR, ringScale, drumR, shift, curveDepth, curveYaw } = metrics;
     const reserve = stage.reserve;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
@@ -197,6 +217,27 @@ export default function SongWheel() {
         }
         const face = card?.firstElementChild as HTMLElement | null;
         if (face) face.style.transform = `scale(${lerp(ringScale, drumScale(Math.abs(d)), m)})`;
+        // Curve the face: strongest on the front card, easing off as it moves away.
+        const bend = m * clamp(1 - Math.abs(d) * 0.75, 0, 1);
+        const strips = stripRefs.current[i];
+        const shades = shadeRefs.current[i];
+        if (strips) {
+          for (let k = 0; k < STRIPS; k++) {
+            const u = STRIPS > 1 ? (k / (STRIPS - 1)) * 2 - 1 : 0;
+            const z = bend * curveDepth * (1 - u * u);
+            const yaw = bend * curveYaw * u; // left strips face right and vice versa: a convex bow
+            const el = strips[k];
+            if (el) el.style.transform = `translate3d(0,0,${z.toFixed(2)}px) rotateY(${yaw.toFixed(2)}deg)`;
+            // Light ramps smoothly across each strip (edge to edge), so no bands show between them.
+            const sh = shades?.[k];
+            if (sh) {
+              const half = STRIPS > 1 ? 1 / (STRIPS - 1) : 0;
+              sh.style.background = `linear-gradient(to right, ${lightAt(u - half, bend)}, ${lightAt(u + half, bend)})`;
+            }
+          }
+        }
+        const label = labelRefs.current[i];
+        if (label) label.style.transform = `translateZ(${(bend * curveDepth + 1).toFixed(2)}px)`;
       }
       if (titleRef.current) titleRef.current.style.opacity = String(m);
     };
@@ -295,14 +336,43 @@ export default function SongWheel() {
             ref={node => {
               cardRefs.current[i] = node;
             }}
-            className="absolute [backface-visibility:hidden]"
+            className="absolute [backface-visibility:hidden] [transform-style:preserve-3d]"
             style={{ width: metrics.cardW, height: metrics.cardH, marginLeft: -metrics.cardW / 2, marginTop: -metrics.cardH / 2 }}
           >
-            <span
-              className="relative block size-full overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(0,0,0,0.7)]"
-              style={{ background: `linear-gradient(155deg, ${s.from}, ${s.to})` }}
-            >
+            {/* No overflow-hidden here: it would flatten the strips. Corners round on the end strips. */}
+            <span className="relative block size-full rounded-xl shadow-[0_18px_40px_-18px_rgba(0,0,0,0.7)] [transform-style:preserve-3d]">
+              <span className="absolute inset-0 [transform-style:preserve-3d]">
+                {STRIP_IDS.map(k => (
+                  <span
+                    key={k}
+                    ref={node => {
+                      (stripRefs.current[i] ??= [])[k] = node;
+                    }}
+                    className="absolute inset-y-0"
+                    style={{
+                      // Each strip reaches 1px under its neighbours so no hairline shows between them.
+                      left: (k * metrics.cardW) / STRIPS - (k > 0 ? 1 : 0),
+                      width: metrics.cardW / STRIPS + (k > 0 ? 1 : 0) + (k < STRIPS - 1 ? 1 : 0),
+                      borderRadius: k === 0 ? '12px 0 0 12px' : k === STRIPS - 1 ? '0 12px 12px 0' : 0,
+                      // The whole card's artwork at card size, shifted so each strip shows its own column.
+                      background: `linear-gradient(155deg, ${s.from}, ${s.to})`,
+                      backgroundSize: `${metrics.cardW}px ${metrics.cardH}px`,
+                      backgroundPosition: `${-((k * metrics.cardW) / STRIPS - (k > 0 ? 1 : 0))}px 0`,
+                    }}
+                  >
+                    <span
+                      ref={node => {
+                        (shadeRefs.current[i] ??= [])[k] = node;
+                      }}
+                      className="absolute inset-0"
+                    />
+                  </span>
+                ))}
+              </span>
               <span
+                ref={node => {
+                  labelRefs.current[i] = node;
+                }}
                 className="absolute bottom-2.5 left-3 right-3 truncate text-left text-[11px] font-bold tracking-tight"
                 style={{ color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,0.35)' }}
               >
