@@ -42,17 +42,17 @@ const SONGS: Song[] = [
 const CARD_H = 0.34;
 const CARD_MAX_W = 0.44;
 const CARD_RATIO = 0.76; // tall song cards, to suit a phone
-const STEP = 32; // degrees between cards on the drum (tall cards need less than the original 40)
+const STEP = 40; // degrees between cards on the drum, as in the original
 const DRUM = 2.22;
 const LENS = 2.7;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
-/* The strip curves away round an arc whose centre sits off to the left, as in the original,
-   so the neighbours swing back left as well as up and down. BOW is that arc's radius, here in
-   card WIDTHS (tall cards would swing far too wide on a height-based radius). The vanishing point
-   follows the swing onto the arc (see the draw pass), so the swung cards foreshorten evenly
-   instead of shearing; the front card sits on the picture plane, which no vanishing point moves. */
-const BOW = 2.1;
+/* The strip curves away round an arc whose centre sits off to the left, as in the original:
+   the front card stays centred and its neighbours swing back left as well as up and down, so
+   perspective shears them into the original's leaning strips. BOW is the arc's radius. The
+   original measures it in card heights for wide cards; these are tall, so it is measured in card
+   widths and set to give the same swing relative to the card (about a quarter of its width). */
+const BOW = 1.15;
 const TITLE = 0.2;
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
@@ -172,11 +172,8 @@ export default function SongWheel() {
       const m = clamp(t, 0, 1);
       const pos = Math.max(0, t - 1);
       if (wheelRef.current) wheelRef.current.style.transform = `translateZ(${-m * drumR}px)`;
-      // Vanishing point onto the arc, at the neighbours' swing, arriving with the drum.
-      if (stageRef.current) {
-        const swing = -bowAt(STEP, bow) * m;
-        stageRef.current.style.perspectiveOrigin = `calc(50% - ${swing}px) calc(50% - ${reserve / 2}px)`;
-      }
+      // Vanishing point at the drum's centre (like the original), lifted with it above the heading.
+      if (stageRef.current) stageRef.current.style.perspectiveOrigin = `50% calc(50% - ${reserve / 2}px)`;
       for (let i = 0; i < count; i++) {
         // Wrapped offset, so the drum loops and always has cards above and below the front one.
         const d = ((((i - pos) % count) + count + count / 2) % count) - count / 2;
