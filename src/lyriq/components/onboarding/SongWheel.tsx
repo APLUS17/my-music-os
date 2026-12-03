@@ -39,15 +39,17 @@ const SONGS: Song[] = [
 
 /* Geometry, tuned for a tall phone-width stage. The card is measured against the stage and
    everything else against the card, as in the original, so the wheel scales as one. */
-const CARD_H = 0.38;
-const CARD_MAX_W = 0.58; // phone-width stage: wider than the original's 0.34
-const CARD_RATIO = 1.45; // card width / height, as in the original
-const STEP = 40; // degrees between cards on the drum
+const CARD_H = 0.34;
+const CARD_MAX_W = 0.44;
+const CARD_RATIO = 0.76; // tall song cards, to suit a phone
+const STEP = 32; // degrees between cards on the drum (tall cards need less than the original 40)
 const DRUM = 2.22;
 const LENS = 2.7;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
-const BOW = 1.82;
+/* The original swings neighbours left round an arc (BOW). With the vanishing point at the
+   centre that shears them into parallelograms, so here they stay centred: plain trapezoids. */
+const BOW = 0;
 const TITLE = 0.2;
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
