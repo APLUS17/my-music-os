@@ -1,58 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  KeyboardBar,
+  RecordCard,
+  ReorderMini,
+  RhymeCard,
+  SectionStrip,
+  SONG_MAP,
+  StoredChip,
+  TakeChips,
+  TakeDock,
+  TimedLyrics,
+} from "./Fragments";
 
 // The app itself lives at `/` on the same deployment, so every primary call to action goes straight there.
 const APP_URL = "/";
-
-const HIGHLIGHTS = [
-  { img: "/launch/memo.webp", title: "Hum it once.", body: "One tap records your voice over the beat." },
-  { img: "/launch/lyrics.webp", title: "It writes it down.", body: "Every take is transcribed and timed to the line.", note: 1 },
-  { img: "/launch/editor.webp", title: "Then it finds the song.", body: "Drop in a beat and LYRIQ maps the intro, the verses and the hook." },
-  { img: "/launch/loop.webp", title: "Loop the hook. Fix the line.", body: "Keep the music playing while you rewrite." },
-];
-
-const CLOSER_LOOK = [
-  {
-    id: "record",
-    label: "Record over the beat",
-    body: "Tap once and sing. Your take records on top of the instrumental, already lined up with it.",
-    img: "/launch/memo.webp",
-  },
-  {
-    id: "timed",
-    label: "Timed lyrics",
-    body: "Tap a take to watch your words light up line by line, like a lyrics view for a song that does not exist yet.",
-    img: "/launch/lyrics.webp",
-  },
-  {
-    id: "sections",
-    label: "Beat sections",
-    body: "The instrumental splits into 8 and 16 bar blocks named Intro, Verse, Hook, Bridge and Outro, so you always know where you are.",
-    img: "/launch/editor.webp",
-  },
-  {
-    id: "takes",
-    label: "Takes by section",
-    body: "Takes are named after the part they belong to. C2 is your second chorus take. Step through them on one vocal lane.",
-    img: "/launch/loop.webp",
-  },
-  {
-    id: "rhymes",
-    label: "Rhymes and undo",
-    body: "Rhymes underline as you type, with no network needed. Undo covers every word and every edit to the structure.",
-    img: "/launch/editor.webp",
-  },
-];
-
-const TILES = [
-  { stat: "1 tap", body: "From idea to recording. No menus in the way." },
-  { stat: "Line by line", body: "Timing for every lyric in a take.", note: 1 },
-  { stat: "8 · 16 bars", body: "Sections snap to the bar grid of your beat." },
-  { stat: "0 accounts", body: "No sign-up, no download. Open it and write." },
-  { stat: "On device", body: "Songs, takes and beats are saved in your browser.", note: 2 },
-  { stat: "Free", body: "While LYRIQ is in beta." },
-];
 
 const COMPARE: { row: string; memos: boolean; lyriq: boolean }[] = [
   { row: "Record an idea", memos: true, lyriq: true },
@@ -63,17 +26,46 @@ const COMPARE: { row: string; memos: boolean; lyriq: boolean }[] = [
   { row: "Loop one section while you write", memos: false, lyriq: true },
 ];
 
-// A made-up but plausible song map for the sectioning visual. Colors are the LYRIQ section "finishes"
-// from the design system (/mnt/project-files/design-system/lyriq-apple-style.md).
-const SONG_MAP = [
-  { name: "Intro", bars: 4, color: "#fb7185" },
-  { name: "Verse", bars: 16, color: "#f59e0b" },
-  { name: "Hook", bars: 8, color: "#38bdf8" },
-  { name: "Verse", bars: 16, color: "#f59e0b" },
-  { name: "Hook", bars: 8, color: "#38bdf8" },
-  { name: "Bridge", bars: 8, color: "#a855f7" },
-  { name: "Hook", bars: 8, color: "#38bdf8" },
-  { name: "Outro", bars: 4, color: "#818cf8" },
+const FAQ: { q: string; a: string }[] = [
+  {
+    q: "What is LYRIQ?",
+    a: "A songwriting studio that runs in your browser. Write lyrics, record vocal takes over a beat, and see each take timed line by line. LYRIQ also splits your instrumental into sections, so you can loop the hook while you rewrite it.",
+  },
+  {
+    q: "Do I need an account?",
+    a: "No. There is no sign-up. Open LYRIQ and start writing.",
+  },
+  {
+    q: "Where are my songs stored?",
+    a: "In your browser, on the device you are using. Clearing your browser's site data removes them, and there is no cloud sync yet, so a song on your phone will not appear on your laptop.",
+  },
+  {
+    q: "Does it work offline?",
+    a: "After your first visit, LYRIQ opens without a connection, and writing, recording and playback keep working. Transcribing a take needs to be online.",
+  },
+  {
+    q: "How does the transcription work?",
+    a: "When you ask for it, LYRIQ sends that take's audio, plus the lyrics you have written as a spelling hint, to our server, which uses Groq's Whisper model to return timed lines. Takes longer than about two minutes cannot be transcribed yet.",
+  },
+  {
+    q: "What beats can I use?",
+    a: "Import your own instrumental as an audio file. LYRIQ listens for the kick and the 808 to find beat one, then lines every section up to the bar. That analysis runs in your browser.",
+  },
+  {
+    q: "Which phones and browsers does it work on?",
+    a: "LYRIQ is built for phones and works best in the latest Safari or Chrome. On iPhone, tap Share, then Add to Home Screen, and it opens full screen like an app.",
+  },
+  {
+    q: "Is it free? Can I export my lyrics?",
+    a: "LYRIQ is free while it is in beta. Export is not in the beta yet.",
+  },
+];
+
+const STEPS = [
+  { n: "1", t: "Open LYRIQ", b: "In Safari or Chrome on your phone. No account, nothing to install." },
+  { n: "2", t: "Add it to your Home Screen", b: "Optional, and worth it: it opens full screen and works offline." },
+  { n: "3", t: "Drop in a beat, or just start writing", b: "Import an instrumental and LYRIQ maps its sections. No beat? Write first." },
+  { n: "4", t: "Tap record and sing", b: "Tap the take chip, like C1, to watch your words light up in time." },
 ];
 
 function Note({ n }: { n: number }) {
@@ -113,6 +105,13 @@ function Check({ on }: { on: boolean }) {
     </svg>
   );
 }
+function Tick() {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" className="lx-tick">
+      <path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 function useReveal() {
   useEffect(() => {
@@ -130,112 +129,18 @@ function useReveal() {
           }
         }
       },
-      { rootMargin: "0px 0px -12% 0px", threshold: 0.12 }
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.1 }
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, []);
 }
 
-function Highlights() {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const [inView, setInView] = useState(false);
-  const DURATION = 5000;
-
-  const goTo = useCallback((i: number) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const slide = track.children[i] as HTMLElement | undefined;
-    if (!slide) return;
-    track.scrollTo({ left: slide.offsetLeft - track.offsetLeft - (track.clientWidth - slide.clientWidth) / 2, behavior: "smooth" });
-  }, []);
-
-  // Which slide is centered, read from the scroll position so swiping and buttons agree.
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const onScroll = () => {
-      const center = track.scrollLeft + track.clientWidth / 2;
-      let best = 0;
-      let bestDist = Infinity;
-      Array.from(track.children).forEach((c, i) => {
-        const el = c as HTMLElement;
-        const mid = el.offsetLeft - track.offsetLeft + el.clientWidth / 2;
-        const d = Math.abs(mid - center);
-        if (d < bestDist) {
-          bestDist = d;
-          best = i;
-        }
-      });
-      setIndex(best);
-    };
-    track.addEventListener("scroll", onScroll, { passive: true });
-    return () => track.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.4 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  useEffect(() => {
-    // No auto-advance for people who asked for reduced motion; the dots still work.
-    if (!playing || !inView || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setTimeout(() => goTo((index + 1) % HIGHLIGHTS.length), DURATION);
-    return () => window.clearTimeout(t);
-  }, [playing, inView, index, goTo]);
-
-  return (
-    <section className="lx-highlights" id="highlights" aria-label="Highlights">
-      <div className="lx-wrap">
-        <h2 className="lx-section-head rv">Get the highlights.</h2>
-      </div>
-      <div className="lx-track" ref={trackRef}>
-        {HIGHLIGHTS.map((h, i) => (
-          <figure className={`lx-slide${i === index ? " is-active" : ""}`} key={h.title} aria-hidden={i !== index}>
-            <figcaption className="lx-slide-caption">
-              <strong>{h.title}</strong> {h.body}
-              {h.note ? <Note n={h.note} /> : null}
-            </figcaption>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={h.img} alt="" className="lx-slide-phone" loading="lazy" />
-          </figure>
-        ))}
-      </div>
-      <div className="lx-controls">
-        <div className="lx-dots" role="tablist" aria-label="Choose a highlight">
-          {HIGHLIGHTS.map((h, i) => (
-            <button
-              key={h.title}
-              role="tab"
-              aria-selected={i === index}
-              aria-label={h.title}
-              className={`lx-dot${i === index ? " is-active" : ""}${i === index && playing && inView ? " is-running" : ""}`}
-              style={{ ["--lx-dur" as string]: `${DURATION}ms` }}
-              onClick={() => goTo(i)}
-            >
-              <span />
-            </button>
-          ))}
-        </div>
-        <button className="lx-round" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause highlights" : "Play highlights"}>
-          {playing ? <PauseIcon /> : <PlayIcon />}
-        </button>
-      </div>
-    </section>
-  );
-}
-
 function Film({ filmRef }: { filmRef: React.RefObject<HTMLVideoElement | null> }) {
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
 
-  // Plays muted while on screen, like Apple's ambient product films. Sound is one tap away.
+  // Plays muted while on screen, like an ambient product film. Sound is one tap away.
   useEffect(() => {
     const v = filmRef.current;
     if (!v) return;
@@ -252,89 +157,42 @@ function Film({ filmRef }: { filmRef: React.RefObject<HTMLVideoElement | null> }
   }, [filmRef]);
 
   return (
-    <section className="lx-film" id="film" aria-label="The film">
-      <div className="lx-wrap lx-center">
-        <p className="lx-eyebrow rv">The film</p>
-        <h2 className="lx-headline rv">
-          Fifteen seconds.
-          <br />
-          <span className="lx-dim">One song.</span>
-        </h2>
+    <div className="lx-film-frame rv">
+      <video
+        ref={filmRef}
+        src="/launch/lyriq-film.mp4"
+        poster="/launch/film-poster.jpg"
+        playsInline
+        muted={muted}
+        loop
+        preload="metadata"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        aria-label="LYRIQ launch film: hum an idea, watch it become timed lyrics, drop the beat, loop the hook."
+      />
+      <div className="lx-film-ui">
+        <button
+          className="lx-glass-pill"
+          onClick={() => {
+            const v = filmRef.current;
+            if (!v) return;
+            if (v.paused) v.play().catch(() => undefined);
+            else v.pause();
+          }}
+        >
+          {playing ? <PauseIcon /> : <PlayIcon />}
+          <span>{playing ? "Pause" : "Play"}</span>
+        </button>
+        <button className="lx-glass-pill" onClick={() => setMuted((m) => !m)}>
+          <span>{muted ? "Sound on" : "Sound off"}</span>
+        </button>
       </div>
-      <div className="lx-film-frame rv">
-        <video
-          ref={filmRef}
-          src="/launch/lyriq-film.mp4"
-          poster="/launch/film-poster.jpg"
-          playsInline
-          muted={muted}
-          loop
-          preload="metadata"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          aria-label="LYRIQ launch film: hum an idea, watch it become timed lyrics, drop the beat, loop the hook."
-        />
-        <div className="lx-film-ui">
-          <button
-            className="lx-glass-pill"
-            onClick={() => {
-              const v = filmRef.current;
-              if (!v) return;
-              if (v.paused) v.play().catch(() => undefined);
-              else v.pause();
-            }}
-          >
-            {playing ? <PauseIcon /> : <PlayIcon />}
-            <span>{playing ? "Pause" : "Play"}</span>
-          </button>
-          <button className="lx-glass-pill" onClick={() => setMuted((m) => !m)}>
-            <span>{muted ? "Sound on" : "Sound off"}</span>
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function CloserLook() {
-  const [active, setActive] = useState(0);
-  return (
-    <section className="lx-closer" id="features" aria-label="Take a closer look">
-      <div className="lx-wrap">
-        <h2 className="lx-section-head rv">Take a closer look.</h2>
-        <div className="lx-closer-panel rv">
-          <ul className="lx-closer-list">
-            {CLOSER_LOOK.map((f, i) => (
-              <li key={f.id}>
-                <button
-                  className={`lx-closer-pill${i === active ? " is-open" : ""}`}
-                  aria-expanded={i === active}
-                  onClick={() => setActive(i)}
-                >
-                  <span className="lx-plus" aria-hidden="true" />
-                  <span className="lx-closer-text">
-                    <strong>{f.label}</strong>
-                    {i === active ? <span className="lx-closer-body"> {f.body}</span> : null}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="lx-closer-stage">
-            {CLOSER_LOOK.map((f, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={f.id} src={f.img} alt="" className={i === active ? "is-on" : ""} loading="lazy" />
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
 
 function SongMap() {
   const total = SONG_MAP.reduce((s, x) => s + x.bars, 0);
-  // Deterministic "waveform" so the server and browser render the same bars.
   const bars = Array.from({ length: 96 }, (_, i) => {
     const pos = (i / 96) * total;
     let acc = 0;
@@ -372,15 +230,11 @@ function SongMap() {
 
 export default function LaunchPage() {
   useReveal();
-  const heroRef = useRef<HTMLElement>(null);
   const filmRef = useRef<HTMLVideoElement>(null);
-  const [showLocalNav, setShowLocalNav] = useState(false);
+  const [navSolid, setNavSolid] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
-      const h = heroRef.current?.offsetHeight ?? 600;
-      setShowLocalNav(window.scrollY > h * 0.55);
-    };
+    const onScroll = () => setNavSolid(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -403,106 +257,291 @@ export default function LaunchPage() {
         Skip to content
       </a>
 
-      {/* Global utility navigation */}
-      <header className="lx-gnav">
-        <div className="lx-gnav-inner">
+      {/* One sticky, contained navigation bar */}
+      <header className={`lx-nav${navSolid ? " is-solid" : ""}`}>
+        <div className="lx-nav-bar">
           <a href="#top" className="lx-logo" aria-label="LYRIQ home">
             LYRIQ
           </a>
-          <nav aria-label="Global">
-            <a href="#highlights">Highlights</a>
-            <a href="#film" onClick={watchFilm}>
-              Film
-            </a>
+          <nav aria-label="Page sections">
             <a href="#features">Features</a>
-            <a href="#sections">Beat sections</a>
+            <a href="#steps">How it works</a>
             <a href="#compare">Compare</a>
+            <a href="#faq">FAQ</a>
           </nav>
-          <a href={APP_URL} className="lx-gnav-open">
-            Open app
+          <a href={APP_URL} className="lx-blue-pill">
+            Try free
           </a>
         </div>
       </header>
 
-      {/* Announcement strip */}
-      <div className="lx-strip">
-        LYRIQ is live as a free beta.<span className="lx-strip-extra"> No sign-up, nothing to install.</span>{" "}
-        <a href={APP_URL}>Try it on your phone&nbsp;›</a>
-      </div>
-
-      {/* Sticky local product navigation */}
-      <div className={`lx-lnav${showLocalNav ? " is-shown" : ""}`} aria-hidden={!showLocalNav}>
-        <div className="lx-lnav-bar">
-          <span className="lx-lnav-name">LYRIQ</span>
-          <nav aria-label="Page sections">
-            <a href="#highlights" tabIndex={showLocalNav ? 0 : -1}>Overview</a>
-            <a href="#features" tabIndex={showLocalNav ? 0 : -1}>Features</a>
-            <a href="#compare" tabIndex={showLocalNav ? 0 : -1}>Compare</a>
-          </nav>
-          <div className="lx-lnav-actions">
-            <a href="#film" className="lx-outline-pill" onClick={watchFilm} tabIndex={showLocalNav ? 0 : -1}>
-              Watch the film
-            </a>
-            <a href={APP_URL} className="lx-blue-pill" tabIndex={showLocalNav ? 0 : -1}>
-              Try it
-            </a>
-          </div>
-        </div>
-      </div>
-
       <main id="main">
-        {/* Hero product stage */}
-        <section className="lx-hero" id="top" ref={heroRef}>
-          <div className="lx-hero-art">
-            <h1 className="lx-wordmark" aria-label="LYRIQ">
-              LYRIQ
-            </h1>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/launch/editor.webp" alt="The LYRIQ editor on a phone: lyrics in Verse and Hook sections above a vocal take and the beat." className="lx-hero-phone" />
-          </div>
-          <div className="lx-hero-foot">
-            <div className="lx-hero-copy">
-              <p className="lx-hero-name">LYRIQ</p>
-              <p className="lx-display">Write further.</p>
-            </div>
-            <div className="lx-buy">
-              <p className="lx-capsule">
-                Free in beta.
-                <br />
-                No account. No download.
-              </p>
+        {/* Hero: the product leads */}
+        <section className="lx-hero" id="top">
+          <div className="lx-hero-copy">
+            <p className="lx-new">New · Beta</p>
+            <h1 className="lx-display">Songs, not memos.</h1>
+            <p className="lx-hero-sub">
+              LYRIQ is the songwriting studio for your phone. Hum an idea, drop a beat, and watch every take turn into timed
+              lyrics, in sections you can loop, rewrite and finish.
+            </p>
+            <div className="lx-hero-actions">
               <a href={APP_URL} className="lx-blue-pill lx-blue-pill--lg">
                 Try LYRIQ free
               </a>
+              <a href="#film" className="lx-link" onClick={watchFilm}>
+                Watch the film&nbsp;›
+              </a>
+            </div>
+            <ul className="lx-checks" aria-label="Highlights">
+              <li>
+                <Tick />
+                Free in beta
+              </li>
+              <li>
+                <Tick />
+                No account
+              </li>
+              <li>
+                <Tick />
+                Works offline
+              </li>
+              <li>
+                <Tick />
+                Songs stay on your device
+              </li>
+            </ul>
+          </div>
+
+          <div className="lx-hero-visual" aria-label="The LYRIQ editor on a phone, with parts of the interface shown around it.">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/launch/editor.webp" alt="" className="lx-hero-phone" />
+            <div className="fx-float f1">
+              <TimedLyrics />
+            </div>
+            <div className="fx-float f2">
+              <TakeChips />
+            </div>
+            <div className="fx-float f3">
+              <SectionStrip compact />
             </div>
           </div>
         </section>
 
-        <Highlights />
-
-        {/* Statement */}
-        <section className="lx-statement">
+        {/* Three steps, each shown as a piece of the real UI */}
+        <section className="lx-cards-section">
           <div className="lx-wrap">
-            <p className="lx-eyebrow rv">Why LYRIQ</p>
-            <h2 className="lx-headline rv">
-              Songs, not memos.
+            <p className="lx-eyebrow rv">New in the beta</p>
+            <h2 className="lx-section-head rv">
+              From idea to song,
               <br />
-              <span className="lx-dim">Songs, not notes.</span>
+              <span className="lx-dim">in fewer steps.</span>
             </h2>
-            <p className="lx-lede rv">
-              Your best idea is sitting in <strong>New Recording 465</strong>, and the words are in a note called{" "}
-              <strong>hook??</strong>. LYRIQ keeps <strong>the voice, the words and the beat</strong> in one place, so the idea
-              becomes a song instead of another memo.
-            </p>
+            <div className="lx-cards">
+              <article className="lx-card rv">
+                <div className="lx-card-art">
+                  <RecordCard />
+                </div>
+                <h3>Hum it once.</h3>
+                <p>One tap records your voice over the beat, already lined up with it.</p>
+                <a href="#record" className="lx-link">
+                  See how it works&nbsp;›
+                </a>
+              </article>
+              <article className="lx-card rv">
+                <div className="lx-card-art">
+                  <TimedLyrics />
+                </div>
+                <h3>It writes it down.</h3>
+                <p>Tap a take and your lyrics light up line by line, timed to your voice.</p>
+                <a href="#takes" className="lx-link">
+                  See how it works&nbsp;›
+                </a>
+              </article>
+              <article className="lx-card rv">
+                <div className="lx-card-art">
+                  <SectionStrip />
+                </div>
+                <h3>Then it finds the song.</h3>
+                <p>Drop in a beat and LYRIQ maps the intro, the verses and the hook.</p>
+                <a href="#sections" className="lx-link">
+                  See how it works&nbsp;›
+                </a>
+              </article>
+            </div>
           </div>
         </section>
 
-        <Film filmRef={filmRef} />
+        {/* Built for songwriters: alternating blocks */}
+        <section className="lx-blocks" id="features">
+          <div className="lx-wrap">
+            <p className="lx-eyebrow rv">Built for songwriters</p>
+            <h2 className="lx-section-head rv">
+              The home for your
+              <br />
+              <span className="lx-dim">songs in progress.</span>
+            </h2>
 
-        <CloserLook />
+            <div className="lx-block" id="record">
+              <div className="lx-block-copy rv">
+                <h3>Record over the beat</h3>
+                <p>
+                  Tap once and sing. Your take records on top of the instrumental, so what you hear is what you wrote. Keep the
+                  best one, retry the rest, and step through every take on a single lane.
+                </p>
+                <ul className="lx-list">
+                  <li>
+                    <Tick />
+                    One-tap recording, right in the dock
+                  </li>
+                  <li>
+                    <Tick />
+                    Vocal lane over the beat lane
+                  </li>
+                  <li>
+                    <Tick />
+                    Retry and mute live in the ··· menu
+                  </li>
+                </ul>
+              </div>
+              <div className="lx-visual rv">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/launch/memo.webp" alt="" className="lx-visual-phone" loading="lazy" />
+                <div className="fx-float v1">
+                  <RecordCard />
+                </div>
+              </div>
+            </div>
+
+            <div className="lx-block is-flip" id="takes">
+              <div className="lx-block-copy rv">
+                <h3>
+                  Takes named by section<Note n={1} />
+                </h3>
+                <p>
+                  C2 is your second chorus take. Every take belongs to a part of the song, and one tap on its chip opens timed
+                  lyrics, with your words lit up line by line as you sing them.
+                </p>
+                <ul className="lx-list">
+                  <li>
+                    <Tick />
+                    Colored by section, so you always know where you are
+                  </li>
+                  <li>
+                    <Tick />
+                    Tap the take chip for timed lyrics
+                  </li>
+                  <li>
+                    <Tick />
+                    Swipe the dock up to open lyrics, down to close them
+                  </li>
+                </ul>
+              </div>
+              <div className="lx-visual rv">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/launch/lyrics.webp" alt="" className="lx-visual-phone" loading="lazy" />
+                <div className="fx-float v2">
+                  <TakeChips />
+                </div>
+                <div className="fx-float v3">
+                  <TakeDock section="Hook" take="C1" color="#38bdf8" />
+                </div>
+              </div>
+            </div>
+
+            <div className="lx-block" id="loop">
+              <div className="lx-block-copy rv">
+                <h3>Loop the hook. Fix the line.</h3>
+                <p>
+                  Keep the music playing while you rewrite. Loop any section from its menu, change a word, and hear it land in
+                  place, without losing your spot or your last take.
+                </p>
+                <ul className="lx-list">
+                  <li>
+                    <Tick />
+                    Loop a single section of the beat
+                  </li>
+                  <li>
+                    <Tick />
+                    Rhymes underline as you type, offline
+                  </li>
+                  <li>
+                    <Tick />
+                    Undo covers every word and every structure change
+                  </li>
+                </ul>
+              </div>
+              <div className="lx-visual rv">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/launch/loop.webp" alt="" className="lx-visual-phone" loading="lazy" />
+                <div className="fx-float v5">
+                  <KeyboardBar />
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features grid */}
+        <section className="lx-grid-section">
+          <div className="lx-wrap">
+            <h2 className="lx-section-head rv">
+              Everything your song
+              <br />
+              <span className="lx-dim">needs, nothing it doesn&apos;t.</span>
+            </h2>
+            <div className="lx-grid">
+              <article className="lx-gcard rv">
+                <div className="lx-gcard-art">
+                  <RhymeCard />
+                </div>
+                <h3>Rhymes while you write</h3>
+                <p>Rhymes underline in matching colors as you type, with no connection needed.</p>
+              </article>
+              <article className="lx-gcard rv">
+                <div className="lx-gcard-art">
+                  <KeyboardBar />
+                </div>
+                <h3>A bar above the keyboard</h3>
+                <p>Undo, redo, rhymes and a new stanza are one tap away while you type.</p>
+              </article>
+              <article className="lx-gcard rv">
+                <div className="lx-gcard-art">
+                  <ReorderMini />
+                </div>
+                <h3>Drag sections to reorder</h3>
+                <p>Move a hook up or a bridge down. Each section keeps its own length.</p>
+              </article>
+              <article className="lx-gcard rv">
+                <div className="lx-gcard-art">
+                  <TakeDock />
+                </div>
+                <h3>One dock for everything</h3>
+                <p>Vocal lane, beat lane, record and play, in a single card you can swipe up for lyrics.</p>
+              </article>
+              <article className="lx-gcard rv">
+                <div className="lx-gcard-art">
+                  <StoredChip />
+                </div>
+                <h3>Yours, on your device</h3>
+                <p>
+                  Songs, takes and beats are saved in your browser. No account to make, nothing to lose to a sign-in.
+                  <Note n={2} />
+                </p>
+              </article>
+              <article className="lx-gcard rv" id="sections">
+                <div className="lx-gcard-art">
+                  <SectionStrip />
+                </div>
+                <h3>Sections that snap to the bar</h3>
+                <p>Intro, Verse, Hook, Bridge and Outro, named from how full the arrangement gets.</p>
+              </article>
+            </div>
+          </div>
+        </section>
 
         {/* Beat sectioning spotlight */}
-        <section className="lx-spotlight" id="sections">
+        <section className="lx-spotlight">
           <div className="lx-wrap lx-center">
             <p className="lx-eyebrow rv">Beat sectioning</p>
             <h2 className="lx-headline rv">
@@ -515,39 +554,27 @@ export default function LaunchPage() {
             <SongMap />
             <div className="lx-twocol">
               <p className="lx-body rv">
-                LYRIQ listens for <strong>the kick and the 808</strong> to find beat one, then lines every section up to the bar.
-                Intro, Verse, Hook, Bridge and Outro are named from how full the arrangement gets.
+                LYRIQ listens for <strong>the kick and the 808</strong> to find beat one, then lines every section up to the bar,
+                in 8 and 16 bar blocks.
               </p>
               <p className="lx-body rv">
-                It all runs <strong>right in your browser</strong>, in the background, while you write. Tap a section to hear it,
-                or loop it until the line lands.
+                It all runs <strong>right in your browser</strong>, in the background, while you write.
               </p>
             </div>
           </div>
         </section>
 
-        {/* Feature metric tiles */}
-        <section className="lx-tiles-section">
-          <div className="lx-wrap">
-            <div className="lx-tiles-panel rv">
-              <h2 className="lx-panel-head">
-                Small details.
-                <br />
-                <span className="lx-dim">Big difference.</span>
-              </h2>
-              <div className="lx-tiles">
-                {TILES.map((t) => (
-                  <div className="lx-tile" key={t.stat}>
-                    <p className="lx-stat">{t.stat}</p>
-                    <p className="lx-tile-body">
-                      {t.body}
-                      {t.note ? <Note n={t.note} /> : null}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
+        {/* Film */}
+        <section className="lx-film" id="film" aria-label="The film">
+          <div className="lx-wrap lx-center">
+            <p className="lx-eyebrow rv">The film</p>
+            <h2 className="lx-headline rv">
+              Fifteen seconds.
+              <br />
+              <span className="lx-dim">One song.</span>
+            </h2>
           </div>
+          <Film filmRef={filmRef} />
         </section>
 
         {/* Pale comparison surface */}
@@ -590,12 +617,97 @@ export default function LaunchPage() {
           </div>
         </section>
 
-        {/* Closing call to action */}
-        <section className="lx-final">
-          <div className="lx-wrap lx-center">
-            <p className="lx-new rv">New · Beta</p>
-            <h2 className="lx-display lx-display--center rv">Songs, not notes.</h2>
-            <p className="lx-lede lx-lede--center rv">Open it on your phone and write the first line tonight.</p>
+        {/* Free in beta */}
+        <section className="lx-price-section" id="pricing">
+          <div className="lx-wrap">
+            <p className="lx-eyebrow rv">Pricing</p>
+            <h2 className="lx-section-head rv">
+              Free while we&apos;re
+              <br />
+              <span className="lx-dim">in beta.</span>
+            </h2>
+            <div className="lx-price rv">
+              <div>
+                <p className="lx-price-name">LYRIQ Beta</p>
+                <p className="lx-price-amount">
+                  $0<span>&nbsp;while in beta</span>
+                </p>
+                <a href={APP_URL} className="lx-blue-pill lx-blue-pill--lg">
+                  Try LYRIQ free
+                </a>
+                <p className="lx-price-fine">No account. No card. Some parts are still rough, and we are fixing them fast.</p>
+              </div>
+              <ul className="lx-list">
+                <li>
+                  <Tick />
+                  Record vocal takes over your beat
+                </li>
+                <li>
+                  <Tick />
+                  Timed lyrics from your takes
+                  <Note n={1} />
+                </li>
+                <li>
+                  <Tick />
+                  Beat sections you can loop
+                </li>
+                <li>
+                  <Tick />
+                  Offline rhymes, undo and reorder
+                </li>
+                <li>
+                  <Tick />
+                  Works offline after your first visit
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="lx-faq-section" id="faq">
+          <div className="lx-wrap">
+            <p className="lx-eyebrow rv">FAQs</p>
+            <h2 className="lx-section-head rv">
+              Questions?
+              <br />
+              <span className="lx-dim">Here are the answers.</span>
+            </h2>
+            <div className="lx-faq rv">
+              {FAQ.map((f) => (
+                <details key={f.q}>
+                  <summary>
+                    <span>{f.q}</span>
+                    <i aria-hidden="true" />
+                  </summary>
+                  <p>{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Get started */}
+        <section className="lx-final" id="steps">
+          <div className="lx-wrap">
+            <div className="lx-center">
+              <p className="lx-new rv">New · Beta</p>
+              <h2 className="lx-display lx-display--center rv">
+                Your songs deserve
+                <br />
+                a studio.
+              </h2>
+              <p className="lx-lede lx-lede--center rv">Start in four steps. It takes about a minute.</p>
+            </div>
+            <ol className="lx-steps rv">
+              {STEPS.map((s) => (
+                <li key={s.n}>
+                  <span className="lx-step-n">{s.n}</span>
+                  <h3>{s.t}</h3>
+                  <p>{s.b}</p>
+                </li>
+              ))}
+            </ol>
             <div className="lx-final-actions rv">
               <a href={APP_URL} className="lx-blue-pill lx-blue-pill--lg">
                 Try LYRIQ free
@@ -603,6 +715,15 @@ export default function LaunchPage() {
               <a href="#film" className="lx-link" onClick={watchFilm}>
                 Watch the film&nbsp;›
               </a>
+            </div>
+            <div className="lx-qr rv">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/launch/qr.svg" alt="QR code that opens LYRIQ" width="96" height="96" />
+              <p>
+                <strong>On a computer?</strong>
+                <br />
+                Scan to open LYRIQ on your phone.
+              </p>
             </div>
           </div>
         </section>
