@@ -13,6 +13,7 @@ import {
   setFontPair,
   setTheme,
 } from '../themes';
+import { ONBOARDING_REPLAY_PARAM } from '../utils/onboarding';
 
 /**
  * Library > Settings: pick the app's theme (design system) and, separately, the UI font pair.
@@ -116,6 +117,18 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Changes buttons, menus, titles and labels. Lyrics keep the theme&apos;s text font.</p>
+        </section>
+
+        <section className="mt-6">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Intro</div>
+          <button
+            type="button"
+            onClick={() => window.location.assign(`/?${ONBOARDING_REPLAY_PARAM}=1`)}
+            className="w-full min-h-[48px] px-4 rounded-2xl border border-white/10 text-left text-[15px] font-medium text-foreground hover:bg-white/5 flex items-center justify-between gap-3 cursor-pointer"
+          >
+            <span>Replay intro</span>
+            <span className="text-xs text-muted-foreground">Keeps your songs</span>
+          </button>
         </section>
       </div>
     </div>,
