@@ -39,17 +39,17 @@ const SONGS: Song[] = [
 
 /* Geometry, tuned for a tall phone-width stage. The card is measured against the stage and
    everything else against the card, as in the original, so the wheel scales as one. */
-const CARD_H = 0.34;
-const CARD_MAX_W = 0.44;
-const CARD_RATIO = 0.76; // portrait song cards
-const STEP = 27; // drum spacing: neighbours sit just above and below the front card
+const CARD_H = 0.38;
+const CARD_MAX_W = 0.58; // phone-width stage: wider than the original's 0.34
+const CARD_RATIO = 1.45; // card width / height, as in the original
+const STEP = 40; // degrees between cards on the drum
 const DRUM = 2.22;
 const LENS = 2.7;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
 const BOW = 1.82;
 const TITLE = 0.2;
-const CULL = 2.2; // drum shows the front card plus two on each side
+const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -172,7 +172,7 @@ export default function SongWheel() {
         const card = cardRefs.current[i];
         if (card) {
           card.style.transform = place(d * (360 / count), d * STEP, ringR, drumR, bow, m);
-          card.style.opacity = String(lerp(1, clamp(CULL + 0.5 - Math.abs(d), 0, 1), m));
+          card.style.opacity = m > 0.5 && Math.abs(d) > CULL ? '0' : '1';
           card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
         }
         const face = card?.firstElementChild as HTMLElement | null;
