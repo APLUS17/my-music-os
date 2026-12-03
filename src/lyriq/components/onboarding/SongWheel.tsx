@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import SiriWave from './SiriWave';
+import ThemedScreen, { fontLook, loadFontHref, type ScreenKind } from './ThemedScreen';
 
 interface Song {
   title: string;
@@ -65,7 +65,20 @@ function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, b
 
 type Stage = { w: number; h: number };
 type Rect = { top: number; left: number; right: number; bottom: number };
-type Open = { index: number; phase: 'from' | 'to' };
+type Open = { index: number; phase: 'from' | 'to'; scene: number };
+
+/* What each opened card shows: a different app screen, theme and font every time. */
+interface Scene {
+  kind: ScreenKind;
+  themeId: string;
+  fontId: string;
+  beat: string;
+}
+const SCENES: Scene[] = [
+  { kind: 'lyrics', themeId: 'flighty', fontId: 'syne', beat: '92 BPM' },
+  { kind: 'recording', themeId: 'zen-linen', fontId: 'bricolage', beat: '84 BPM' },
+  { kind: 'empty', themeId: 'render', fontId: 'sora', beat: 'No beat' },
+];
 
 export default function SongWheel() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -89,6 +102,10 @@ export default function SongWheel() {
     read();
     q.addEventListener('change', read);
     return () => q.removeEventListener('change', read);
+  }, []);
+
+  useEffect(() => {
+    SCENES.forEach(sc => loadFontHref(fontLook(sc.fontId).href));
   }, []);
 
   useEffect(() => {
@@ -160,7 +177,7 @@ export default function SongWheel() {
       });
     const frontIndex = () => clamp(Math.round(Math.max(0, turn.current - 1)), 0, count - 1);
 
-    const showLyrics = async (ms: number) => {
+    const showLyrics = async (scene: number, ms: number) => {
       const index = frontIndex();
       const stageEl = stageRef.current;
       const card = cardRefs.current[index];
@@ -169,13 +186,13 @@ export default function SongWheel() {
         const c = card.getBoundingClientRect();
         fromRect.current = { top: c.top - s.top, left: c.left - s.left, right: s.right - c.right, bottom: s.bottom - c.bottom };
       }
-      setOpen({ index, phase: 'from' });
+      setOpen({ index, phase: 'from', scene });
       await wait(40); // let the collapsed state paint, then transition out of it
       if (dead) return;
-      setOpen({ index, phase: 'to' });
+      setOpen({ index, phase: 'to', scene });
       await wait(ms);
       if (dead) return;
-      setOpen({ index, phase: 'from' });
+      setOpen({ index, phase: 'from', scene });
       await wait(650);
       if (dead) return;
       setOpen(null);
@@ -191,12 +208,17 @@ export default function SongWheel() {
         target.current = 1; // blow open into the drum
         await wait(1900);
         if (dead) return;
-        await showLyrics(5200); // front card opens to its lyrics, then closes
+        await showLyrics(0, 5200); // front card opens to the lyrics player, then closes
         if (dead) return;
         target.current = 3; // turn a couple of songs on
         await wait(1900);
         if (dead) return;
-        await showLyrics(5200); // a different card, different lyrics
+        await showLyrics(1, 5200); // a different card: the editor mid-recording
+        if (dead) return;
+        target.current = 5;
+        await wait(1900);
+        if (dead) return;
+        await showLyrics(2, 4600); // and one more: an empty editor
         if (dead) return;
         setFaded(true); // fold back to the ring behind a fade, then restart
         await wait(550);
@@ -265,7 +287,7 @@ export default function SongWheel() {
       {/* The opened card: grows out of the front card to fill the stage. */}
       {open && song && (
         <div
-          className="absolute inset-0 z-[200] flex flex-col justify-between"
+          className="absolute inset-0 z-[200] flex flex-col"
           style={{
             background: `linear-gradient(155deg, ${song.from}, ${song.to})`,
             clipPath: open.phase === 'to' ? 'inset(0px 0px 0px 0px round 0px)' : collapsed,
@@ -273,25 +295,18 @@ export default function SongWheel() {
           }}
         >
           <div
-            className="flex min-h-0 flex-1 flex-col justify-center gap-2.5 px-6"
-            style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease', transitionDelay: open.phase === 'to' ? '0.35s' : '0s' }}
+            className="min-h-0 flex-1"
+            style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease', transitionDelay: open.phase === 'to' ? '0.3s' : '0s' }}
           >
-            <div className="text-[13px] font-bold uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.8)' }}>
-              {song.title}
-            </div>
-            {song.lyrics.map((line, i) => (
-              <p
-                key={`${open.index}-${i}`}
-                data-lq="lyric"
-                style={{ '--i': i, animationDelay: `${0.9 + i * 1.3}s`, fontSize: 'clamp(16px, 4.8vw, 22px)' } as CSSProperties}
-                className="lq-lyric-lit font-semibold leading-tight tracking-tight"
-              >
-                {line}
-              </p>
-            ))}
-          </div>
-          <div className="h-20 shrink-0 bg-black" style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease' }}>
-            <SiriWave renderScale={0.5} className="h-full w-full" />
+            <ThemedScreen
+                key={`${open.index}-${open.scene}`}
+                kind={SCENES[open.scene].kind}
+                themeId={SCENES[open.scene].themeId}
+                fontId={SCENES[open.scene].fontId}
+                beat={SCENES[open.scene].beat}
+                title={song.title}
+                lines={song.lyrics}
+              />
           </div>
         </div>
       )}
