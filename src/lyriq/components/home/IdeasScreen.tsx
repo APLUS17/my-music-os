@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { ArrowLeft, Mic, MoreHorizontal, PenLine, Plus, Trash2, Wand2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  Mic,
+  MoreHorizontal,
+  PenLine,
+  Plus,
+  Trash2,
+  Wand2,
+} from 'lucide-react';
 import type { SongSession } from '../../types';
 import {
   agoLine,
@@ -48,7 +56,10 @@ export default function IdeasScreen({
         >
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <h1 className="text-xl font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
+        <h1
+          className="text-xl font-semibold"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
           Ideas
         </h1>
         <span className="ml-auto pr-3 text-sm text-[var(--lq-muted)]">
@@ -58,12 +69,15 @@ export default function IdeasScreen({
 
       {ideas.length === 0 ? (
         <div className="mx-auto mt-16 max-w-xs px-6 text-center">
-          <p className="text-lg font-semibold" style={{ fontFamily: 'var(--font-display)' }}>
+          <p
+            className="text-lg font-semibold"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
             Nothing waiting
           </p>
           <p className="mt-1 text-sm text-[var(--lq-muted)]">
-            Catch a line or a hum here when you don't know where it belongs yet. Sort it into a
-            song later.
+            Catch a line or a hum here when you don't know where it belongs yet.
+            Sort it into a song later.
           </p>
         </div>
       ) : (
@@ -82,12 +96,19 @@ export default function IdeasScreen({
                   className="flex min-h-[64px] min-w-0 flex-1 items-center gap-3 px-3 text-left cursor-pointer"
                 >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--lq-ink-rgb)/0.08)] text-[var(--lq-ink)]">
-                    {voice ? <Mic className="h-[18px] w-[18px]" /> : <PenLine className="h-[18px] w-[18px]" />}
+                    {voice ? (
+                      <Mic className="h-[18px] w-[18px]" />
+                    ) : (
+                      <PenLine className="h-[18px] w-[18px]" />
+                    )}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-medium">{ideaPreview(idea)}</span>
+                    <span className="block truncate text-[15px] font-medium">
+                      {ideaPreview(idea)}
+                    </span>
                     <span className="block truncate text-xs text-[var(--lq-muted)]">
-                      {agoLine(idea)} · {voice ? `voice ${formatDuration(secs)}` : 'line'}
+                      {agoLine(idea)} ·{' '}
+                      {voice ? `voice ${formatDuration(secs)}` : 'line'}
                     </span>
                   </span>
                 </button>
@@ -114,7 +135,11 @@ export default function IdeasScreen({
         New idea
       </button>
 
-      <BottomSheet open={menuIdea !== null} onClose={closeMenu} title={menuIdea ? ideaPreview(menuIdea) : 'Idea'}>
+      <BottomSheet
+        open={menuIdea !== null}
+        onClose={closeMenu}
+        title={menuIdea ? ideaPreview(menuIdea) : 'Idea'}
+      >
         {menuIdea ? (
           <div className="py-1">
             <button

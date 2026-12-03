@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from 'react';
 import {
   Lightbulb,
   Loader2,
@@ -15,11 +15,10 @@ import {
   Trash2,
   Upload,
   Info,
-} from "lucide-react";
-import type { ImportedBeat, SongSession } from "../../types";
+} from 'lucide-react';
+import type { ImportedBeat, SongSession } from '../../types';
 import {
   SEARCH_MIN_SONGS,
-  SONG_VIEWS,
   agoLine,
   filterSongs,
   ideasOf,
@@ -27,19 +26,19 @@ import {
   songMeta,
   songsOf,
   stageLabel,
-  type SongView,
-} from "../../utils/library";
-import LookSettingsSheet from "../LookSettingsSheet";
-import BeatsSheet from "./BeatsSheet";
-import BottomSheet, { primaryBtn, sheetRow } from "./BottomSheet";
-import HomeCarousel, { type HomeCard } from "./HomeCarousel";
-import IdeasScreen from "./IdeasScreen";
-import SongInfoSheet, { type SongInfoPatch } from "./SongInfoSheet";
-import { accentFor, coverGradient, initialOf } from "./cover";
+} from '../../utils/library';
+import LookSettingsSheet from '../LookSettingsSheet';
+import AddFab from './AddFab';
+import BeatsSheet from './BeatsSheet';
+import BottomSheet, { primaryBtn, sheetRow } from './BottomSheet';
+import HomeCarousel, { type HomeCard } from './HomeCarousel';
+import IdeasScreen from './IdeasScreen';
+import SongInfoSheet, { type SongInfoPatch } from './SongInfoSheet';
+import { accentFor, coverGradient, initialOf } from './cover';
 
 /** Optional public feedback link (form, email, Discord). Hidden when unset. */
-const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || "";
-const DEVICE_NOTE = "Songs are saved on this device only.";
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
+const DEVICE_NOTE = 'Songs are saved on this device only.';
 
 export interface ProjectsHomeProps {
   sessions: SongSession[];
@@ -56,9 +55,6 @@ export interface ProjectsHomeProps {
   onDeleteSession: (id: string) => void;
 }
 
-const chipBase =
-  "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors cursor-pointer";
-
 export default function ProjectsHome({
   sessions,
   beats,
@@ -73,9 +69,8 @@ export default function ProjectsHome({
   onTurnIntoSong,
   onDeleteSession,
 }: ProjectsHomeProps) {
-  const [screen, setScreen] = useState<"home" | "ideas">("home");
-  const [view, setView] = useState<SongView>("all");
-  const [query, setQuery] = useState("");
+  const [screen, setScreen] = useState<'home' | 'ideas'>('home');
+  const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
@@ -89,10 +84,7 @@ export default function ProjectsHome({
   const songs = useMemo(() => songsOf(sessions), [sessions]);
   const ideas = useMemo(() => ideasOf(sessions), [sessions]);
   const recent = useMemo(() => recentSong(sessions), [sessions]);
-  const shown = useMemo(
-    () => filterSongs(songs, view, query),
-    [songs, view, query],
-  );
+  const shown = useMemo(() => filterSongs(songs, 'all', query), [songs, query]);
 
   const menuSong = songs.find((s) => s.id === songMenuId) ?? null;
   const infoSong = sessions.find((s) => s.id === infoId) ?? null;
@@ -104,41 +96,41 @@ export default function ProjectsHome({
 
   const cards = useMemo<HomeCard[]>(() => {
     const ideaCard: HomeCard = {
-      id: "ideas",
-      accent: "#ff9f1c",
+      id: 'ideas',
+      accent: '#ff9f1c',
       icon: <Lightbulb className="h-6 w-6" />,
-      title: "Ideas",
+      title: 'Ideas',
       subtitle:
-        ideas.length > 0 ? `${ideas.length} to sort` : "Catch a line or a hum",
-      cta: "Open ideas",
-      onOpen: () => setScreen("ideas"),
+        ideas.length > 0 ? `${ideas.length} to sort` : 'Catch a line or a hum',
+      cta: 'Open ideas',
+      onOpen: () => setScreen('ideas'),
     };
     const recentCard: HomeCard = recent
       ? {
-          id: "recent",
+          id: 'recent',
           accent: accentFor(recent.id, recent.coverAccent),
           icon: <Play className="h-6 w-6" />,
-          title: recent.title?.trim() || "Untitled Track",
+          title: recent.title?.trim() || 'Untitled Track',
           subtitle: `Recent · ${agoLine(recent)}`,
-          cta: "Keep writing",
+          cta: 'Keep writing',
           onOpen: () => onOpenSession(recent.id),
         }
       : {
-          id: "recent",
-          accent: "#7b61ff",
+          id: 'recent',
+          accent: '#7b61ff',
           icon: <Play className="h-6 w-6" />,
-          title: "Start a song",
-          subtitle: "Write, or drop a beat",
-          cta: "New song",
+          title: 'Start a song',
+          subtitle: 'Write, or drop a beat',
+          cta: 'New song',
           onOpen: onCreateSong,
         };
     const beatsCard: HomeCard = {
-      id: "beats",
-      accent: "#2f7bff",
+      id: 'beats',
+      accent: '#2f7bff',
       icon: <Music2 className="h-6 w-6" />,
-      title: "Beats",
-      subtitle: beats.length === 1 ? "1 beat" : `${beats.length} beats`,
-      cta: "Open beats",
+      title: 'Beats',
+      subtitle: beats.length === 1 ? '1 beat' : `${beats.length} beats`,
+      cta: 'Open beats',
       onOpen: () => setBeatsOpen(true),
     };
     return [ideaCard, recentCard, beatsCard];
@@ -152,21 +144,21 @@ export default function ProjectsHome({
   ) => {
     const files = event.target.files;
     if (files && files.length > 0) await onImportBeatFiles(files);
-    event.target.value = "";
+    event.target.value = '';
   };
 
   const handleDragEnter = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) return;
+    if (!e.dataTransfer.types.includes('Files')) return;
     e.preventDefault();
     dragDepthRef.current += 1;
     setIsDraggingFile(true);
   };
   const handleDragOver = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) return;
+    if (!e.dataTransfer.types.includes('Files')) return;
     e.preventDefault();
   };
   const handleDragLeave = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes("Files")) return;
+    if (!e.dataTransfer.types.includes('Files')) return;
     dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
     if (dragDepthRef.current === 0) setIsDraggingFile(false);
   };
@@ -179,11 +171,11 @@ export default function ProjectsHome({
     }
   };
 
-  if (screen === "ideas") {
+  if (screen === 'ideas') {
     return (
       <IdeasScreen
         ideas={ideas}
-        onBack={() => setScreen("home")}
+        onBack={() => setScreen('home')}
         onOpenIdea={onOpenSession}
         onTurnIntoSong={onTurnIntoSong}
         onDelete={onDeleteSession}
@@ -223,7 +215,7 @@ export default function ProjectsHome({
         </button>
         <h1
           className="flex-1 pr-11 text-center text-lg font-semibold tracking-wide"
-          style={{ fontFamily: "var(--font-display)" }}
+          style={{ fontFamily: 'var(--font-display)' }}
         >
           LYRIQ
         </h1>
@@ -237,35 +229,7 @@ export default function ProjectsHome({
         />
       ) : (
         <>
-          {/* Create chips */}
-          <div className="flex gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <button
-              type="button"
-              onClick={onCreateSong}
-              className={`${chipBase} bg-[var(--lq-cta)] text-[var(--lq-on-cta)] hover:bg-[var(--lq-cta-hover)]`}
-            >
-              <Plus className="h-4 w-4" />
-              New song
-            </button>
-            <button
-              type="button"
-              onClick={onQuickIdea}
-              className={`${chipBase} bg-[var(--lq-surface)] text-[var(--lq-ink)] border border-[var(--lq-keyline)]`}
-            >
-              <Mic className="h-4 w-4" />
-              Idea
-            </button>
-            <button
-              type="button"
-              onClick={() => setBeatsOpen(true)}
-              className={`${chipBase} bg-[var(--lq-surface)] text-[var(--lq-ink)] border border-[var(--lq-keyline)]`}
-            >
-              <Music2 className="h-4 w-4" />
-              From a beat
-            </button>
-          </div>
-
-          <p className="mt-3 text-center text-xs font-semibold tracking-[0.14em] text-[var(--lq-muted)]">
+          <p className="mt-2 mb-3 text-center text-xs font-semibold tracking-[0.14em] text-[var(--lq-muted)]">
             YOUR STUFF
           </p>
           <HomeCarousel cards={cards} initialIndex={initialIndex} />
@@ -275,13 +239,13 @@ export default function ProjectsHome({
       {/* Songs */}
       {isBrandNew ? null : (
         <section
-          className="px-4 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom))]"
+          className="px-4 pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))]"
           aria-label="Songs"
         >
           <div className="flex items-baseline justify-between">
             <h2
               className="text-xl font-semibold"
-              style={{ fontFamily: "var(--font-display)" }}
+              style={{ fontFamily: 'var(--font-display)' }}
             >
               Songs
             </h2>
@@ -301,13 +265,13 @@ export default function ProjectsHome({
               <span
                 aria-hidden="true"
                 className="flex h-24 w-24 items-center justify-center rounded-[28px] text-4xl text-[rgb(245_245_247/0.9)]"
-                style={{ background: coverGradient("#7b61ff") }}
+                style={{ background: coverGradient('#7b61ff') }}
               >
                 ♪
               </span>
               <span
                 className="mt-4 text-lg font-semibold"
-                style={{ fontFamily: "var(--font-display)" }}
+                style={{ fontFamily: 'var(--font-display)' }}
               >
                 Write your first song
               </span>
@@ -318,24 +282,6 @@ export default function ProjectsHome({
             </button>
           ) : (
             <>
-              <div className="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {SONG_VIEWS.map((v) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    aria-pressed={view === v.id}
-                    onClick={() => setView(v.id)}
-                    className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 text-sm font-medium transition-colors cursor-pointer ${
-                      view === v.id
-                        ? "bg-[var(--lq-ink)] text-[var(--lq-bg)]"
-                        : "bg-[rgb(var(--lq-ink-rgb)/0.08)] text-[var(--lq-ink)]"
-                    }`}
-                  >
-                    {v.label}
-                  </button>
-                ))}
-              </div>
-
               {songs.length >= SEARCH_MIN_SONGS ? (
                 <div className="relative mt-3">
                   <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--lq-muted)]" />
@@ -355,7 +301,7 @@ export default function ProjectsHome({
                   No songs match.
                 </p>
               ) : (
-                <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5">
+                <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-5">
                   {shown.map((song) => {
                     const stage = stageLabel(song.stage);
                     return (
@@ -387,7 +333,7 @@ export default function ProjectsHome({
                             className="min-w-0 flex-1 text-left cursor-pointer"
                           >
                             <span className="block truncate text-[15px] font-semibold">
-                              {song.title?.trim() || "Untitled Track"}
+                              {song.title?.trim() || 'Untitled Track'}
                             </span>
                             <span className="block truncate text-xs text-[var(--lq-muted)]">
                               {songMeta(song)}
@@ -401,7 +347,7 @@ export default function ProjectsHome({
                           <button
                             type="button"
                             onClick={() => setSongMenuId(song.id)}
-                            aria-label={`More for ${song.title?.trim() || "Untitled Track"}`}
+                            aria-label={`More for ${song.title?.trim() || 'Untitled Track'}`}
                             className="-mt-1 -mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer"
                           >
                             <MoreHorizontal className="h-5 w-5" />
@@ -415,6 +361,14 @@ export default function ProjectsHome({
             </>
           )}
         </section>
+      )}
+
+      {isBrandNew ? null : (
+        <AddFab
+          onLyrics={onCreateSong}
+          onBeats={() => setBeatsOpen(true)}
+          onRecord={onQuickIdea}
+        />
       )}
 
       {/* Menu: library-wide actions. */}
@@ -456,7 +410,7 @@ export default function ProjectsHome({
           {DEVICE_NOTE}
           {FEEDBACK_URL ? (
             <>
-              {" "}
+              {' '}
               <a
                 href={FEEDBACK_URL}
                 target="_blank"
@@ -474,7 +428,7 @@ export default function ProjectsHome({
       <BottomSheet
         open={menuSong !== null}
         onClose={closeSongMenu}
-        title={menuSong?.title?.trim() || "Untitled Track"}
+        title={menuSong?.title?.trim() || 'Untitled Track'}
       >
         {menuSong ? (
           <div className="py-1">
@@ -491,7 +445,7 @@ export default function ProjectsHome({
               ) : (
                 <Pin className="h-4 w-4 text-[var(--lq-muted)]" />
               )}
-              {menuSong.isFavorite ? "Unpin" : "Pin to top"}
+              {menuSong.isFavorite ? 'Unpin' : 'Pin to top'}
             </button>
             <button
               type="button"
@@ -514,7 +468,7 @@ export default function ProjectsHome({
               }}
             >
               <Trash2 className="h-4 w-4" />
-              {confirmDelete ? "Tap again to delete song" : "Delete song"}
+              {confirmDelete ? 'Tap again to delete song' : 'Delete song'}
             </button>
           </div>
         ) : null}
@@ -573,13 +527,13 @@ function FirstRun({
       <span
         aria-hidden="true"
         className="flex h-28 w-28 items-center justify-center rounded-[32px] text-5xl text-[rgb(245_245_247/0.9)]"
-        style={{ background: coverGradient("#7b61ff") }}
+        style={{ background: coverGradient('#7b61ff') }}
       >
         ♪
       </span>
       <h2
         className="mt-6 text-[28px] leading-tight font-semibold"
-        style={{ fontFamily: "var(--font-display)" }}
+        style={{ fontFamily: 'var(--font-display)' }}
       >
         Drop a beat.
         <br />

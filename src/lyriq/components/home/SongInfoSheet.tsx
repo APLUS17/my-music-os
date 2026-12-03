@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { SongSession, SongStage } from '../../types';
-import { ABOUT_MAX_LENGTH, STAGE_OPTIONS, takeCount } from '../../utils/library';
+import {
+  ABOUT_MAX_LENGTH,
+  STAGE_OPTIONS,
+  takeCount,
+} from '../../utils/library';
 import BottomSheet, { primaryBtn } from './BottomSheet';
 import { accentFor, coverGradient, initialOf } from './cover';
 
@@ -20,11 +24,17 @@ const fieldClass =
   'w-full rounded-xl border border-[var(--lq-keyline)] bg-[var(--lq-bg)] px-3 text-base text-[var(--lq-ink)] outline-none focus:border-[var(--lq-accent)]';
 
 /** Title, where the song stands, and what it's about. Optional, saved on demand. */
-export default function SongInfoSheet({ song, onClose, onSave }: SongInfoSheetProps) {
+export default function SongInfoSheet({
+  song,
+  onClose,
+  onSave,
+}: SongInfoSheetProps) {
   return (
     <BottomSheet open={song !== null} onClose={onClose} title="Song info">
       {/* Keyed by id so the form resets for each song. */}
-      {song ? <Form key={song.id} song={song} onSave={onSave} onClose={onClose} /> : null}
+      {song ? (
+        <Form key={song.id} song={song} onSave={onSave} onClose={onClose} />
+      ) : null}
     </BottomSheet>
   );
 }
@@ -38,8 +48,12 @@ function Form({
   onSave: SongInfoSheetProps['onSave'];
   onClose: () => void;
 }) {
-  const [title, setTitle] = useState(song.title === 'Untitled Track' ? '' : song.title);
-  const [stage, setStage] = useState<SongStage | 'unset'>(song.stage ?? 'unset');
+  const [title, setTitle] = useState(
+    song.title === 'Untitled Track' ? '' : song.title,
+  );
+  const [stage, setStage] = useState<SongStage | 'unset'>(
+    song.stage ?? 'unset',
+  );
   const [about, setAbout] = useState(song.about ?? '');
   const takes = takeCount(song);
 
@@ -48,7 +62,11 @@ function Form({
       className="space-y-4 px-3 pt-2 pb-1"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave(song.id, { title, stage: stage === 'unset' ? undefined : stage, about });
+        onSave(song.id, {
+          title,
+          stage: stage === 'unset' ? undefined : stage,
+          about,
+        });
         onClose();
       }}
     >
@@ -56,7 +74,9 @@ function Form({
         <div
           aria-hidden="true"
           className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-2xl font-semibold text-[rgb(245_245_247/0.85)]"
-          style={{ background: coverGradient(accentFor(song.id, song.coverAccent)) }}
+          style={{
+            background: coverGradient(accentFor(song.id, song.coverAccent)),
+          }}
         >
           {initialOf(title || song.title)}
         </div>
@@ -79,7 +99,10 @@ function Form({
       </div>
 
       <div>
-        <label htmlFor="song-info-stage" className="mb-1 block text-xs font-medium text-[var(--lq-muted)]">
+        <label
+          htmlFor="song-info-stage"
+          className="mb-1 block text-xs font-medium text-[var(--lq-muted)]"
+        >
           Where it stands
         </label>
         <select
@@ -97,7 +120,10 @@ function Form({
       </div>
 
       <div>
-        <label htmlFor="song-info-about" className="mb-1 block text-xs font-medium text-[var(--lq-muted)]">
+        <label
+          htmlFor="song-info-about"
+          className="mb-1 block text-xs font-medium text-[var(--lq-muted)]"
+        >
           What it's about <span className="font-normal">(optional)</span>
         </label>
         <textarea

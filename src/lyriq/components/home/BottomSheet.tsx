@@ -11,7 +11,12 @@ interface BottomSheetProps {
 }
 
 /** Drag-to-dismiss bottom sheet used across the home screen. */
-export default function BottomSheet({ open, onClose, title, children }: BottomSheetProps) {
+export default function BottomSheet({
+  open,
+  onClose,
+  title,
+  children,
+}: BottomSheetProps) {
   return (
     <AnimatePresence>
       {open ? (
