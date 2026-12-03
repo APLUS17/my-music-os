@@ -567,7 +567,7 @@ function KaraokeLyricsModal({
                     onDeleteTake(activeSection.id, activeTake.id);
                     setConfirmDeleteTakeId(null);
                   }}
-                  className="h-11 px-3 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-300 transition-all cursor-pointer active:scale-95"
+                  className="h-11 px-3 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-300 transition-[transform,background-color,border-color,color] cursor-pointer active:scale-95"
                   title="Tap again to delete this take"
                 >
                   Delete?
@@ -576,7 +576,7 @@ function KaraokeLyricsModal({
                 <button
                   type="button"
                   onClick={() => setConfirmDeleteTakeId(activeTake.id)}
-                  className="w-11 h-11 rounded-full bg-white/10 hover:bg-red-500/15 active:scale-95 flex items-center justify-center text-zinc-400 hover:text-red-300 transition-all cursor-pointer border border-white/10 shadow-lg"
+                  className="w-11 h-11 rounded-full bg-white/10 hover:bg-red-500/15 active:scale-95 flex items-center justify-center text-zinc-400 hover:text-red-300 transition-[transform,background-color,color] cursor-pointer border border-white/10 shadow-lg"
                   title="Delete this take"
                   aria-label="Delete this take"
                 >
@@ -588,7 +588,7 @@ function KaraokeLyricsModal({
               type="button"
               onClick={() => setIsSettingsOpen(v => !v)}
               aria-expanded={isSettingsOpen}
-              className={`w-11 h-11 rounded-full active:scale-95 flex items-center justify-center transition-all cursor-pointer border border-white/10 shadow-lg ${
+              className={`w-11 h-11 rounded-full active:scale-95 flex items-center justify-center transition-[transform,background-color,color] cursor-pointer border border-white/10 shadow-lg ${
                 isSettingsOpen ? 'bg-amber-500/25 text-amber-300' : 'bg-white/10 hover:bg-white/20 text-zinc-300'
               }`}
               title="Audio and sync settings"
@@ -609,7 +609,7 @@ function KaraokeLyricsModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer border border-white/10 shadow-lg group"
+              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[transform,background-color] cursor-pointer border border-white/10 shadow-lg group"
               title="Close Live Lyrics (Esc)"
               aria-label="Close Live Lyrics"
             >
@@ -720,7 +720,7 @@ function KaraokeLyricsModal({
                       lineRefs.current[idx] = el;
                     }}
                     onClick={() => onSeekToTime(Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000))}
-                    className={`group relative flex items-start justify-between gap-4 p-2 sm:p-3 rounded-2xl transition-all duration-150 cursor-pointer ${
+                    className={`group relative flex items-start justify-between gap-4 p-2 sm:p-3 rounded-2xl transition-[transform,opacity,background-color] duration-150 cursor-pointer ${
                       isActive
                         ? 'scale-[1.02] bg-white/[0.06]'
                         : 'opacity-40 hover:opacity-85'
@@ -735,7 +735,7 @@ function KaraokeLyricsModal({
                       </div>
                       <p
                         data-lq="karaoke-line"
-                        className={`font-bold transition-all duration-150 leading-[1.35] tracking-tight ${
+                        className={`font-bold transition-[color,opacity,transform] duration-150 leading-[1.35] tracking-tight ${
                           isActive
                             ? 'text-2xl sm:text-3xl md:text-4xl text-white drop-shadow-[0_0_24px_rgb(var(--lq-ink-rgb)/0.35)]'
                             : isPast
@@ -752,7 +752,7 @@ function KaraokeLyricsModal({
                       <button
                         type="button"
                         onClick={(e) => handleInsert(e, line)}
-                        className={`flex items-center justify-center px-4 py-1.5 rounded-full font-mono text-xs font-medium transition-all cursor-pointer shadow-sm ${
+                        className={`flex items-center justify-center px-4 py-1.5 rounded-full font-mono text-xs font-medium transition-[opacity,background-color,color,border-color] cursor-pointer shadow-sm ${
                           isInserted
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                             : isActive
@@ -780,7 +780,7 @@ function KaraokeLyricsModal({
 
         {/* Floating Playback Dock Bar */}
         <footer className="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black via-black/85 to-transparent">
-          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-3xl bg-ios-sheet/90 backdrop-blur-2xl border border-ios-elevated/60">
+          <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-3xl bg-ios-sheet/90 backdrop-blur-lg border border-ios-elevated/60">
             {/* Top Row: Track Scrubber & Time Display */}
             <div className="flex items-center gap-3 w-full">
               <span className="font-mono text-xs text-zinc-400 min-w-[32px]">
@@ -857,7 +857,7 @@ function KaraokeLyricsModal({
                       if (onCycleTake) onCycleTake(activeSection.id, -1);
                     }}
                     disabled={totalTakesCount <= 1}
-                    className="hit-44 p-0.5 text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                    className="hit-44 p-0.5 text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-[transform,color,opacity] cursor-pointer"
                     title="Previous Take"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
@@ -873,7 +873,7 @@ function KaraokeLyricsModal({
                       if (onCycleTake) onCycleTake(activeSection.id, 1);
                     }}
                     disabled={totalTakesCount <= 1}
-                    className="hit-44 p-0.5 text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                    className="hit-44 p-0.5 text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-[transform,color,opacity] cursor-pointer"
                     title="Next Take"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />

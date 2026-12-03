@@ -31,7 +31,6 @@ import { analyzeBeatStructure, isFinalArrangement, toBeatAnalysis } from './serv
 import { markRepeatedLyricsAsHook } from './utils/structure';
 import {
   createImmediateBeat,
-  createStarterBeats,
   decodeBeatFile,
   resolveLocalBeatArrangement,
   validateBeatFile,
@@ -68,7 +67,8 @@ import {
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { LocateFixed } from 'lucide-react';
-import { Reorder } from 'framer-motion';
+import { MotionConfig, Reorder } from 'framer-motion';
+import { applySwUpdate, hasPendingSwUpdate, subscribeSwUpdate } from './utils/pwa';
 
 const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
@@ -255,12 +255,12 @@ export default function App() {
           }
 
           const active = restored.find(s => s.id === restoredActive) ?? restored[0];
-          const initialBeats = restoredBeats.length > 0 ? restoredBeats : createStarterBeats();
+          const realBeats = restoredBeats.filter(b => !b.isStarter);
           setSessions(restored);
-          setBeats(initialBeats);
+          setBeats(realBeats);
           setActiveSessionId(active.id);
           setSections(active.sections);
-          setImportedBeat(active.importedBeat);
+          setImportedBeat(active.importedBeat?.isStarter ? null : active.importedBeat);
           setBpm(active.bpm);
           setArrangementSource(
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
@@ -268,7 +268,7 @@ export default function App() {
           setActiveSectionId(active.sections[0]?.id ?? null);
         } else {
           markAudioWiped();
-          setBeats(createStarterBeats());
+          setBeats([]);
         }
         setHydrated(true);
       })
@@ -617,6 +617,57 @@ export default function App() {
     patchTake,
     showNotice,
   });
+
+  // Surface waiting service-worker updates and offline/reconnect transcription retries gently.
+  useEffect(() => {
+    const promptUpdate = () => {
+      if (!hasPendingSwUpdate()) return;
+      showNotice('Update available', 'info', {
+        label: 'Refresh',
+        onClick: applySwUpdate,
+      });
+    };
+    promptUpdate();
+    const unsubSw = subscribeSwUpdate(promptUpdate);
+
+    const onOffline = () => {
+      showNotice('Offline — lyrics & takes stay saved on this device.');
+    };
+    const onOnline = () => {
+      const failed: Array<{ sectionId: string; takeId: string }> = [];
+      for (const sec of sectionsRef.current) {
+        for (const take of sec.voiceNotes || []) {
+          if (take.transcriptionStatus === 'failed') {
+            failed.push({ sectionId: sec.id, takeId: take.id });
+          }
+        }
+      }
+      if (failed.length > 0) {
+        showNotice(
+          `Back online — ${failed.length} ${failed.length === 1 ? 'take needs' : 'takes need'} transcription.`,
+          'info',
+          {
+            label: 'Retry',
+            onClick: () => {
+              failed.forEach(({ sectionId, takeId }) => {
+                handleRetryTakeTranscription(sectionId, takeId);
+              });
+            },
+          }
+        );
+      } else {
+        showNotice('Back online.');
+      }
+    };
+
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      unsubSw();
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [showNotice, handleRetryTakeTranscription]);
 
   const currentlyPlayingSection = useMemo(() => {
     const hit = findTimingAt(resolvedSectionTimings, currentTime);
@@ -1507,25 +1558,77 @@ export default function App() {
   };
 
   /**
-   * Library "Import beat" (and drop): the first valid file becomes a new song on
-   * that beat. The Library no longer lists beats, so a beat only added to the
-   * catalog would be unreachable.
+   * Saves a quick melody recording directly as a floating card in the 3D orbit
+   * without forcing the user into the lyric editor.
    */
-  const handleImportBeatFilesToLibrary = async (files: FileList | File[]) => {
+  const handleSaveRecordingCard = (take: Take, title?: string) => {
+    const now = Date.now();
+    const resolvedTitle = title?.trim() || 'Melody Idea';
+    const firstSection: SongSection = {
+      ...newBlankSection(),
+      id: `s-rec-${now}`,
+      voiceNotes: [take],
+    };
+    const newSession: SongSession = {
+      id: `session-${now}`,
+      title: resolvedTitle,
+      isCustomTitle: true,
+      updatedAt: 'Just now',
+      updatedAtTimestamp: now,
+      createdAt: now,
+      bpm: 120,
+      arrangementSource: 'even',
+      sections: [firstSection],
+      importedBeat: null,
+      isIdea: true,
+    };
+    setSessions(prev => [newSession, ...prev]);
+    showNotice(`Saved "${resolvedTitle}" to your orbit.`);
+  };
+
+  /**
+   * Decodes and stores an uploaded audio file for the clean Listen music player
+   * without opening the editor.
+   */
+  const handleUploadBeatToListen = async (files: FileList | File[]): Promise<ImportedBeat | null> => {
     const list = Array.from(files);
-    if (list.length === 0) return;
+    if (list.length === 0) return null;
     setIsImportingLibraryBeat(true);
     try {
       for (const file of list) {
         const beat = await decodeBeatFileForSong(file);
         if (!beat) continue;
         upsertBeatInLibrary(beat);
-        handleCreateSongWithBeat(beat);
-        break;
+        return beat;
       }
+      return null;
     } finally {
       setIsImportingLibraryBeat(false);
     }
+  };
+
+  /**
+   * Saves a beat from the Listen player as a floating Beat card in the 3D orbit
+   * without opening the editor.
+   */
+  const handleSaveBeatCard = (beat: ImportedBeat) => {
+    const now = Date.now();
+    const beatTitle = beat.name?.trim() || 'Untitled Beat';
+    const resolvedBpm = beat.bpm && beat.bpm >= 40 && beat.bpm <= 240 ? beat.bpm : 120;
+    const newSession: SongSession = {
+      id: `session-${now}`,
+      title: beatTitle,
+      isCustomTitle: true,
+      updatedAt: 'Just now',
+      updatedAtTimestamp: now,
+      createdAt: now,
+      bpm: resolvedBpm,
+      arrangementSource: 'even',
+      sections: [newBlankSection()],
+      importedBeat: beat,
+    };
+    setSessions(prev => [newSession, ...prev]);
+    showNotice(`Saved "${beatTitle}" to your orbit.`);
   };
 
   /** Validates and decodes one beat file. Shows the error and returns null when it can't be used. */
@@ -1704,14 +1807,8 @@ export default function App() {
     setViewMode('library');
   };
 
-  // Starter beats for the "Pick a beat" step. A replay on a device whose beat list has no
-  // starters (only uploads) makes a fresh set.
-  const onboardingStarterBeats = useMemo(() => {
-    if (!onboardingOpen) return [];
-    const starters = beats.filter(b => b.isStarter);
-    return starters.length > 0 ? starters : createStarterBeats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingOpen, beats.length]);
+  // No mock starter beats: users bring their own audio or start blank.
+  const onboardingStarterBeats = useMemo<ImportedBeat[]>(() => [], []);
 
   const handleOpenLibrary = useCallback(() => {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
@@ -2042,6 +2139,7 @@ export default function App() {
   const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
@@ -2050,13 +2148,13 @@ export default function App() {
             beats={beats}
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
-            onQuickIdea={handleQuickIdea}
+            onSaveRecordingCard={handleSaveRecordingCard}
+            onUploadBeatToListen={handleUploadBeatToListen}
+            onSaveBeatCard={handleSaveBeatCard}
             onStartSongWithBeat={handleCreateSongWithBeat}
-            onImportBeatFiles={handleImportBeatFilesToLibrary}
             isImportingBeat={isImportingLibraryBeat}
             onTogglePin={handleTogglePin}
             onUpdateSongInfo={handleUpdateSongInfo}
-            onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
           />
         ) : (
@@ -2097,7 +2195,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleRecenterWorkspace}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-amber-500/40 text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/15 shadow-xl cursor-pointer transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-amber-500/40 text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/15 shadow-xl cursor-pointer transition-[transform,background-color,color] active:scale-95"
               >
                 <LocateFixed className="w-3.5 h-3.5" />
                 <span>Recenter active line</span>
@@ -2283,7 +2381,7 @@ export default function App() {
         <div
           key={notice.id}
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-lg lq-toast-in ${
             notice.tone === 'error'
               ? 'bg-red-950/90 border-red-500/30 text-red-100'
               : 'bg-zinc-900/90 border-white/10 text-zinc-100'
@@ -2307,5 +2405,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 }

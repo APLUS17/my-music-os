@@ -197,7 +197,7 @@ export default function SongWheel({ bend = BEND }: { bend?: number }) {
 
       let renderer: import('three').WebGLRenderer;
       try {
-        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'default' });
       } catch {
         return; // no WebGL: the heading and buttons still work, the wheel just stays empty
       }
@@ -270,6 +270,10 @@ export default function SongWheel({ bend = BEND }: { bend?: number }) {
       let last = performance.now();
       let lastT = NaN;
       const draw = (now: number) => {
+        if (document.hidden) {
+          frame = 0;
+          return;
+        }
         frame = requestAnimationFrame(draw);
         const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
         last = now;
@@ -315,9 +319,17 @@ export default function SongWheel({ bend = BEND }: { bend?: number }) {
         if (titleRef.current) titleRef.current.style.opacity = String(m);
         renderer.render(scene, camera);
       };
+      const onVisibilityChange = () => {
+        if (!document.hidden && !frame) {
+          last = performance.now();
+          frame = requestAnimationFrame(draw);
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
       frame = requestAnimationFrame(draw);
 
       cleanup = () => {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         cancelAnimationFrame(frame);
         cards.forEach(c => {
           c.geometry.dispose();

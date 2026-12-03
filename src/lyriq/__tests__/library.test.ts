@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { SongSection, SongSession } from '../types';
 import {
   agoLine,
+  allLibrarySessions,
   cleanAbout,
   filterSongs,
   formatDuration,
@@ -11,6 +12,7 @@ import {
   ideaPreview,
   ideasOf,
   recentSong,
+  songCategories,
   songMeta,
   songsOf,
 } from '../utils/library';
@@ -142,5 +144,27 @@ describe('readouts', () => {
     expect(cleanAbout('   ')).toBeUndefined();
     expect(cleanAbout('  hi  ')).toBe('hi');
     expect(cleanAbout('x'.repeat(2500))).toHaveLength(2000);
+  });
+
+  it('allLibrarySessions merges songs and ideas without blanks', () => {
+    const list = [
+      session({ id: 'blank' }),
+      session({ id: 'song', sections: [section('hello')], updatedAtTimestamp: 10 }),
+      session({ id: 'idea', isIdea: true, sections: [section('', 1)], updatedAtTimestamp: 20 }),
+    ];
+    expect(allLibrarySessions(list).map((s) => s.id)).toEqual(['idea', 'song']);
+  });
+
+  it('songCategories detects Lyrics, Melody, and non-starter Beat', () => {
+    expect(songCategories(session({ id: 'empty' })).labels).toEqual([]);
+    expect(songCategories(session({ id: 'l', sections: [section('verse line')] })).labels).toEqual(['Lyrics']);
+    expect(songCategories(session({ id: 'm', sections: [section('', 1)] })).labels).toEqual(['Melody']);
+    expect(songCategories(session({ id: 'b', importedBeat: beat })).labels).toEqual(['Beat']);
+    expect(
+      songCategories(session({ id: 'starter', importedBeat: { ...beat, isStarter: true } })).labels,
+    ).toEqual([]);
+    expect(
+      songCategories(session({ id: 'all', sections: [section('hook', 2)], importedBeat: beat })).labels,
+    ).toEqual(['Lyrics', 'Melody', 'Beat']);
   });
 });

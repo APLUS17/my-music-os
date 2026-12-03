@@ -62,6 +62,34 @@ export function songsOf(sessions: SongSession[]): SongSession[] {
     .sort((a, b) => Number(!!b.isFavorite) - Number(!!a.isFavorite) || newestFirst(a, b));
 }
 
+/** Every real started session (songs + ideas together), unorganized, newest first. */
+export function allLibrarySessions(sessions: SongSession[]): SongSession[] {
+  return sessions
+    .filter((s) => isSessionStarted(s))
+    .sort((a, b) => Number(!!b.isFavorite) - Number(!!a.isFavorite) || newestFirst(a, b));
+}
+
+export type SongCategoryKind = 'Lyrics' | 'Melody' | 'Beat';
+
+export interface SongCategoryStatus {
+  hasLyrics: boolean;
+  hasMelody: boolean;
+  hasBeat: boolean;
+  labels: SongCategoryKind[];
+}
+
+/** Derives Lyrics / Melody / Beat presence so cards show what the user has started. */
+export function songCategories(session: SongSession): SongCategoryStatus {
+  const hasLyrics = session.sections.some((s) => Boolean(s.text && s.text.trim().length > 0));
+  const hasMelody = takeCount(session) > 0;
+  const hasBeat = Boolean(session.importedBeat && !session.importedBeat.isStarter);
+  const labels: SongCategoryKind[] = [];
+  if (hasLyrics) labels.push('Lyrics');
+  if (hasMelody) labels.push('Melody');
+  if (hasBeat) labels.push('Beat');
+  return { hasLyrics, hasMelody, hasBeat, labels };
+}
+
 /** Ideas waiting in the inbox. Empty drafts stay hidden. Most recent first. */
 export function ideasOf(sessions: SongSession[]): SongSession[] {
   return sessions.filter((s) => s.isIdea && isSessionStarted(s)).sort(newestFirst);

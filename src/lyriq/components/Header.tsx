@@ -146,7 +146,7 @@ function Header({
 
   // Click outside listener for session dropdown & beat menu
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (sessionMenuRef.current && !sessionMenuRef.current.contains(e.target as Node)) {
         setIsSessionDropdownOpen(false);
       }
@@ -155,8 +155,8 @@ function Header({
         stopPreviewAudio();
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, []);
 
   // Subtle Floating Upload Feedback State
@@ -324,7 +324,7 @@ function Header({
               onClick={onOpenLibrary}
               aria-label="Back to Library"
               title="Songs & Beats Library"
-              className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-white/[0.05] active:scale-95 transition-all cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl flex items-center justify-center text-amber-400 hover:text-amber-300 hover:bg-white/[0.05] active:scale-95 transition-[transform,background-color,color] cursor-pointer shrink-0"
             >
               <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
             </button>
@@ -396,7 +396,7 @@ function Header({
 
               {/* Session Management Popover */}
               {isSessionDropdownOpen && (
-                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
+                <div className="absolute left-0 mt-1.5 w-64 origin-top-left rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-lg animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
                   <div className="px-3 py-1.5 flex items-center justify-between border-b border-zinc-500/10 mb-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Your Songs</span>
                     <button
@@ -543,7 +543,7 @@ function Header({
 
             {/* DIRECT BACKING BEAT POPOVER MODAL */}
             {isBeatMenuOpen && (
-              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 rounded-2xl z-50 p-4 border backdrop-blur-2xl animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
+              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-96 origin-top-right rounded-2xl z-50 p-4 border backdrop-blur-lg animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
                 {/* Header Row */}
                 <div className="flex items-center justify-between pb-3 border-b border-zinc-500/10 mb-3">
                   <div className="flex items-center gap-2">
@@ -680,7 +680,7 @@ function Header({
                       }
                     }}
                     onClick={() => beatFileInputRef.current?.click()}
-                    className={`border-2 border-dashed rounded-xl p-6 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-2.5 group ${
+                    className={`border-2 border-dashed rounded-xl p-6 text-center transition-[transform,border-color,background-color] cursor-pointer flex flex-col items-center justify-center gap-2.5 group ${
                       isDraggingOver
                         ? 'border-amber-500 bg-amber-500/10 scale-[1.02]'
                         : 'border-white/15 hover:border-amber-500 hover:bg-amber-500/5 bg-black/20'
@@ -755,7 +755,7 @@ function Header({
       {/* Subtle Floating Audio Upload Feedback Toast */}
       {uploadFeedback && (
         <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-fadeIn">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-ios-sheet/95 text-white border border-amber-500/40 backdrop-blur-2xl text-xs font-mono">
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-ios-sheet/95 text-white border border-amber-500/40 backdrop-blur-lg text-xs font-mono">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-medium text-amber-200">{uploadFeedback}</span>
           </div>
