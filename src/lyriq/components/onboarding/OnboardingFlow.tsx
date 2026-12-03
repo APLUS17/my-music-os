@@ -33,7 +33,7 @@ export interface SaveIdeaResult {
 /**
  * First-run onboarding, steps 1 to 5: welcome, goal, beat, first line, saved + name.
  * The flow owns its answers only. Saving goes through `onSaveIdea` so App decides where
- * the first idea lands (today a normal song; later maybe an Ideas inbox).
+ * the first idea lands (the home's Ideas inbox).
  */
 export default function OnboardingFlow({
   starterBeats,
@@ -379,11 +379,11 @@ export default function OnboardingFlow({
           onSkip={undefined}
           eyebrow={
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[13px] font-semibold text-amber-500">
-              <Check className="h-3.5 w-3.5" strokeWidth={3} /> Saved
+              <Check className="h-3.5 w-3.5" strokeWidth={3} /> Saved to Ideas
             </span>
           }
-          title="Name your song"
-          primaryLabel="Open my song"
+          title="Name your idea"
+          primaryLabel="Open my idea"
           onPrimary={() => onFinish({ goals, title: title.trim(), saved: true })}
         >
           <SavedCard line={savedLine} beatName={selectedBeatName} />

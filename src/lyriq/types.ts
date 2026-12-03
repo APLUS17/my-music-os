@@ -100,6 +100,9 @@ export interface SongSection {
   suggestedLyricsPrompt?: string;
 }
 
+/** Where a song stands, set from Song info. Optional: unset means "not decided". */
+export type SongStage = 'exploring' | 'finishing' | 'releasing' | 'for-another';
+
 export interface SongSession {
   id: string;
   title: string;
@@ -108,6 +111,11 @@ export interface SongSession {
   updatedAtTimestamp?: number;
   createdAt?: number;
   isFavorite?: boolean;
+  /** A one-off idea (a take or a line) waiting in the Ideas inbox, not yet a song. */
+  isIdea?: boolean;
+  stage?: SongStage;
+  /** Free text: what this song is about (up to ABOUT_MAX_LENGTH characters). */
+  about?: string;
   coverAccent?: string;
   bpm: number;
   arrangementSource?: ArrangementSource;
