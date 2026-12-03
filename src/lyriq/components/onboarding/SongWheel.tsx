@@ -47,9 +47,12 @@ const DRUM = 2.22;
 const LENS = 2.7;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
-/* The original swings neighbours left round an arc (BOW). With the vanishing point at the
-   centre that shears them into parallelograms, so here they stay centred: plain trapezoids. */
-const BOW = 0;
+/* The strip curves away round an arc whose centre sits off to the left, as in the original,
+   so the neighbours swing back left as well as up and down. BOW is that arc's radius, here in
+   card WIDTHS (tall cards would swing far too wide on a height-based radius). The vanishing point
+   follows the swing onto the arc (see the draw pass), so the swung cards foreshorten evenly
+   instead of shearing; the front card sits on the picture plane, which no vanishing point moves. */
+const BOW = 2.1;
 const TITLE = 0.2;
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
@@ -138,7 +141,7 @@ export default function SongWheel() {
     const ringOuter = Math.min(w * RING_FIT, h * 0.44);
     const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
     const ringR = ringOuter - (cardH * ringScale) / 2;
-    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardW * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
   // One pass per frame: ease toward the target, then write every transform.
@@ -149,6 +152,7 @@ export default function SongWheel() {
     let last = performance.now();
     let vel = 0;
     const { ringR, ringScale, drumR, bow } = metrics;
+    const reserve = stage.reserve;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -168,6 +172,11 @@ export default function SongWheel() {
       const m = clamp(t, 0, 1);
       const pos = Math.max(0, t - 1);
       if (wheelRef.current) wheelRef.current.style.transform = `translateZ(${-m * drumR}px)`;
+      // Vanishing point onto the arc, at the neighbours' swing, arriving with the drum.
+      if (stageRef.current) {
+        const swing = -bowAt(STEP, bow) * m;
+        stageRef.current.style.perspectiveOrigin = `calc(50% - ${swing}px) calc(50% - ${reserve / 2}px)`;
+      }
       for (let i = 0; i < count; i++) {
         // Wrapped offset, so the drum loops and always has cards above and below the front one.
         const d = ((((i - pos) % count) + count + count / 2) % count) - count / 2;
@@ -184,7 +193,7 @@ export default function SongWheel() {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [metrics, stage.h, count]);
+  }, [metrics, stage.h, stage.reserve, count]);
 
   // The loop. Each wait is cancellable so unmounting (leaving Welcome) stops everything.
   useEffect(() => {
@@ -268,7 +277,7 @@ export default function SongWheel() {
       ref={stageRef}
       aria-hidden
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ perspective: `${metrics.depth}px`, perspectiveOrigin: `50% calc(50% - ${stage.reserve / 2}px)`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
+      style={{ perspective: `${metrics.depth}px`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
     >
       <div ref={wheelRef} className="absolute left-1/2 [transform-style:preserve-3d]" style={{ top: `calc(50% - ${stage.reserve / 2}px)` }}>
         {SONGS.map((s, i) => (
