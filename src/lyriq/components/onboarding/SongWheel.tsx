@@ -42,9 +42,8 @@ const SONGS: Song[] = [
 const CARD_H = 0.34;
 const CARD_MAX_W = 0.44;
 const CARD_RATIO = 0.76; // tall song cards, to suit a phone
-const STEP = 40; // degrees between cards on the drum, as in the original
+const STEP = 25; // pitch between cards on the drum (tall cards fan out too wide at the original 40)
 const DRUM = 2.22;
-const LENS = 2.7;
 const RING_FIT = 0.47; // ring's outer edge as a share of the stage width
 const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
 /* The strip curves away round an arc whose centre sits off to the left, as in the original:
@@ -52,7 +51,13 @@ const RING_GAP = 1.0; // 1 = neighbours' inner corners just touch
    perspective shears them into the original's leaning strips. BOW is the arc's radius. The
    original measures it in card heights for wide cards; these are tall, so it is measured in card
    widths and set to give the same swing relative to the card (about a quarter of its width). */
-const BOW = 1.15;
+const BOW = 2.7; // keeps the swing at about a quarter card width at the shallower 25deg pitch
+const LEAN = -12; // deg each card turns into the curve (rotateY) per step off the front
+const PERSPECTIVE = 650; // px: deeper than the default lens, so the drum reads as a cylinder
+/** Off-front cards shrink and dim so the eye locks on the flat front card. */
+const SCALE_1 = 0.82;
+const SCALE_2 = 0.65;
+const DIM = 0.5;
 const TITLE = 0.2;
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
@@ -62,13 +67,18 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const bowAt = (drumDeg: number, bow: number) => -bow * (1 - Math.cos(rad(drumDeg)));
 
-function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, bow: number, m: number) {
+function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, bow: number, m: number, lean: number) {
   return (
     `translateX(${m * bowAt(drumDeg, bow)}px)` +
     ` rotateZ(${(1 - m) * ringDeg}deg) translateY(${-(1 - m) * ringR}px)` +
-    ` rotateX(${m * drumDeg}deg) translateZ(${m * drumR}px)`
+    ` rotateX(${m * drumDeg}deg) translateZ(${m * drumR}px)` +
+    // Turn into the curve: the arc's centre is to the left, so cards above and below both face round it.
+    ` rotateY(${m * lean}deg)`
   );
 }
+
+/** Scale for a card `a` steps off the front: 1, then SCALE_1 at one step, SCALE_2 at two. */
+const stepScale = (a: number) => (a <= 1 ? lerp(1, SCALE_1, a) : lerp(SCALE_1, SCALE_2, Math.min(a - 1, 1)));
 
 type Stage = { w: number; h: number; reserve: number };
 type Rect = { top: number; left: number; right: number; bottom: number };
@@ -141,7 +151,7 @@ export default function SongWheel() {
     const ringOuter = Math.min(w * RING_FIT, h * 0.44);
     const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
     const ringR = ringOuter - (cardH * ringScale) / 2;
-    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardW * BOW, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardW * BOW, depth: PERSPECTIVE, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
   }, [stage, count]);
 
   // One pass per frame: ease toward the target, then write every transform.
@@ -179,12 +189,13 @@ export default function SongWheel() {
         const d = ((((i - pos) % count) + count + count / 2) % count) - count / 2;
         const card = cardRefs.current[i];
         if (card) {
-          card.style.transform = place(d * (360 / count), d * STEP, ringR, drumR, bow, m);
-          card.style.opacity = m > 0.5 && Math.abs(d) > CULL ? '0' : '1';
+          const a = Math.abs(d);
+          card.style.transform = place(d * (360 / count), d * STEP, ringR, drumR, bow, m, LEAN * Math.min(a, 2));
+          card.style.opacity = m > 0.5 && a > CULL ? '0' : String(lerp(1, 1 - DIM * Math.min(a, 1), m));
           card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
         }
         const face = card?.firstElementChild as HTMLElement | null;
-        if (face) face.style.transform = `scale(${lerp(ringScale, 1, m)})`;
+        if (face) face.style.transform = `scale(${lerp(ringScale, stepScale(Math.abs(d)), m)})`;
       }
       if (titleRef.current) titleRef.current.style.opacity = String(m);
     };
