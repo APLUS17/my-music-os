@@ -9,12 +9,14 @@
  * different card opens, then it all folds back into the ring and starts over.
  *
  * Same engine as the original: one number, `turn` (0 ring, 1 drum with item 0 in front, +1 per
- * item), read by a single rAF pass that writes transforms straight to the DOM. The difference is
- * the driver: a timeline moves `target` instead of wheel/drag input, so there is no input.
- * Reduced motion shows the still ring only.
+ * item), read by a single rAF pass. The cards are drawn in WebGL (Three.js, loaded on demand):
+ * each is a subdivided plane whose vertices bend along the drum's arc, placed with the same
+ * transform chain the CSS version used, through a camera that matches a CSS perspective.
+ * A timeline moves `target` instead of wheel/drag input, so there is no input; the wheel is
+ * decorative (aria-hidden). Reduced motion shows the still ring only.
  */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Mic, Music, PenLine } from 'lucide-react';
 import ThemedScreen, { fontLook, loadFontHref, type ScreenKind } from './ThemedScreen';
 
@@ -57,20 +59,13 @@ const LENS = 2.2; // perspective = card height x LENS
 const SCALE_FLOOR = 0.78;
 const ALPHA_FLOOR = 0.5;
 const TITLE = 0.2;
-/* The face is cut into vertical strips, each pushed forward and turned a little, so the front card
-   bows towards you like a real curved card (a DOM middle ground, no WebGL). The curve fades off
-   with distance from the front, so the side cards stay clean tilts. */
-const STRIPS = 9;
-const CURVE = 0.085; // how far the middle bows forward, as a share of the card width
-const SHEEN = 0.1; // highlight down the middle of the curve
-const SHADE = 0.16; // falloff towards the edges
-/** Sheen down the middle, shade towards the edges, as a colour for a point u (-1 left, 1 right). */
-const lightAt = (u: number, bend: number) => {
-  const c = clamp(u, -1, 1);
-  const light = SHEEN * (1 - c * c) - SHADE * c * c;
-  return light >= 0 ? `rgba(255,255,255,${(light * bend).toFixed(3)})` : `rgba(0,0,0,${(-light * bend).toFixed(3)})`;
-};
-const STRIP_IDS = Array.from({ length: STRIPS }, (_, k) => k);
+/* Each card is a WebGL plane (24 x 24 segments) whose vertices bend along the drum's arc: top and
+   bottom fall back, the middle comes forward, like a card wrapped on the wheel. The bend is
+   strongest on the front card and eases off with distance, so the side cards stay clean tilts.
+   BEND is the depth of the bow as a share of the card height (negative bows it the other way). */
+const BEND = 0.11;
+const SEGMENTS = 24;
+const EDGE_SHADE = 0.3; // how much the bent-back edges darken, so the curve reads
 const CULL = 1.6; // front card plus one either side
 const OMEGA = 6.5; // spring stiffness: critically damped, so moves start and land softly
 
@@ -79,17 +74,6 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 /** Sideways shift of a card on the drum: 0 at the front, -shift at one step either side (same both ways). */
 const arcX = (drumDeg: number, shift: number) => (-shift * (1 - Math.cos(rad(drumDeg)))) / (1 - Math.cos(rad(STEP)));
-
-function place(ringDeg: number, d: number, ringR: number, drumR: number, shift: number, m: number) {
-  const drumDeg = d * STEP;
-  const tilt = clamp(d, -1, 1) * TILT;
-  return (
-    `translateX(${m * arcX(drumDeg, shift)}px)` +
-    ` rotateZ(${(1 - m) * ringDeg}deg) translateY(${-(1 - m) * ringR}px)` +
-    ` rotateX(${m * drumDeg}deg) translateZ(${m * drumR}px)` +
-    ` rotateX(${m * tilt}deg)`
-  );
-}
 
 /** Distance falloff on the drum: scale and opacity ease down smoothly off the front card. */
 const drumScale = (dist: number) => lerp(1, SCALE_FLOOR, clamp(dist * 0.45, 0, 1));
@@ -113,18 +97,44 @@ const SCENES: Scene[] = [
   { kind: 'empty', themeId: 'linear', fontId: 'sora', beat: 'No beat' },
 ];
 
-export default function SongWheel() {
+/** Draws one song's cover (rounded gradient + title) for its texture, at `scale` px per CSS px. */
+function drawCover(song: Song, w: number, h: number, scale: number, font: string) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(2, Math.round(w * scale));
+  c.height = Math.max(2, Math.round(h * scale));
+  const g = c.getContext('2d');
+  if (!g) return c;
+  g.scale(scale, scale);
+  // CSS linear-gradient(155deg): the line runs through the centre, long enough to reach the corners.
+  const a = rad(155);
+  const dx = Math.sin(a);
+  const dy = -Math.cos(a);
+  const half = (Math.abs(w * dx) + Math.abs(h * dy)) / 2;
+  const grad = g.createLinearGradient(w / 2 - dx * half, h / 2 - dy * half, w / 2 + dx * half, h / 2 + dy * half);
+  grad.addColorStop(0, song.from);
+  grad.addColorStop(1, song.to);
+  g.fillStyle = grad;
+  g.beginPath();
+  g.roundRect(0, 0, w, h, 12);
+  g.fill();
+  g.font = `700 11px ${font}`;
+  g.fillStyle = '#fff';
+  g.shadowColor = 'rgba(0,0,0,0.35)';
+  g.shadowBlur = 8 * scale;
+  g.shadowOffsetY = 1 * scale;
+  g.textBaseline = 'alphabetic';
+  g.fillText(song.title, 12, h - 12, w - 24);
+  return c;
+}
+
+export default function SongWheel({ bend = BEND }: { bend?: number }) {
   const stageRef = useRef<HTMLDivElement>(null);
-  const wheelRef = useRef<HTMLDivElement>(null);
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const titleRef = useRef<HTMLDivElement>(null);
-  const stripRefs = useRef<(HTMLElement | null)[][]>([]);
-  const shadeRefs = useRef<(HTMLElement | null)[][]>([]);
-  const labelRefs = useRef<(HTMLElement | null)[]>([]);
   const fromRect = useRef<Rect>({ top: 0, left: 0, right: 0, bottom: 0 });
 
   const turn = useRef(0);
   const target = useRef(0);
+  const vel = useRef(0);
   const [stage, setStage] = useState<Stage>({ w: 0, h: 0, reserve: 0 });
   const [open, setOpen] = useState<Open | null>(null);
   const [faded, setFaded] = useState(false);
@@ -169,81 +179,163 @@ export default function SongWheel() {
     const ringOuter = Math.min(w * RING_FIT, h * 0.44);
     const ringScale = clamp((2 * k * ringOuter) / (RING_GAP * cardW + 2 * k * cardH || 1), 0.12, 1);
     const ringR = ringOuter - (cardH * ringScale) / 2;
-    const curveDepth = cardW * CURVE;
-    // Each strip turns by the slope of the bow at its edge, so neighbours meet with no seam.
-    const curveYaw = (Math.atan((4 * curveDepth) / (cardW || 1)) * 180) / Math.PI;
-    return { curveDepth, curveYaw, cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, shift: w * FRONT_X, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105, heroRing: w * 0.12 };
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, shift: w * FRONT_X, depth: cardH * LENS, title: cardH * TITLE, hero: w * 0.105 };
   }, [stage, count]);
 
-  // One pass per frame: ease toward the target, then write every transform.
+  // The WebGL scene and the one pass per frame: ease toward the target, place every card, render.
   useEffect(() => {
-    if (!stage.h) return;
-    let frame = 0;
-    let lastT = NaN;
-    let last = performance.now();
-    let vel = 0;
-    const { ringR, ringScale, drumR, shift, curveDepth, curveYaw } = metrics;
-    const reserve = stage.reserve;
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw);
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-      last = now;
-      // Critically damped spring toward the target: frame-rate independent, no hard starts.
-      const gap = target.current - turn.current;
-      if (Math.abs(gap) < 0.0004 && Math.abs(vel) < 0.002) {
-        turn.current = target.current;
-        vel = 0;
-      } else {
-        vel += (OMEGA * OMEGA * gap - 2 * OMEGA * vel) * dt;
-        turn.current += vel * dt;
+    const host = stageRef.current;
+    if (!host || !stage.h || !metrics.cardW) return;
+    let dead = false;
+    let cleanup = () => {};
+
+    (async () => {
+      const THREE = await import('three');
+      if (dead) return;
+      const { w, h: H, reserve } = stage;
+      const { cardW, cardH, ringR, ringScale, drumR, shift, depth } = metrics;
+
+      let renderer: import('three').WebGLRenderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      } catch {
+        return; // no WebGL: the heading and buttons still work, the wheel just stays empty
       }
-      const t = turn.current;
-      if (t === lastT) return;
-      lastT = t;
-      const m = clamp(t, 0, 1);
-      const pos = Math.max(0, t - 1);
-      if (wheelRef.current) wheelRef.current.style.transform = `translateX(${m * shift}px) translateZ(${-m * drumR}px)`;
-      // Vanishing point at the stage's centre line, where the side cards sit, lifted above the heading.
-      if (stageRef.current) stageRef.current.style.perspectiveOrigin = `50% calc(50% - ${reserve / 2}px)`;
-      for (let i = 0; i < count; i++) {
-        // Wrapped offset, so the drum loops and always has cards above and below the front one.
-        const d = ((((i - pos) % count) + count + count / 2) % count) - count / 2;
-        const card = cardRefs.current[i];
-        if (card) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, H, false);
+      renderer.setClearColor(0x000000, 0);
+      const canvas = renderer.domElement;
+      canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+      host.prepend(canvas);
+
+      // A camera that matches CSS `perspective: depth` with the origin at the wheel's centre:
+      // world units are CSS px, y up, the origin sits at the vanishing point.
+      const cx = w / 2;
+      const cy = (H - reserve) / 2;
+      const near = 1;
+      const far = depth * 20;
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.set(0, 0, depth);
+      camera.projectionMatrix.makePerspective((-cx * near) / depth, ((w - cx) * near) / depth, (cy * near) / depth, (-(H - cy) * near) / depth, near, far);
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+
+      const scene = new THREE.Scene();
+      const font = getComputedStyle(host).fontFamily || 'sans-serif';
+      const texScale = Math.min(window.devicePixelRatio || 1, 2) * 1.5;
+      const cards = SONGS.map(song => {
+        const geometry = new THREE.PlaneGeometry(cardW, cardH, SEGMENTS, SEGMENTS);
+        const base = Float32Array.from(geometry.attributes.position.array as Float32Array);
+        const colors = new Float32Array((base.length / 3) * 3).fill(1);
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const texture = new THREE.CanvasTexture(drawCover(song, cardW, cardH, texScale, font));
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = 4;
+        texture.generateMipmaps = false; // the card is never drawn much smaller than its texture: keep the title crisp
+        texture.minFilter = THREE.LinearFilter;
+        const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, vertexColors: true, side: THREE.FrontSide });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.matrixAutoUpdate = false;
+        scene.add(mesh);
+        return { mesh, geometry, material, texture, base, colors, bent: NaN };
+      });
+
+      /** Bend a card's vertices along a vertical arc: z = amount * (1 - v^2), v = y / half height. */
+      const applyCardCurve = (card: (typeof cards)[number], amount: number) => {
+        if (Math.abs(amount - card.bent) < 0.05) return;
+        card.bent = amount;
+        const pos = card.geometry.attributes.position;
+        const arr = pos.array as Float32Array;
+        const halfH = cardH / 2;
+        const strength = bend ? Math.min(1, Math.abs(amount) / Math.abs(bend * cardH)) : 0;
+        for (let j = 0; j < arr.length; j += 3) {
+          const v = card.base[j + 1] / halfH;
+          arr[j + 2] = amount * (1 - v * v);
+          // Darken the edges that fall away, so the bend reads without real lights.
+          const shade = 1 - EDGE_SHADE * strength * v * v;
+          card.colors[j] = card.colors[j + 1] = card.colors[j + 2] = shade;
+        }
+        pos.needsUpdate = true;
+        card.geometry.attributes.color.needsUpdate = true;
+        card.geometry.computeVertexNormals();
+        card.geometry.computeBoundingSphere();
+      };
+
+      // The CSS transform chain, as matrices (CSS is y-down; flip into three's y-up at the end).
+      const flip = new THREE.Matrix4().makeScale(1, -1, 1);
+      const M = new THREE.Matrix4();
+      const tmp = new THREE.Matrix4();
+      const mul = (m: import('three').Matrix4) => M.multiply(m);
+
+      let frame = 0;
+      let last = performance.now();
+      let lastT = NaN;
+      const draw = (now: number) => {
+        frame = requestAnimationFrame(draw);
+        const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+        last = now;
+        // Critically damped spring toward the target: frame-rate independent, no hard starts.
+        const gap = target.current - turn.current;
+        if (Math.abs(gap) < 0.0004 && Math.abs(vel.current) < 0.002) {
+          turn.current = target.current;
+          vel.current = 0;
+        } else {
+          vel.current += (OMEGA * OMEGA * gap - 2 * OMEGA * vel.current) * dt;
+          turn.current += vel.current * dt;
+        }
+        const t = turn.current;
+        if (t === lastT) return;
+        lastT = t;
+        const m = clamp(t, 0, 1);
+        const pos = Math.max(0, t - 1);
+        for (let i = 0; i < count; i++) {
+          // Wrapped offset, so the drum loops and always has cards above and below the front one.
+          const d = ((((i - pos) % count) + count + count / 2) % count) - count / 2;
           const dist = Math.abs(d);
-          card.style.transform = place(d * (360 / count), d, ringR, drumR, shift, m);
-          card.style.opacity = m > 0.5 && dist > CULL ? '0' : String(lerp(1, drumAlpha(dist), m));
-          card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
+          const card = cards[i];
+          const opacity = m > 0.5 && dist > CULL ? 0 : lerp(1, drumAlpha(dist), m);
+          card.mesh.visible = opacity > 0.01;
+          if (!card.mesh.visible) continue;
+          card.material.opacity = opacity;
+          card.mesh.renderOrder = Math.round(100 - dist * 2);
+          const drumDeg = d * STEP;
+          const s = lerp(ringScale, drumScale(dist), m);
+          M.makeTranslation(m * shift, 0, -m * drumR); // the wheel
+          mul(tmp.makeTranslation(m * arcX(drumDeg, shift), 0, 0));
+          mul(tmp.makeRotationZ(rad((1 - m) * d * (360 / count))));
+          mul(tmp.makeTranslation(0, -(1 - m) * ringR, 0));
+          mul(tmp.makeRotationX(rad(m * drumDeg)));
+          mul(tmp.makeTranslation(0, 0, m * drumR));
+          mul(tmp.makeRotationX(rad(m * clamp(d, -1, 1) * TILT)));
+          mul(tmp.makeScale(s, s, s));
+          card.mesh.matrix.copy(flip).multiply(M).multiply(flip);
+          card.mesh.matrixWorldNeedsUpdate = true;
+          // Bend: strongest on the front card, easing off as it moves away.
+          applyCardCurve(card, m * clamp(1 - dist * 0.75, 0, 1) * bend * cardH);
         }
-        const face = card?.firstElementChild as HTMLElement | null;
-        if (face) face.style.transform = `scale(${lerp(ringScale, drumScale(Math.abs(d)), m)})`;
-        // Curve the face: strongest on the front card, easing off as it moves away.
-        const bend = m * clamp(1 - Math.abs(d) * 0.75, 0, 1);
-        const strips = stripRefs.current[i];
-        const shades = shadeRefs.current[i];
-        if (strips) {
-          for (let k = 0; k < STRIPS; k++) {
-            const u = STRIPS > 1 ? (k / (STRIPS - 1)) * 2 - 1 : 0;
-            const z = bend * curveDepth * (1 - u * u);
-            const yaw = bend * curveYaw * u; // left strips face right and vice versa: a convex bow
-            const el = strips[k];
-            if (el) el.style.transform = `translate3d(0,0,${z.toFixed(2)}px) rotateY(${yaw.toFixed(2)}deg)`;
-            // Light ramps smoothly across each strip (edge to edge), so no bands show between them.
-            const sh = shades?.[k];
-            if (sh) {
-              const half = STRIPS > 1 ? 1 / (STRIPS - 1) : 0;
-              sh.style.background = `linear-gradient(to right, ${lightAt(u - half, bend)}, ${lightAt(u + half, bend)})`;
-            }
-          }
-        }
-        const label = labelRefs.current[i];
-        if (label) label.style.transform = `translateZ(${(bend * curveDepth + 1).toFixed(2)}px)`;
-      }
-      if (titleRef.current) titleRef.current.style.opacity = String(m);
+        if (titleRef.current) titleRef.current.style.opacity = String(m);
+        renderer.render(scene, camera);
+      };
+      frame = requestAnimationFrame(draw);
+
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        cards.forEach(c => {
+          c.geometry.dispose();
+          c.material.dispose();
+          c.texture.dispose();
+        });
+        renderer.dispose();
+        renderer.forceContextLoss();
+        canvas.remove();
+      };
+      if (dead) cleanup();
+    })();
+
+    return () => {
+      dead = true;
+      cleanup();
     };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [metrics, stage.h, stage.reserve, count]);
+  }, [metrics, stage, count, bend]);
 
   // The loop. Each wait is cancellable so unmounting (leaving Welcome) stops everything.
   useEffect(() => {
@@ -262,13 +354,10 @@ export default function SongWheel() {
 
     const showLyrics = async (scene: number, ms: number) => {
       const index = frontIndex();
-      const stageEl = stageRef.current;
-      const card = cardRefs.current[index];
-      if (stageEl && card) {
-        const s = stageEl.getBoundingClientRect();
-        const c = card.getBoundingClientRect();
-        fromRect.current = { top: c.top - s.top, left: c.left - s.left, right: s.right - c.right, bottom: s.bottom - c.bottom - stage.reserve };
-      }
+      // The front card sits flat at the wheel's centre, nudged right: open from exactly there.
+      const left = stage.w / 2 + metrics.shift - metrics.cardW / 2;
+      const top = (stage.h - stage.reserve) / 2 - metrics.cardH / 2;
+      fromRect.current = { top, left, right: stage.w - left - metrics.cardW, bottom: stage.h - stage.reserve - top - metrics.cardH };
       setOpen({ index, phase: 'from', scene });
       await wait(40); // let the collapsed state paint, then transition out of it
       if (dead) return;
@@ -285,6 +374,7 @@ export default function SongWheel() {
       while (!dead) {
         turn.current = 0;
         target.current = 0;
+        vel.current = 0;
         setFaded(false);
         await wait(2400); // the ring at rest
         if (dead) return;
@@ -316,7 +406,7 @@ export default function SongWheel() {
       timers.forEach(clearTimeout);
       setOpen(null);
     };
-  }, [reduced, stage.h, stage.reserve, count]);
+  }, [reduced, stage, metrics, count]);
 
   const r = fromRect.current;
   const collapsed = `inset(${r.top}px ${r.right}px ${r.bottom}px ${r.left}px round 10px)`;
@@ -327,62 +417,8 @@ export default function SongWheel() {
       ref={stageRef}
       aria-hidden
       className="relative h-full w-full select-none overflow-hidden"
-      style={{ perspective: `${metrics.depth}px`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
+      style={{ opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
     >
-      <div ref={wheelRef} className="absolute left-1/2 [transform-style:preserve-3d]" style={{ top: `calc(50% - ${stage.reserve / 2}px)` }}>
-        {SONGS.map((s, i) => (
-          <div
-            key={s.title}
-            ref={node => {
-              cardRefs.current[i] = node;
-            }}
-            className="absolute [backface-visibility:hidden] [transform-style:preserve-3d]"
-            style={{ width: metrics.cardW, height: metrics.cardH, marginLeft: -metrics.cardW / 2, marginTop: -metrics.cardH / 2 }}
-          >
-            {/* No overflow-hidden here: it would flatten the strips. Corners round on the end strips. */}
-            <span className="relative block size-full rounded-xl shadow-[0_18px_40px_-18px_rgba(0,0,0,0.7)] [transform-style:preserve-3d]">
-              <span className="absolute inset-0 [transform-style:preserve-3d]">
-                {STRIP_IDS.map(k => (
-                  <span
-                    key={k}
-                    ref={node => {
-                      (stripRefs.current[i] ??= [])[k] = node;
-                    }}
-                    className="absolute inset-y-0"
-                    style={{
-                      // Each strip reaches 1px under its neighbours so no hairline shows between them.
-                      left: (k * metrics.cardW) / STRIPS - (k > 0 ? 1 : 0),
-                      width: metrics.cardW / STRIPS + (k > 0 ? 1 : 0) + (k < STRIPS - 1 ? 1 : 0),
-                      borderRadius: k === 0 ? '12px 0 0 12px' : k === STRIPS - 1 ? '0 12px 12px 0' : 0,
-                      // The whole card's artwork at card size, shifted so each strip shows its own column.
-                      background: `linear-gradient(155deg, ${s.from}, ${s.to})`,
-                      backgroundSize: `${metrics.cardW}px ${metrics.cardH}px`,
-                      backgroundPosition: `${-((k * metrics.cardW) / STRIPS - (k > 0 ? 1 : 0))}px 0`,
-                    }}
-                  >
-                    <span
-                      ref={node => {
-                        (shadeRefs.current[i] ??= [])[k] = node;
-                      }}
-                      className="absolute inset-0"
-                    />
-                  </span>
-                ))}
-              </span>
-              <span
-                ref={node => {
-                  labelRefs.current[i] = node;
-                }}
-                className="absolute bottom-2.5 left-3 right-3 truncate text-left text-[11px] font-bold tracking-tight"
-                style={{ color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,0.35)' }}
-              >
-                {s.title}
-              </span>
-            </span>
-          </div>
-        ))}
-      </div>
-
       {/* Beside the drum, an icon says which flow the next card shows: the song player (note),
           the recorder (mic) or a blank page (pen). It swaps each time the drum turns. */}
       <div
@@ -422,15 +458,15 @@ export default function SongWheel() {
             style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease', transitionDelay: open.phase === 'to' ? '0.3s' : '0s' }}
           >
             <ThemedScreen
-                key={`${open.index}-${open.scene}`}
-                kind={SCENES[open.scene].kind}
-                themeId={SCENES[open.scene].themeId}
-                fontId={SCENES[open.scene].fontId}
-                beat={SCENES[open.scene].beat}
-                title={song.title}
-                lines={song.lyrics}
-                bare
-              />
+              key={`${open.index}-${open.scene}`}
+              kind={SCENES[open.scene].kind}
+              themeId={SCENES[open.scene].themeId}
+              fontId={SCENES[open.scene].fontId}
+              beat={SCENES[open.scene].beat}
+              title={song.title}
+              lines={song.lyrics}
+              bare
+            />
           </div>
         </div>
       )}
