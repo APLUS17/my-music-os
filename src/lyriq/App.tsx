@@ -31,7 +31,6 @@ import { analyzeBeatStructure, isFinalArrangement, toBeatAnalysis } from './serv
 import { markRepeatedLyricsAsHook } from './utils/structure';
 import {
   createImmediateBeat,
-  createStarterBeats,
   decodeBeatFile,
   resolveLocalBeatArrangement,
   validateBeatFile,
@@ -256,12 +255,12 @@ export default function App() {
           }
 
           const active = restored.find(s => s.id === restoredActive) ?? restored[0];
-          const initialBeats = restoredBeats.length > 0 ? restoredBeats : createStarterBeats();
+          const realBeats = restoredBeats.filter(b => !b.isStarter);
           setSessions(restored);
-          setBeats(initialBeats);
+          setBeats(realBeats);
           setActiveSessionId(active.id);
           setSections(active.sections);
-          setImportedBeat(active.importedBeat);
+          setImportedBeat(active.importedBeat?.isStarter ? null : active.importedBeat);
           setBpm(active.bpm);
           setArrangementSource(
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
@@ -269,7 +268,7 @@ export default function App() {
           setActiveSectionId(active.sections[0]?.id ?? null);
         } else {
           markAudioWiped();
-          setBeats(createStarterBeats());
+          setBeats([]);
         }
         setHydrated(true);
       })
@@ -1756,14 +1755,8 @@ export default function App() {
     setViewMode('library');
   };
 
-  // Starter beats for the "Pick a beat" step. A replay on a device whose beat list has no
-  // starters (only uploads) makes a fresh set.
-  const onboardingStarterBeats = useMemo(() => {
-    if (!onboardingOpen) return [];
-    const starters = beats.filter(b => b.isStarter);
-    return starters.length > 0 ? starters : createStarterBeats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingOpen, beats.length]);
+  // No mock starter beats: users bring their own audio or start blank.
+  const onboardingStarterBeats = useMemo<ImportedBeat[]>(() => [], []);
 
   const handleOpenLibrary = useCallback(() => {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
