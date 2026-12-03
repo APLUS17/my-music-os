@@ -1003,7 +1003,7 @@ function MasterPlaybackDock({
       disabled={isRecording || isCountingDown}
       className={
         compact
-          ? 'w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/[0.06] active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
+          ? 'w-11 h-11 shrink-0 rounded-full flex items-center justify-center text-white hover:bg-white/[0.06] active:scale-95 transition-[transform,background-color,opacity] cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
           : 'w-11 h-11 shrink-0 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed'
       }
       title={isRecording || isCountingDown ? 'Use the record button to stop' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
@@ -1037,10 +1037,10 @@ function MasterPlaybackDock({
         onClick={onToggleRecord}
         className={
           compact
-            ? `w-11 h-11 shrink-0 rounded-full border-2 p-1 flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
+            ? `w-11 h-11 shrink-0 rounded-full border-2 p-1 flex items-center justify-center active:scale-95 transition-[transform,background-color,border-color] cursor-pointer group ${
                 isCountingDown ? 'border-amber-400/80 bg-amber-500/10' : 'border-white/85 hover:bg-white/[0.06]'
               }`
-            : `w-[92px] h-[52px] shrink-0 rounded-3xl flex items-center justify-center active:scale-95 transition-all cursor-pointer group ${
+            : `w-[92px] h-[52px] shrink-0 rounded-3xl flex items-center justify-center active:scale-95 transition-[transform,background-color] cursor-pointer group ${
                 isCountingDown ? 'bg-amber-500/15' : 'bg-ios-elevated/70 hover:bg-ios-elevated'
               }`
         }
@@ -1051,7 +1051,7 @@ function MasterPlaybackDock({
           <span className="font-mono text-sm font-black text-amber-400 animate-pulse">{countdownVal ?? 3}</span>
         ) : (
           <div
-            className={`transition-all duration-200 bg-red-500 ${
+            className={`transition-[transform,width,height,border-radius,background-color] duration-200 bg-red-500 ${
               isRecording
                 ? compact ? 'w-4.5 h-4.5 rounded-[3px] animate-pulse' : 'w-[18px] h-[18px] rounded-[4px] animate-pulse'
                 : compact ? 'w-7.5 h-7.5 rounded-full group-hover:scale-105' : 'w-[22px] h-[22px] rounded-full'
@@ -1091,7 +1091,7 @@ function MasterPlaybackDock({
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
+          className="absolute bottom-full left-0 mb-2 w-56 origin-bottom-left rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
         >
           {hasMuteOption && (
             <button
@@ -1197,7 +1197,7 @@ function MasterPlaybackDock({
   if (isBlankSong) {
     if (hideCollapsedPill) return null;
     const floatingButton =
-      'pointer-events-auto w-14 h-14 rounded-full bg-ios-sheet/90 border border-ios-elevated/70 backdrop-blur-xl text-zinc-100 hover:text-white hover:bg-ios-elevated flex items-center justify-center cursor-pointer active:scale-95 transition-all';
+      'pointer-events-auto w-14 h-14 rounded-full bg-ios-sheet/90 border border-ios-elevated/70 backdrop-blur-lg text-zinc-100 hover:text-white hover:bg-ios-elevated flex items-center justify-center cursor-pointer active:scale-95 transition-[transform,background-color,color]';
     return (
       <motion.div
         key="blank-song-actions"
@@ -1371,7 +1371,7 @@ function MasterPlaybackDock({
                           type="button"
                           onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, -1); }}
                           disabled={activeTakes.length <= 1}
-                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-[transform,color,opacity] cursor-pointer"
                           title="Previous take"
                           aria-label="Previous take"
                         >
@@ -1395,7 +1395,7 @@ function MasterPlaybackDock({
                           type="button"
                           onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, 1); }}
                           disabled={activeTakes.length <= 1}
-                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
+                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-[transform,color,opacity] cursor-pointer"
                           title="Next take"
                           aria-label="Next take"
                         >

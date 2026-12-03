@@ -163,7 +163,7 @@ function SectionBlock({
 
   // Close menus on outside click
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: globalThis.PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
@@ -172,10 +172,10 @@ function SectionBlock({
       }
     };
     if (isMenuOpen || isTypeDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('pointerdown', handleClickOutside);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleClickOutside);
     };
   }, [isMenuOpen, isTypeDropdownOpen]);
 
@@ -278,9 +278,9 @@ function SectionBlock({
       dragControls={dragControls}
       onDragStart={() => setIsDragging(true)}
       onDragEnd={() => setIsDragging(false)}
-      className={`group relative mb-7 transition-all duration-200 ${
+      className={`group relative mb-7 transition-[transform,opacity,background-color,border-color] duration-200 ${
         isDragging
-          ? 'z-50 scale-[1.015] bg-ios-sheet/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
+          ? 'z-50 scale-[1.015] bg-ios-sheet/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-lg ring-1 ring-amber-500/30'
           : isReorderMode
             ? 'rounded-xl px-3 py-2.5 bg-white/[0.03] border border-white/[0.08]'
             : isFocused
@@ -364,7 +364,7 @@ function SectionBlock({
               </button>
 
               {isTypeDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 w-36 max-h-[60dvh] overflow-y-auto rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
+                <div className="absolute left-0 top-full mt-1 z-40 w-36 max-h-[60dvh] overflow-y-auto origin-top-left rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
                   {SECTION_TYPES.map((t) => (
                     <button
                       key={t}
@@ -420,7 +420,7 @@ function SectionBlock({
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-40 w-48 rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
+              <div className="absolute right-0 top-full mt-1 z-40 w-48 origin-top-right rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
                 {onSuggestNextLines && (
                   <button
                     type="button"

@@ -68,7 +68,8 @@ import {
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { LocateFixed } from 'lucide-react';
-import { Reorder } from 'framer-motion';
+import { MotionConfig, Reorder } from 'framer-motion';
+import { applySwUpdate, hasPendingSwUpdate, subscribeSwUpdate } from './utils/pwa';
 
 const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
@@ -617,6 +618,57 @@ export default function App() {
     patchTake,
     showNotice,
   });
+
+  // Surface waiting service-worker updates and offline/reconnect transcription retries gently.
+  useEffect(() => {
+    const promptUpdate = () => {
+      if (!hasPendingSwUpdate()) return;
+      showNotice('Update available', 'info', {
+        label: 'Refresh',
+        onClick: applySwUpdate,
+      });
+    };
+    promptUpdate();
+    const unsubSw = subscribeSwUpdate(promptUpdate);
+
+    const onOffline = () => {
+      showNotice('Offline — lyrics & takes stay saved on this device.');
+    };
+    const onOnline = () => {
+      const failed: Array<{ sectionId: string; takeId: string }> = [];
+      for (const sec of sectionsRef.current) {
+        for (const take of sec.voiceNotes || []) {
+          if (take.transcriptionStatus === 'failed') {
+            failed.push({ sectionId: sec.id, takeId: take.id });
+          }
+        }
+      }
+      if (failed.length > 0) {
+        showNotice(
+          `Back online — ${failed.length} ${failed.length === 1 ? 'take needs' : 'takes need'} transcription.`,
+          'info',
+          {
+            label: 'Retry',
+            onClick: () => {
+              failed.forEach(({ sectionId, takeId }) => {
+                handleRetryTakeTranscription(sectionId, takeId);
+              });
+            },
+          }
+        );
+      } else {
+        showNotice('Back online.');
+      }
+    };
+
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      unsubSw();
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [showNotice, handleRetryTakeTranscription]);
 
   const currentlyPlayingSection = useMemo(() => {
     const hit = findTimingAt(resolvedSectionTimings, currentTime);
@@ -2042,6 +2094,7 @@ export default function App() {
   const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
@@ -2097,7 +2150,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleRecenterWorkspace}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-amber-500/40 text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/15 shadow-xl cursor-pointer transition-all active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-amber-500/40 text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/15 shadow-xl cursor-pointer transition-[transform,background-color,color] active:scale-95"
               >
                 <LocateFixed className="w-3.5 h-3.5" />
                 <span>Recenter active line</span>
@@ -2283,7 +2336,7 @@ export default function App() {
         <div
           key={notice.id}
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-lg lq-toast-in ${
             notice.tone === 'error'
               ? 'bg-red-950/90 border-red-500/30 text-red-100'
               : 'bg-zinc-900/90 border-white/10 text-zinc-100'
@@ -2307,5 +2360,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 }
