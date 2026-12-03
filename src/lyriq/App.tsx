@@ -5,6 +5,23 @@ import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
 import ProjectsHome from './components/home/ProjectsHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
+import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
+import CoachTip from './components/onboarding/CoachTip';
+import {
+  hasRealSongs,
+  isOnboardingDone,
+  isReplayRequested,
+  isUntouchedBlankSong,
+  markTipSeen,
+  ONBOARDING_REPLAY_PARAM,
+  pickCoachTip,
+  readSeenTips,
+  shouldShowOnboarding,
+  writeOnboardingState,
+  type CoachTip as CoachTipData,
+  type FirstIdea,
+  type OnboardingGoal,
+} from './utils/onboarding';
 import {
   SongSection, SectionType, Take, ImportedBeat, SongSession, BeatAnalysis, ArrangementSource,
 } from './types';
@@ -66,6 +83,19 @@ interface Notice {
   text: string;
   tone: 'info' | 'error';
   action?: NoticeAction;
+}
+
+interface NewSongOptions {
+  /** Fills line 1 of the first section. */
+  firstLine?: string;
+  /** A custom song name; otherwise the usual auto title. */
+  title?: string;
+  /** No focus request and no "Created" notice (used behind the onboarding overlay). */
+  quiet?: boolean;
+  /** Remove songs nobody touched, like the fresh-browser "Untitled Track". */
+  replaceUntouchedBlanks?: boolean;
+  /** Lands in the Ideas inbox instead of Songs. */
+  idea?: boolean;
 }
 
 function newBlankSection(placeholder = 'Start writing your lyrics...'): SongSection {
@@ -182,11 +212,23 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
   const saveFailureShownRef = useRef(false);
 
+  // --- First-run onboarding ---
+  // null = not decided yet (waiting for IndexedDB), so nothing flashes before the intro.
+  const [onboardingReplay] = useState<boolean>(() => typeof window !== 'undefined' && isReplayRequested(window.location.search));
+  const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
+    isOnboardingDone() && !onboardingReplay ? false : null
+  );
+  const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
+  useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
+  const hasSavedSongsRef = useRef(false);
+  const [coachTip, setCoachTip] = useState<CoachTipData | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     loadWorkspace()
       .then(loaded => {
         if (cancelled) return;
+        hasSavedSongsRef.current = hasRealSongs(loaded?.workspace.sessions);
         if (loaded) {
           const rehydrated = rehydrateSessions(loaded);
           const { activeSessionId: restoredActive, beats: restoredBeats } = rehydrated;
@@ -240,6 +282,13 @@ export default function App() {
     return () => { cancelled = true; };
   }, [showNotice]);
 
+  useEffect(() => {
+    if (!hydrated || onboardingOpen !== null) return;
+    setOnboardingOpen(
+      shouldShowOnboarding({ done: isOnboardingDone(), hasSongs: hasSavedSongsRef.current, replay: onboardingReplay })
+    );
+  }, [hydrated, onboardingOpen, onboardingReplay]);
+
 
   // --- Writing assistance, focus & reorder mode ---
   const [undoStack, setUndoStack] = useState<SongSection[][]>([]);
@@ -292,14 +341,14 @@ export default function App() {
 
   // Auto-focus blank canvas on initial load so the user can start typing immediately
   useEffect(() => {
-    if (!hydrated || initialBlankFocusDoneRef.current) return;
+    if (!hydrated || initialBlankFocusDoneRef.current || onboardingOpen !== false) return;
     initialBlankFocusDoneRef.current = true;
     if (viewMode !== 'studio') return;
     const isBlank = sections.every(s => !s.text.trim());
     if (isBlank && sections[0]) {
       requestFocusSection(sections[0].id, 'end');
     }
-  }, [hydrated, viewMode, sections, requestFocusSection]);
+  }, [hydrated, viewMode, sections, requestFocusSection, onboardingOpen]);
 
   // --- Shared recording state refs (read by useAudioEngine, driven by useVoiceRecorder) ---
   const isCountingDownRef = useRef<boolean>(false);
@@ -700,7 +749,7 @@ export default function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (viewModeRef.current !== 'studio') return;
+      if (viewModeRef.current !== 'studio' || onboardingOpenRef.current !== false) return;
       if (e.key === 'Escape' && isReorderMode) {
         e.preventDefault();
         setIsReorderMode(false);
@@ -724,7 +773,7 @@ export default function App() {
     };
     // Space activates a focused button on keyup; suppress that so it can't re-trigger Record.
     const onKeyUp = (e: KeyboardEvent) => {
-      if (viewModeRef.current !== 'studio') return;
+      if (viewModeRef.current !== 'studio' || onboardingOpenRef.current !== false) return;
       if (e.code === 'Space' && !isTypingTarget()) e.preventDefault();
     };
 
@@ -1306,12 +1355,34 @@ export default function App() {
   };
 
   const handleCreateNewSession = (opts?: { idea?: boolean }) => {
-    if (isBusyRecording()) return showNotice('Stop recording before starting a new song.');
-    const newSession = makeBlankSession({ idea: opts?.idea === true });
+    createSong({ idea: opts?.idea === true });
+  };
+
+  /** A blank song (or idea), optionally with line 1 and a name (first-run onboarding). Returns its id. */
+  const createSong = (opts: NewSongOptions = {}): string | null => {
+    if (isBusyRecording()) {
+      showNotice('Stop recording before starting a new song.');
+      return null;
+    }
+    const newSession = makeBlankSession({ idea: opts.idea === true });
+    const blank = newSession.sections[0];
+    if (opts.firstLine) blank.text = opts.firstLine;
+    const customTitle = opts.title?.trim();
+    if (customTitle) {
+      newSession.title = customTitle;
+      newSession.isCustomTitle = true;
+    }
     setSessions(prev => [newSession, ...prev]);
     switchToSession(newSession);
+    if (opts.replaceUntouchedBlanks) dropUntouchedBlankSongs(newSession.id);
     setViewMode('studio');
-    requestFocusSection(newSession.sections[0].id, 'start');
+    if (!opts.quiet) requestFocusSection(blank.id, 'start');
+    return newSession.id;
+  };
+
+  /** Removes songs nobody has typed in or added audio to (the fresh-browser "Untitled Track"). */
+  const dropUntouchedBlankSongs = (keepId: string) => {
+    setSessions(prev => prev.filter(s => s.id === keepId || !isUntouchedBlankSong(s)));
   };
 
   // Home screen: "New song" reuses an untouched blank draft instead of piling up duplicates.
@@ -1446,26 +1517,10 @@ export default function App() {
     setIsImportingLibraryBeat(true);
     try {
       for (const file of list) {
-        const err = validateBeatFile(file);
-        if (err) {
-          showNotice(err, 'error');
-          continue;
-        }
-        const { beat: immediate, nameBpm } = createImmediateBeat(file, 120);
-        let decoded: Awaited<ReturnType<typeof decodeBeatFile>> = null;
-        try {
-          decoded = await decodeBeatFile(file, immediate, nameBpm, 120);
-        } catch (decodeErr) {
-          blobUrlRegistry.release(beatBlobKey(immediate.id));
-          throw decodeErr;
-        }
-        if (!decoded) {
-          blobUrlRegistry.release(beatBlobKey(immediate.id));
-          showNotice(`Could not decode "${file.name}". Try WAV or MP3.`, 'error');
-          continue;
-        }
-        upsertBeatInLibrary(decoded.beat);
-        handleCreateSongWithBeat(decoded.beat);
+        const beat = await decodeBeatFileForSong(file);
+        if (!beat) continue;
+        upsertBeatInLibrary(beat);
+        handleCreateSongWithBeat(beat);
         break;
       }
     } finally {
@@ -1473,10 +1528,36 @@ export default function App() {
     }
   };
 
+  /** Validates and decodes one beat file. Shows the error and returns null when it can't be used. */
+  const decodeBeatFileForSong = async (file: File): Promise<ImportedBeat | null> => {
+    const err = validateBeatFile(file);
+    if (err) {
+      showNotice(err, 'error');
+      return null;
+    }
+    const { beat: immediate, nameBpm } = createImmediateBeat(file, 120);
+    let decoded: Awaited<ReturnType<typeof decodeBeatFile>> = null;
+    try {
+      decoded = await decodeBeatFile(file, immediate, nameBpm, 120);
+    } catch (decodeErr) {
+      blobUrlRegistry.release(beatBlobKey(immediate.id));
+      throw decodeErr;
+    }
+    if (!decoded) {
+      blobUrlRegistry.release(beatBlobKey(immediate.id));
+      showNotice(`Could not decode "${file.name}". Try WAV or MP3.`, 'error');
+      return null;
+    }
+    return decoded.beat;
+  };
+
   // Plain function on purpose: it calls switchToSession, which reads this render's state.
   // Memoizing it froze an old switchToSession and could overwrite the song being left.
-  const handleCreateSongWithBeat = (beat: ImportedBeat) => {
-    if (isBusyRecording()) return showNotice('Stop recording before starting a new song.');
+  const handleCreateSongWithBeat = (beat: ImportedBeat, opts: NewSongOptions = {}): string | null => {
+    if (isBusyRecording()) {
+      showNotice('Stop recording before starting a new song.');
+      return null;
+    }
     const now = Date.now();
     const resolvedBpm = beat.bpm && beat.bpm >= 40 && beat.bpm <= 240 ? beat.bpm : 120;
     const immediateArrangement = resolveLocalBeatArrangement(beat, resolvedBpm);
@@ -1515,11 +1596,15 @@ export default function App() {
       initialSections = [newBlankSection()];
     }
 
+    if (opts.firstLine && initialSections[0]) {
+      initialSections[0] = { ...initialSections[0], text: opts.firstLine };
+    }
     const hasBeatName = Boolean(readyBeat.name?.trim());
+    const customTitle = opts.title?.trim();
     const newSession: SongSession = {
       id: `session-${now}`,
-      title: hasBeatName ? readyBeat.name : 'Untitled Track',
-      isCustomTitle: hasBeatName,
+      title: customTitle || (hasBeatName ? readyBeat.name : 'Untitled Track'),
+      isCustomTitle: Boolean(customTitle) || hasBeatName,
       updatedAt: 'Just now',
       updatedAtTimestamp: now,
       createdAt: now,
@@ -1527,19 +1612,106 @@ export default function App() {
       arrangementSource: initialArrangementSource,
       sections: initialSections,
       importedBeat: readyBeat,
+      ...(opts.idea ? { isIdea: true } : {}),
     };
     if (immediateArrangement && !beat.arrangement) {
       cacheBeatMetadata(beat.id, { arrangement: immediateArrangement });
     }
     setSessions(prev => [newSession, ...prev]);
     switchToSession(newSession);
+    if (opts.replaceUntouchedBlanks) dropUntouchedBlankSongs(newSession.id);
     setViewMode('studio');
-    requestFocusSection(initialSections[0].id, 'start');
-    showNotice(`Created "${newSession.title}" with beat.`);
+    if (!opts.quiet) {
+      requestFocusSection(initialSections[0].id, 'start');
+      showNotice(`Created "${newSession.title}" with beat.`);
+    }
     if (!readyBeat.isStarter && !isFinalArrangement(readyBeat.arrangement) && readyBeat.audioBlob) {
       void runBackgroundBeatAnalysis(readyBeat);
     }
+    return newSession.id;
   };
+
+  // --- First-run onboarding: where the first idea lands ---
+  // The first idea lands in the home's Ideas inbox (with its beat, if one was picked); the flow
+  // just hands over a FirstIdea and waits for { saved }. "Turn into song" promotes it later.
+  const firstIdeaSessionIdRef = useRef<string | null>(null);
+  const saveFirstIdea = async (idea: FirstIdea): Promise<SaveIdeaResult> => {
+    const opts: NewSongOptions = {
+      firstLine: idea.firstLine || undefined,
+      // Let the line auto-title the song; a name typed on the Saved step becomes custom later.
+      title: undefined,
+      quiet: true,
+      replaceUntouchedBlanks: true,
+      idea: true,
+    };
+    let id: string | null = null;
+    if (idea.beat.kind === 'starter') {
+      const starterId = idea.beat.beatId;
+      const beat = onboardingStarterBeats.find(b => b.id === starterId);
+      if (beat) {
+        upsertBeatInLibrary(beat);
+        id = handleCreateSongWithBeat(beat, opts);
+      }
+    } else if (idea.beat.kind === 'file') {
+      try {
+        const beat = await decodeBeatFileForSong(idea.beat.file);
+        if (beat) {
+          upsertBeatInLibrary(beat);
+          id = handleCreateSongWithBeat(beat, opts);
+        }
+      } catch (err) {
+        console.warn('Onboarding beat import failed:', err);
+        showNotice('Could not read that beat. Your line is saved without it.', 'error');
+      }
+    }
+    // No beat (or the beat failed): a plain song, but only if there is something in it.
+    if (!id && idea.firstLine) id = createSong(opts);
+    firstIdeaSessionIdRef.current = id;
+    return { saved: Boolean(id) };
+  };
+
+  const closeOnboarding = (goals: OnboardingGoal[], skipped: boolean) => {
+    writeOnboardingState({ done: true, goals, finishedAt: Date.now(), skipped: skipped || undefined });
+    setOnboardingOpen(false);
+    if (onboardingReplay) {
+      // Drop ?onboarding=1 so a reload doesn't replay it again.
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete(ONBOARDING_REPLAY_PARAM);
+        window.history.replaceState(null, '', url.toString());
+      } catch { /* ignore */ }
+    }
+  };
+
+  const handleOnboardingFinish = ({ goals, title, saved }: { goals: OnboardingGoal[]; title: string; saved: boolean }) => {
+    const id = firstIdeaSessionIdRef.current;
+    if (saved && id && title) {
+      const current = liveSessions.find(s => s.id === id)?.title;
+      if (title !== current) handleRenameSession(id, title);
+    }
+    closeOnboarding(goals, false);
+    // Step 6: land in the editor with one coach tip, shown once per device.
+    const tip = pickCoachTip(goals, Boolean(importedBeat));
+    if (!readSeenTips().includes(tip.id)) {
+      markTipSeen(tip.id);
+      setCoachTip(tip);
+    }
+  };
+
+  // Skip lands on the projects home (its empty state on a first run), not in a blank editor.
+  const handleOnboardingSkip = (goals: OnboardingGoal[]) => {
+    closeOnboarding(goals, true);
+    setViewMode('library');
+  };
+
+  // Starter beats for the "Pick a beat" step. A replay on a device whose beat list has no
+  // starters (only uploads) makes a fresh set.
+  const onboardingStarterBeats = useMemo(() => {
+    if (!onboardingOpen) return [];
+    const starters = beats.filter(b => b.isStarter);
+    return starters.length > 0 ? starters : createStarterBeats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onboardingOpen, beats.length]);
 
   const handleOpenLibrary = useCallback(() => {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
@@ -2007,12 +2179,12 @@ export default function App() {
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
           {pendingReanalysis && (
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 lq-backdrop-in"
               role="dialog"
               aria-modal="true"
               aria-labelledby="reanalyze-modal-title"
             >
-              <div className="w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
+              <div className="lq-sheet-in w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
                 <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-white">
                   Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
                 </h3>
@@ -2090,11 +2262,28 @@ export default function App() {
         </>
       )}
 
+      {coachTip && onboardingOpen === false && viewMode === 'studio' && (
+        <CoachTip text={coachTip.text} onDismiss={() => setCoachTip(null)} />
+      )}
+
+      {onboardingOpen === null && (
+        // Waiting to learn whether this is a first run: cover the editor so it never flashes.
+        <div className="fixed inset-0 z-[90] bg-ios-bg" aria-hidden />
+      )}
+      {onboardingOpen === true && (
+        <OnboardingFlow
+          starterBeats={onboardingStarterBeats}
+          onSaveIdea={saveFirstIdea}
+          onFinish={handleOnboardingFinish}
+          onSkip={handleOnboardingSkip}
+        />
+      )}
+
       {notice && (
         <div
           key={notice.id}
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl animate-fadeIn ${
+          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
             notice.tone === 'error'
               ? 'bg-red-950/90 border-red-500/30 text-red-100'
               : 'bg-zinc-900/90 border-white/10 text-zinc-100'

@@ -509,7 +509,7 @@ function KaraokeLyricsModal({
         dragMomentum={false}
         onDragEnd={handleSheetDragEnd}
         style={{ y: sheetY }}
-        className="fixed inset-0 z-50 bg-black/95 backdrop-blur-3xl flex flex-col select-none overflow-hidden"
+        className="fixed inset-0 z-50 bg-black/95 backdrop-blur-3xl flex flex-col select-none overflow-hidden lq-backdrop-in"
       >
         {/* Header */}
         <header
