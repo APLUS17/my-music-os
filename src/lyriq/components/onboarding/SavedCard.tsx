@@ -1,12 +1,13 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import SiriWave from './SiriWave';
 
 /**
  * The reward on the Saved step: the first line as a lyric card, its words lighting up one
- * by one while the chosen beat plays underneath. Words go static when motion is reduced.
+ * by one with the shader wave under it while the chosen beat plays. Words go static when motion is reduced.
  */
-export default function SavedCard({ line, beatName, playing }: { line: string; beatName: string; playing: boolean }) {
+export default function SavedCard({ line, beatName }: { line: string; beatName: string }) {
   const words = line.trim() ? line.trim().split(/\s+/) : [];
   return (
     <div className="lq-rise overflow-hidden rounded-3xl border border-ios-border bg-ios-card p-5">
@@ -29,14 +30,8 @@ export default function SavedCard({ line, beatName, playing }: { line: string; b
           Your first verse goes here
         </p>
       )}
-      <div className="mt-4 flex h-6 items-end gap-[3px]" aria-hidden>
-        {Array.from({ length: 28 }, (_, i) => (
-          <span
-            key={i}
-            style={{ '--i': i, '--d': `${0.8 + (i % 4) * 0.2}s`, height: `${40 + ((i * 37) % 60)}%`, animationPlayState: playing ? 'running' : 'paused' } as CSSProperties}
-            className={`lq-eq-bar flex-1 rounded-full ${playing ? 'bg-amber-500' : 'bg-ios-elevated'}`}
-          />
-        ))}
+      <div className="mt-4 h-[72px] overflow-hidden rounded-2xl bg-black">
+        <SiriWave renderScale={0.5} className="h-full w-full" />
       </div>
     </div>
   );

@@ -88,7 +88,11 @@ export default function OnboardingStep({
       )}
 
       <div key={stepKey} className={`flex min-h-0 flex-1 flex-col ${dir === 'back' ? 'lq-slide-back' : 'lq-slide-fwd'}`}>
-        {hero && <div className="mt-2 flex min-h-0 flex-1 items-center justify-center">{hero}</div>}
+        {hero && (
+          <div className="relative mt-2 min-h-0 flex-1">
+            <div className="absolute inset-0">{hero}</div>
+          </div>
+        )}
         <div className={hideTopBar && !hero ? 'mt-auto' : 'mt-6'}>
           {eyebrow && <div className="mb-3">{eyebrow}</div>}
           <h1 data-lq="title" className="text-[28px] leading-[1.15] font-semibold tracking-tight text-ios-text">

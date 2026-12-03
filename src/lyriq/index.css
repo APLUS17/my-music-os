@@ -266,11 +266,6 @@ textarea.notes-textarea {
   0%, 100% { transform: scaleY(0.25); }
   50% { transform: scaleY(1); }
 }
-@keyframes lq-line-lit {
-  0%, 4% { color: var(--color-ios-tertiary); transform: translateX(0); }
-  10%, 30% { color: var(--color-ios-text); transform: translateX(6px); }
-  38%, 100% { color: var(--color-ios-tertiary); transform: translateX(0); }
-}
 @keyframes lq-word-lit {
   from { color: var(--color-ios-tertiary); }
   to { color: var(--color-ios-text); }
@@ -293,13 +288,14 @@ textarea.notes-textarea {
   animation: lq-bar var(--d, 1s) ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * -90ms);
 }
-/* Lyric lines that light up one after another (Welcome hero). Static when motion is reduced. */
-@media (prefers-reduced-motion: no-preference) {
-  .lq-hero-line {
-    color: var(--color-ios-tertiary);
-    animation: lq-line-lit 7.5s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * 2.5s);
-  }
+/* A lyric line lighting up on a colored card (Welcome wheel). Set animation-delay inline. */
+@keyframes lq-lyric-lit {
+  from { color: rgba(255, 255, 255, 0.4); }
+  to { color: #fff; }
+}
+.lq-lyric-lit {
+  color: rgba(255, 255, 255, 0.4);
+  animation: lq-lyric-lit 0.5s ease-out both;
 }
 .lq-word {
   color: var(--color-ios-tertiary);

@@ -17,7 +17,7 @@ import {
 } from '../../utils/onboarding';
 import OnboardingStep from './OnboardingStep';
 import OptionCard from './OptionCard';
-import WelcomeHero from './WelcomeHero';
+import SongWheel from './SongWheel';
 import SavedCard from './SavedCard';
 
 type StepId = 'welcome' | 'goal' | 'beat' | 'line' | 'saved';
@@ -49,7 +49,6 @@ export default function OnboardingFlow({
 }) {
   const [step, setStepRaw] = useState<StepId>('welcome');
   const [dir, setDir] = useState<'fwd' | 'back'>('fwd');
-  const [savedPlaying, setSavedPlaying] = useState(false);
   const [savedLine, setSavedLine] = useState('');
   const setStep = (next: StepId) => {
     setDir(STEPS.indexOf(next) < STEPS.indexOf(step) ? 'back' : 'fwd');
@@ -120,10 +119,9 @@ export default function OnboardingFlow({
     el.src = url;
     el.volume = 0.7;
     el.currentTime = 0;
-    el.play().then(() => setSavedPlaying(true)).catch(() => setSavedPlaying(false));
+    el.play().catch(() => {});
     return () => {
       el.pause();
-      setSavedPlaying(false);
       if (owned && url) URL.revokeObjectURL(url);
     };
   }, [step, beatChoice, starterBeats]);
@@ -181,7 +179,7 @@ export default function OnboardingFlow({
             </span>
           }
           title="Drop a beat. Write the song."
-          hero={<WelcomeHero />}
+          hero={<SongWheel />}
           dir={dir}
           subtitle="Songs, not memos."
           primaryLabel="Get started"
@@ -394,7 +392,7 @@ export default function OnboardingFlow({
           primaryLabel="Open my song"
           onPrimary={() => onFinish({ goals, title: title.trim(), saved: true })}
         >
-          <SavedCard line={savedLine} beatName={selectedBeatName} playing={savedPlaying} />
+          <SavedCard line={savedLine} beatName={selectedBeatName} />
           <label htmlFor="lq-song-name" className="sr-only">
             Song name
           </label>

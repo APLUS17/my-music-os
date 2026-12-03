@@ -1,0 +1,300 @@
+'use client';
+
+/**
+ * The Welcome visual: songs as a wheel that plays itself on a loop.
+ *
+ * Adapted from the supplied WorksWheel. At rest the songs sit in a ring around "Lyriq"; the
+ * ring blows open into a vertical drum, the front card opens to its lyrics (a line at a
+ * time lighting up over the wave), closes again, the drum turns a couple of songs on, a
+ * different card opens, then it all folds back into the ring and starts over.
+ *
+ * Same engine as the original: one number, `turn` (0 ring, 1 drum with item 0 in front, +1 per
+ * item), read by a single rAF pass that writes transforms straight to the DOM. The difference is
+ * the driver: a timeline moves `target` instead of wheel/drag input, so there is no input.
+ * Reduced motion shows the still ring only.
+ */
+
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import SiriWave from './SiriWave';
+
+interface Song {
+  title: string;
+  from: string;
+  to: string;
+  lyrics: string[];
+}
+
+// Literal colors on purpose: themes remap Tailwind's white/black, and covers must not change with them.
+const SONGS: Song[] = [
+  { title: 'Porch Light', from: '#ff7a59', to: '#ffb347', lyrics: ['I keep the porch light on', 'Counting headlights, one by one', 'Come home before the dawn'] },
+  { title: 'Static', from: '#7b61ff', to: '#3dd6f5', lyrics: ['Radio hums in the dark', 'Every station sounds like you', 'Turn it up till it’s gone'] },
+  { title: 'Slow Burn', from: '#ff4d8d', to: '#ff9a62', lyrics: ['Match to the last page', 'We were never in a hurry', 'Let it burn slow'] },
+  { title: 'Night Drive', from: '#1fd1a5', to: '#2b7bff', lyrics: ['Windows down, city blur', 'Nobody knows where we’re going', 'That’s the whole plan'] },
+  { title: 'Paper Planes', from: '#f9d423', to: '#ff6a88', lyrics: ['Fold it twice, throw it high', 'Every wish a paper plane', 'See where it lands'] },
+  { title: 'Hush', from: '#5b8cff', to: '#b06bff', lyrics: ['Say it quiet, say it twice', 'Louder than the whole room', 'Hush, I heard you'] },
+  { title: 'Gold Hour', from: '#ffb347', to: '#ff5e62', lyrics: ['Sun slips down the brick', 'Everything looks like a song', 'Stay till it’s gone'] },
+  { title: 'Echo', from: '#38ef7d', to: '#11998e', lyrics: ['Shout it off the water', 'It comes back sounding braver', 'Echo, echo, mine'] },
+];
+
+/* Geometry, tuned for a tall phone-width stage. The card is measured against the stage and
+   everything else against the card, as in the original, so the wheel scales as one. */
+const CARD_H = 0.34;
+const CARD_MAX_W = 0.5;
+const CARD_RATIO = 0.76; // portrait song cards
+const STEP = 40;
+const DRUM = 2.22;
+const LENS = 2.7;
+const RING_R = 0.8;
+const BOW = 1.82;
+const TITLE = 0.2;
+const CULL = 1.6;
+const EASE = 0.1;
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const bowAt = (drumDeg: number, bow: number) => -bow * (1 - Math.cos(rad(drumDeg)));
+
+function place(ringDeg: number, drumDeg: number, ringR: number, drumR: number, bow: number, m: number) {
+  return (
+    `translateX(${m * bowAt(drumDeg, bow)}px)` +
+    ` rotateZ(${(1 - m) * ringDeg}deg) translateY(${-(1 - m) * ringR}px)` +
+    ` rotateX(${m * drumDeg}deg) translateZ(${m * drumR}px)`
+  );
+}
+
+type Stage = { w: number; h: number };
+type Rect = { top: number; left: number; right: number; bottom: number };
+type Open = { index: number; phase: 'from' | 'to' };
+
+export default function SongWheel() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const wheelRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const labelRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const fromRect = useRef<Rect>({ top: 0, left: 0, right: 0, bottom: 0 });
+
+  const turn = useRef(0);
+  const target = useRef(0);
+  const [stage, setStage] = useState<Stage>({ w: 0, h: 0 });
+  const [open, setOpen] = useState<Open | null>(null);
+  const [faded, setFaded] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const count = SONGS.length;
+
+  useEffect(() => {
+    const q = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const read = () => setReduced(q.matches);
+    read();
+    q.addEventListener('change', read);
+    return () => q.removeEventListener('change', read);
+  }, []);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const read = () => setStage({ w: el.clientWidth, h: el.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const metrics = useMemo(() => {
+    const { w, h } = stage;
+    const cardW = Math.min(h * CARD_H * CARD_RATIO, w * CARD_MAX_W);
+    const cardH = cardW / CARD_RATIO;
+    const ringR = cardH * RING_R;
+    const ringScale = clamp((((2 * Math.PI * ringR) / count) * 0.82) / (cardW || 1), 0.16, 1);
+    return { cardW, cardH, ringR, ringScale, drumR: cardH * DRUM, bow: cardH * BOW, depth: cardH * LENS, title: cardH * TITLE };
+  }, [stage, count]);
+
+  // One pass per frame: ease toward the target, then write every transform.
+  useEffect(() => {
+    if (!stage.h) return;
+    let frame = 0;
+    let lastT = NaN;
+    const { ringR, ringScale, drumR, bow } = metrics;
+    const draw = () => {
+      frame = requestAnimationFrame(draw);
+      const gap = target.current - turn.current;
+      if (Math.abs(gap) < 0.0005) turn.current = target.current;
+      else turn.current += gap * EASE;
+      const t = turn.current;
+      if (t === lastT) return;
+      lastT = t;
+      const m = clamp(t, 0, 1);
+      const pos = Math.max(0, t - 1);
+      if (wheelRef.current) wheelRef.current.style.transform = `translateZ(${-m * drumR}px)`;
+      for (let i = 0; i < count; i++) {
+        const d = i - pos;
+        const card = cardRefs.current[i];
+        if (card) {
+          card.style.transform = place(d * (360 / count), d * STEP, ringR, drumR, bow, m);
+          card.style.opacity = m > 0.5 && Math.abs(d) > CULL ? '0' : '1';
+          card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
+        }
+        const face = card?.firstElementChild as HTMLElement | null;
+        if (face) face.style.transform = `scale(${lerp(ringScale, 1, m)})`;
+      }
+      if (labelRef.current) labelRef.current.style.opacity = String(1 - m);
+      if (titleRef.current) titleRef.current.style.opacity = String(m);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [metrics, stage.h, count]);
+
+  // The loop. Each wait is cancellable so unmounting (leaving Welcome) stops everything.
+  useEffect(() => {
+    if (reduced || !stage.h) return;
+    let dead = false;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const wait = (ms: number) =>
+      new Promise<void>(resolve => {
+        const id = setTimeout(() => {
+          timers.delete(id);
+          resolve();
+        }, ms);
+        timers.add(id);
+      });
+    const frontIndex = () => clamp(Math.round(Math.max(0, turn.current - 1)), 0, count - 1);
+
+    const showLyrics = async (ms: number) => {
+      const index = frontIndex();
+      const stageEl = stageRef.current;
+      const card = cardRefs.current[index];
+      if (stageEl && card) {
+        const s = stageEl.getBoundingClientRect();
+        const c = card.getBoundingClientRect();
+        fromRect.current = { top: c.top - s.top, left: c.left - s.left, right: s.right - c.right, bottom: s.bottom - c.bottom };
+      }
+      setOpen({ index, phase: 'from' });
+      await wait(40); // let the collapsed state paint, then transition out of it
+      if (dead) return;
+      setOpen({ index, phase: 'to' });
+      await wait(ms);
+      if (dead) return;
+      setOpen({ index, phase: 'from' });
+      await wait(650);
+      if (dead) return;
+      setOpen(null);
+    };
+
+    (async () => {
+      while (!dead) {
+        turn.current = 0;
+        target.current = 0;
+        setFaded(false);
+        await wait(2400); // the ring at rest
+        if (dead) return;
+        target.current = 1; // blow open into the drum
+        await wait(1900);
+        if (dead) return;
+        await showLyrics(5200); // front card opens to its lyrics, then closes
+        if (dead) return;
+        target.current = 3; // turn a couple of songs on
+        await wait(1900);
+        if (dead) return;
+        await showLyrics(5200); // a different card, different lyrics
+        if (dead) return;
+        setFaded(true); // fold back to the ring behind a fade, then restart
+        await wait(550);
+      }
+    })();
+
+    return () => {
+      dead = true;
+      timers.forEach(clearTimeout);
+      setOpen(null);
+    };
+  }, [reduced, stage.h, count]);
+
+  const r = fromRect.current;
+  const collapsed = `inset(${r.top}px ${r.right}px ${r.bottom}px ${r.left}px round 10px)`;
+  const song = open ? SONGS[open.index] : null;
+
+  return (
+    <div
+      ref={stageRef}
+      aria-hidden
+      className="relative h-full w-full select-none overflow-hidden"
+      style={{ perspective: `${metrics.depth}px`, opacity: faded ? 0 : 1, transition: 'opacity 0.5s ease' }}
+    >
+      <div ref={wheelRef} className="absolute left-1/2 top-1/2 [transform-style:preserve-3d]">
+        {SONGS.map((s, i) => (
+          <div
+            key={s.title}
+            ref={node => {
+              cardRefs.current[i] = node;
+            }}
+            className="absolute [backface-visibility:hidden]"
+            style={{ width: metrics.cardW, height: metrics.cardH, marginLeft: -metrics.cardW / 2, marginTop: -metrics.cardH / 2 }}
+          >
+            <span
+              className="relative block size-full overflow-hidden rounded-xl shadow-[0_18px_40px_-18px_rgba(0,0,0,0.7)]"
+              style={{ background: `linear-gradient(155deg, ${s.from}, ${s.to})` }}
+            >
+              <span
+                className="absolute bottom-2.5 left-3 right-3 truncate text-left text-[13px] font-bold tracking-tight"
+                style={{ color: '#fff', textShadow: '0 1px 8px rgba(0,0,0,0.35)' }}
+              >
+                {s.title}
+              </span>
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {/* Ring title and drum title trade places; both always read "Lyriq". */}
+      <div
+        ref={labelRef}
+        className="pointer-events-none absolute inset-0 grid place-items-center font-semibold tracking-tight text-foreground"
+        style={{ fontSize: metrics.title }}
+      >
+        Lyriq
+      </div>
+      <div
+        ref={titleRef}
+        className="pointer-events-none absolute left-[7%] top-1/2 -translate-y-1/2 font-semibold tracking-tight text-foreground opacity-0"
+        style={{ fontSize: metrics.title }}
+      >
+        Lyriq
+      </div>
+
+      {/* The opened card: grows out of the front card to fill the stage. */}
+      {open && song && (
+        <div
+          className="absolute inset-0 z-[200] flex flex-col justify-between"
+          style={{
+            background: `linear-gradient(155deg, ${song.from}, ${song.to})`,
+            clipPath: open.phase === 'to' ? 'inset(0px 0px 0px 0px round 0px)' : collapsed,
+            transition: 'clip-path 0.65s cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+        >
+          <div
+            className="flex min-h-0 flex-1 flex-col justify-center gap-2.5 px-6"
+            style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease', transitionDelay: open.phase === 'to' ? '0.35s' : '0s' }}
+          >
+            <div className="text-[13px] font-bold uppercase tracking-[0.18em]" style={{ color: 'rgba(255,255,255,0.8)' }}>
+              {song.title}
+            </div>
+            {song.lyrics.map((line, i) => (
+              <p
+                key={`${open.index}-${i}`}
+                data-lq="lyric"
+                style={{ '--i': i, animationDelay: `${0.9 + i * 1.3}s`, fontSize: 'clamp(16px, 4.8vw, 22px)' } as CSSProperties}
+                className="lq-lyric-lit font-semibold leading-tight tracking-tight"
+              >
+                {line}
+              </p>
+            ))}
+          </div>
+          <div className="h-20 shrink-0 bg-black" style={{ opacity: open.phase === 'to' ? 1 : 0, transition: 'opacity 0.35s ease' }}>
+            <SiriWave renderScale={0.5} className="h-full w-full" />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
