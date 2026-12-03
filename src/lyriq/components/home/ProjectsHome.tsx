@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Info,
   Loader2,
   Menu,
+  Pause,
   Pin,
   PinOff,
   Search,
@@ -11,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ImportedBeat, SongSession } from '../../types';
+import type { ImportedBeat, SongSession, Take } from '../../types';
 import {
   SEARCH_MIN_SONGS,
   allLibrarySessions,
@@ -19,9 +20,10 @@ import {
 } from '../../utils/library';
 import LookSettingsSheet from '../LookSettingsSheet';
 import AddFab from './AddFab';
-import BeatsSheet from './BeatsSheet';
 import BottomSheet, { sheetRow } from './BottomSheet';
+import ListenScreen from './ListenScreen';
 import OrbitGallery from './OrbitGallery';
+import QuickRecordScreen from './QuickRecordScreen';
 import SongInfoSheet, { type SongInfoPatch } from './SongInfoSheet';
 
 /** Optional public feedback link (form, email, Discord). Hidden when unset. */
@@ -33,14 +35,30 @@ export interface ProjectsHomeProps {
   beats: ImportedBeat[];
   onOpenSession: (id: string) => void;
   onCreateSong: () => void;
-  onQuickIdea: () => void;
+  /** Saves a recorded melody take directly as a floating card in the 3D orbit (stays out of editor). */
+  onSaveRecordingCard: (take: Take, title?: string) => void;
+  /** Uploads & decodes a beat for the Listen music player without opening the editor. */
+  onUploadBeatToListen: (files: FileList | File[]) => Promise<ImportedBeat | null>;
+  /** Saves an uploaded beat as a floating Beat card in the 3D orbit (stays out of editor). */
+  onSaveBeatCard: (beat: ImportedBeat) => void;
+  /** Opens a beat directly in the lyric editor dock when the user chooses Write on beat. */
   onStartSongWithBeat: (beat: ImportedBeat) => void;
-  onImportBeatFiles: (files: FileList | File[]) => Promise<void>;
   isImportingBeat?: boolean;
   onTogglePin: (id: string) => void;
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
-  onTurnIntoSong: (id: string) => void;
   onDeleteSession: (id: string) => void;
+}
+
+/** First playable audio URL for a card preview: recorded melody take first, otherwise attached beat. */
+function previewAudioUrlOf(song: SongSession): string | null {
+  for (const sec of song.sections) {
+    const take = sec.voiceNotes?.find((t) => Boolean(t.audioUrl));
+    if (take?.audioUrl) return take.audioUrl;
+  }
+  if (song.importedBeat && !song.importedBeat.isStarter && song.importedBeat.audioUrl) {
+    return song.importedBeat.audioUrl;
+  }
+  return null;
 }
 
 export default function ProjectsHome({
@@ -48,9 +66,10 @@ export default function ProjectsHome({
   beats,
   onOpenSession,
   onCreateSong,
-  onQuickIdea,
+  onSaveRecordingCard,
+  onUploadBeatToListen,
+  onSaveBeatCard,
   onStartSongWithBeat,
-  onImportBeatFiles,
   isImportingBeat = false,
   onTogglePin,
   onUpdateSongInfo,
@@ -60,15 +79,19 @@ export default function ProjectsHome({
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
-  const [beatsOpen, setBeatsOpen] = useState(false);
+  const [listenOpen, setListenOpen] = useState(false);
+  const [recordOpen, setRecordOpen] = useState(false);
   const [songMenuId, setSongMenuId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [previewingId, setPreviewingId] = useState<string | null>(null);
+
   const beatInputRef = useRef<HTMLInputElement | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const dragDepthRef = useRef(0);
 
-  // Every real started song/idea/beat-project lives together in one unorganized 3D orbit.
+  // Every real started song/melody/beat-project lives together in one unorganized 3D orbit.
   const allSongs = useMemo(() => allLibrarySessions(sessions), [sessions]);
   const realBeats = useMemo(() => beats.filter((b) => !b.isStarter), [beats]);
   const shown = useMemo(
@@ -78,6 +101,49 @@ export default function ProjectsHome({
 
   const menuSong = allSongs.find((s) => s.id === songMenuId) ?? null;
   const infoSong = sessions.find((s) => s.id === infoId) ?? null;
+  const previewSong = allSongs.find((s) => s.id === previewingId) ?? null;
+
+  const stopPreview = useCallback(() => {
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current.onended = null;
+      previewAudioRef.current.removeAttribute('src');
+      previewAudioRef.current = null;
+    }
+    setPreviewingId(null);
+  }, []);
+
+  useEffect(() => stopPreview, [stopPreview]);
+
+  const handleTogglePreview = useCallback(
+    (id: string) => {
+      if (previewingId === id) {
+        stopPreview();
+        return;
+      }
+      const song = allSongs.find((s) => s.id === id);
+      const url = song ? previewAudioUrlOf(song) : null;
+      if (!url) return;
+
+      stopPreview();
+      const audio = new Audio(url);
+      audio.onended = () => setPreviewingId(null);
+      audio
+        .play()
+        .then(() => setPreviewingId(id))
+        .catch(() => setPreviewingId(null));
+      previewAudioRef.current = audio;
+    },
+    [allSongs, previewingId, stopPreview],
+  );
+
+  const handleOpenCard = useCallback(
+    (id: string) => {
+      stopPreview();
+      onOpenSession(id);
+    },
+    [onOpenSession, stopPreview],
+  );
 
   const closeSongMenu = () => {
     setSongMenuId(null);
@@ -88,7 +154,13 @@ export default function ProjectsHome({
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const files = event.target.files;
-    if (files && files.length > 0) await onImportBeatFiles(files);
+    if (files && files.length > 0) {
+      const uploaded = await onUploadBeatToListen(files);
+      if (uploaded) {
+        stopPreview();
+        setListenOpen(true);
+      }
+    }
     event.target.value = '';
   };
 
@@ -112,7 +184,11 @@ export default function ProjectsHome({
     dragDepthRef.current = 0;
     setIsDraggingFile(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      await onImportBeatFiles(e.dataTransfer.files);
+      const uploaded = await onUploadBeatToListen(e.dataTransfer.files);
+      if (uploaded) {
+        stopPreview();
+        setListenOpen(true);
+      }
     }
   };
 
@@ -135,8 +211,10 @@ export default function ProjectsHome({
       {/* Full-bleed 3D unorganized orbiting card gallery */}
       <OrbitGallery
         songs={shown}
-        onOpenSession={onOpenSession}
+        onOpenSession={handleOpenCard}
         onOpenSongMenu={setSongMenuId}
+        previewingId={previewingId}
+        onTogglePreview={handleTogglePreview}
       />
 
       {/* Minimal floating top chrome */}
@@ -190,6 +268,30 @@ export default function ProjectsHome({
         )}
       </header>
 
+      {/* Inline audio preview pill when listening to a floating card */}
+      {previewSong ? (
+        <div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-sm items-center gap-2.5 rounded-full border border-white/15 bg-[#0c1220]/88 py-1.5 pr-2 pl-2 backdrop-blur-lg shadow-2xl">
+          <button
+            type="button"
+            onClick={stopPreview}
+            aria-label="Pause preview"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6eeff] text-[#090e1a] cursor-pointer"
+          >
+            <Pause className="h-4 w-4 fill-current" />
+          </button>
+          <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#eef3ff]">
+            {previewSong.title?.trim() || 'Untitled Track'}
+          </span>
+          <button
+            type="button"
+            onClick={() => handleOpenCard(previewSong.id)}
+            className="min-h-[36px] shrink-0 rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-[#e6eeff] hover:bg-white/[0.16] cursor-pointer"
+          >
+            Open
+          </button>
+        </div>
+      ) : null}
+
       {/* No-match feedback when filtering */}
       {query.trim() && shown.length === 0 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4">
@@ -199,11 +301,38 @@ export default function ProjectsHome({
         </div>
       ) : null}
 
-      {/* Floating Add pill: Lyrics / Beats / Record */}
+      {/* Single bottom CTA expanding into Write, Listen, Record */}
       <AddFab
-        onLyrics={onCreateSong}
-        onBeats={() => setBeatsOpen(true)}
-        onRecord={onQuickIdea}
+        onWrite={() => {
+          stopPreview();
+          onCreateSong();
+        }}
+        onListen={() => {
+          stopPreview();
+          setListenOpen(true);
+        }}
+        onRecord={() => {
+          stopPreview();
+          setRecordOpen(true);
+        }}
+      />
+
+      {/* Clean Music Player (Listen option) */}
+      <ListenScreen
+        open={listenOpen}
+        beats={realBeats}
+        isImporting={isImportingBeat}
+        onClose={() => setListenOpen(false)}
+        onUploadFiles={onUploadBeatToListen}
+        onSaveAsCard={onSaveBeatCard}
+        onWriteWithBeat={onStartSongWithBeat}
+      />
+
+      {/* Clean Distraction-Free Recorder (Record option -> saves as floating Melody card) */}
+      <QuickRecordScreen
+        open={recordOpen}
+        onClose={() => setRecordOpen(false)}
+        onSaveTake={onSaveRecordingCard}
       />
 
       {/* Menu: library-wide actions */}
@@ -298,6 +427,7 @@ export default function ProjectsHome({
               className={`${sheetRow} text-[#ff453a]`}
               onClick={() => {
                 if (!confirmDelete) return setConfirmDelete(true);
+                if (previewingId === menuSong.id) stopPreview();
                 onDeleteSession(menuSong.id);
                 closeSongMenu();
               }}
@@ -315,28 +445,13 @@ export default function ProjectsHome({
         onSave={onUpdateSongInfo}
       />
 
-      <BeatsSheet
-        open={beatsOpen}
-        beats={realBeats}
-        isImporting={isImportingBeat}
-        onClose={() => setBeatsOpen(false)}
-        onPick={(beat) => {
-          setBeatsOpen(false);
-          onStartSongWithBeat(beat);
-        }}
-        onImport={() => {
-          setBeatsOpen(false);
-          beatInputRef.current?.click();
-        }}
-      />
-
       <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 
       {isDraggingFile && (
         <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#a8c5ff] bg-[#03050a]/85 backdrop-blur-md">
           <Upload className="mb-3 h-7 w-7 text-[#c5d9ff]" />
           <p className="text-sm font-medium text-[#f5f5f7]">
-            Drop a beat to start a new song
+            Drop a beat to listen
           </p>
           <p className="mt-1 font-mono text-[11px] text-[#a1a1a6]">
             MP3 · WAV · M4A · FLAC

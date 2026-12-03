@@ -17,6 +17,8 @@ export interface OrbitGalleryProps {
   songs: SongSession[];
   onOpenSession: (id: string) => void;
   onOpenSongMenu: (id: string) => void;
+  previewingId?: string | null;
+  onTogglePreview?: (id: string) => void;
 }
 
 interface OrbitNode {
@@ -59,6 +61,8 @@ export default function OrbitGallery({
   songs,
   onOpenSession,
   onOpenSongMenu,
+  previewingId = null,
+  onTogglePreview,
 }: OrbitGalleryProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const centerRef = useRef<HTMLDivElement>(null);
@@ -401,7 +405,7 @@ export default function OrbitGallery({
         </div>
         {songs.length === 0 ? (
           <p className="mt-4 max-w-[240px] text-center text-[13px] leading-relaxed text-[#a8b6d1]">
-            Your songs, melodies, and beats orbit here. Tap Add below to start.
+            Your songs, melodies, and beats orbit here. Tap Start below.
           </p>
         ) : null}
       </div>
@@ -424,6 +428,8 @@ export default function OrbitGallery({
             song={song}
             onOpen={onOpenSession}
             onMenu={onOpenSongMenu}
+            isPreviewing={previewingId === song.id}
+            onTogglePreview={onTogglePreview}
             isDragging={isDragging}
           />
         </div>

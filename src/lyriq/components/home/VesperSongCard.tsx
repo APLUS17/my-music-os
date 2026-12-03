@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { MoreHorizontal, Pin } from 'lucide-react';
+import { MoreHorizontal, Pause, Pin, Play } from 'lucide-react';
 import type { SongSession } from '../../types';
 import { dateLine, songCategories, type SongCategoryKind } from '../../utils/library';
 
@@ -9,6 +9,10 @@ export interface VesperSongCardProps {
   song: SongSession;
   onOpen: (id: string) => void;
   onMenu: (id: string) => void;
+  /** True while this card's audio preview is currently playing in the 3D orbit. */
+  isPreviewing?: boolean;
+  /** Toggles inline audio preview for this card without leaving the 3D orbit. */
+  onTogglePreview?: (id: string) => void;
   /** True when the user just finished a drag gesture so accidental tap-opens are suppressed. */
   isDragging?: () => boolean;
 }
@@ -23,11 +27,22 @@ const ALL_PILLARS: SongCategoryKind[] = ['Lyrics', 'Melody', 'Beat'];
  *   3. Pillar status indicators (Lyrics, Melody, Beat) so the user sees at a glance
  *      whether they started writing, recorded a melody idea, or attached a beat.
  */
-function VesperSongCard({ song, onOpen, onMenu, isDragging }: VesperSongCardProps) {
+function VesperSongCard({
+  song,
+  onOpen,
+  onMenu,
+  isPreviewing = false,
+  onTogglePreview,
+  isDragging,
+}: VesperSongCardProps) {
   const title = song.title?.trim() || 'Untitled Track';
   const dateText = dateLine(song) || 'Just now';
   const cats = songCategories(song);
   const categoryLine = cats.labels.length > 0 ? cats.labels.join(' · ') : 'Blank';
+  const hasPreviewAudio = Boolean(
+    song.sections.some((s) => s.voiceNotes?.some((t) => Boolean(t.audioUrl))) ||
+      (song.importedBeat && !song.importedBeat.isStarter && song.importedBeat.audioUrl),
+  );
 
   const handleOpen = () => {
     if (isDragging?.()) return;
@@ -121,18 +136,37 @@ function VesperSongCard({ song, onOpen, onMenu, isDragging }: VesperSongCardProp
           />
         </svg>
 
-        {/* Top chrome: pin status + discreet menu trigger */}
+        {/* Top chrome: inline audio preview / pin status + discreet menu trigger */}
         <div className="relative z-10 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.16em] text-[#b9c7e2]/75 uppercase">
+          <div className="flex items-center gap-1.5">
+            {hasPreviewAudio && onTogglePreview ? (
+              <button
+                type="button"
+                aria-label={isPreviewing ? `Pause preview of ${title}` : `Listen to preview of ${title}`}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePreview(song.id);
+                }}
+                className={`hit-44 flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                  isPreviewing
+                    ? 'border-[#c8dcff]/65 bg-[#e6eeff] text-[#090e1a]'
+                    : 'border-white/18 bg-white/[0.08] text-[#eef3ff] hover:bg-white/[0.18]'
+                }`}
+              >
+                {isPreviewing ? (
+                  <Pause className="h-3.5 w-3.5 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                )}
+              </button>
+            ) : null}
             {song.isFavorite ? (
-              <>
-                <Pin className="h-3 w-3 fill-current text-[#d4e3ff]" />
-                <span>Pinned</span>
-              </>
-            ) : (
-              <span className="h-1.5 w-1.5 rounded-full bg-[#b9c7e2]/45" />
-            )}
-          </span>
+              <Pin className="h-3 w-3 fill-current text-[#d4e3ff]" aria-label="Pinned" />
+            ) : !hasPreviewAudio ? (
+              <span className="h-1.5 w-1.5 rounded-full bg-[#b9c7e2]/45" aria-hidden="true" />
+            ) : null}
+          </div>
           <button
             type="button"
             aria-label={`More for ${title}`}

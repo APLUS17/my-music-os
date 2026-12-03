@@ -1558,25 +1558,77 @@ export default function App() {
   };
 
   /**
-   * Library "Import beat" (and drop): the first valid file becomes a new song on
-   * that beat. The Library no longer lists beats, so a beat only added to the
-   * catalog would be unreachable.
+   * Saves a quick melody recording directly as a floating card in the 3D orbit
+   * without forcing the user into the lyric editor.
    */
-  const handleImportBeatFilesToLibrary = async (files: FileList | File[]) => {
+  const handleSaveRecordingCard = (take: Take, title?: string) => {
+    const now = Date.now();
+    const resolvedTitle = title?.trim() || 'Melody Idea';
+    const firstSection: SongSection = {
+      ...newBlankSection(),
+      id: `s-rec-${now}`,
+      voiceNotes: [take],
+    };
+    const newSession: SongSession = {
+      id: `session-${now}`,
+      title: resolvedTitle,
+      isCustomTitle: true,
+      updatedAt: 'Just now',
+      updatedAtTimestamp: now,
+      createdAt: now,
+      bpm: 120,
+      arrangementSource: 'even',
+      sections: [firstSection],
+      importedBeat: null,
+      isIdea: true,
+    };
+    setSessions(prev => [newSession, ...prev]);
+    showNotice(`Saved "${resolvedTitle}" to your orbit.`);
+  };
+
+  /**
+   * Decodes and stores an uploaded audio file for the clean Listen music player
+   * without opening the editor.
+   */
+  const handleUploadBeatToListen = async (files: FileList | File[]): Promise<ImportedBeat | null> => {
     const list = Array.from(files);
-    if (list.length === 0) return;
+    if (list.length === 0) return null;
     setIsImportingLibraryBeat(true);
     try {
       for (const file of list) {
         const beat = await decodeBeatFileForSong(file);
         if (!beat) continue;
         upsertBeatInLibrary(beat);
-        handleCreateSongWithBeat(beat);
-        break;
+        return beat;
       }
+      return null;
     } finally {
       setIsImportingLibraryBeat(false);
     }
+  };
+
+  /**
+   * Saves a beat from the Listen player as a floating Beat card in the 3D orbit
+   * without opening the editor.
+   */
+  const handleSaveBeatCard = (beat: ImportedBeat) => {
+    const now = Date.now();
+    const beatTitle = beat.name?.trim() || 'Untitled Beat';
+    const resolvedBpm = beat.bpm && beat.bpm >= 40 && beat.bpm <= 240 ? beat.bpm : 120;
+    const newSession: SongSession = {
+      id: `session-${now}`,
+      title: beatTitle,
+      isCustomTitle: true,
+      updatedAt: 'Just now',
+      updatedAtTimestamp: now,
+      createdAt: now,
+      bpm: resolvedBpm,
+      arrangementSource: 'even',
+      sections: [newBlankSection()],
+      importedBeat: beat,
+    };
+    setSessions(prev => [newSession, ...prev]);
+    showNotice(`Saved "${beatTitle}" to your orbit.`);
   };
 
   /** Validates and decodes one beat file. Shows the error and returns null when it can't be used. */
@@ -2096,13 +2148,13 @@ export default function App() {
             beats={beats}
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
-            onQuickIdea={handleQuickIdea}
+            onSaveRecordingCard={handleSaveRecordingCard}
+            onUploadBeatToListen={handleUploadBeatToListen}
+            onSaveBeatCard={handleSaveBeatCard}
             onStartSongWithBeat={handleCreateSongWithBeat}
-            onImportBeatFiles={handleImportBeatFilesToLibrary}
             isImportingBeat={isImportingLibraryBeat}
             onTogglePin={handleTogglePin}
             onUpdateSongInfo={handleUpdateSongInfo}
-            onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
           />
         ) : (
