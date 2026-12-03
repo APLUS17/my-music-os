@@ -1,23 +1,27 @@
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
-import { motion, type PanInfo } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import gsap from 'gsap';
 import { coverGradient } from './cover';
 
 export interface HomeCard {
   id: string;
   /** Accent the card gradient grades to. */
   accent: string;
+  /** Icon shown in the top-left button. */
   icon: ReactNode;
   title: string;
   subtitle: string;
-  /** Label on the pill button. */
-  cta: string;
+  /** What the top-left button does, for screen readers ("Open ideas"). */
+  openLabel: string;
+  /** Opens or plays the thing this card stands for. */
   onOpen: () => void;
 }
 
@@ -28,104 +32,194 @@ interface HomeCarouselProps {
 }
 
 const SWIPE_DISTANCE = 40;
-const SWIPE_VELOCITY = 300;
+
+/** Where a card sits, given how far (in slots) it is from the front. */
+function slotPose(d: number, step: number) {
+  const abs = Math.abs(d);
+  return {
+    x: d * step,
+    y: abs * abs * 14,
+    rotation: d * 10,
+    scale: 1 - abs * 0.08,
+    zIndex: 10 - abs,
+    brightness: 1 - Math.min(abs, 2) * 0.3,
+  };
+}
 
 /**
- * Stacked fan: the front card sits centered and the others fan out behind it, tilted
- * and tucked to each side. Swipe (or arrow keys, or tap a card behind) to bring another forward.
+ * Stacked fan driven by GSAP. The front card sits centered, the others fan out behind it,
+ * tilted and tucked to each side (the deck wraps, so swiping never runs out).
+ * Each card has a top-left button that opens or plays what the card stands for. Tapping a
+ * card behind brings it forward; swipe or arrow keys also work.
  * Text sits on a dark gradient, so it uses literal light colours (themes remap white/black).
  */
 export default function HomeCarousel({
   cards,
   initialIndex = 0,
 }: HomeCarouselProps) {
-  const [active, setActive] = useState(() =>
-    Math.min(initialIndex, cards.length - 1),
+  const n = cards.length;
+  const [front, setFront] = useState(() =>
+    Math.max(0, Math.min(initialIndex, n - 1)),
   );
-  const justDragged = useRef(false);
-  const dragTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const frontIdx = Math.min(front, n - 1);
 
-  // Keep the front card valid if the number of cards ever shrinks.
-  const front = Math.min(active, cards.length - 1);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hasEntered = useRef(false);
+  const dragStartX = useRef<number | null>(null);
+  const didSwipe = useRef(false);
+  const [dims, setDims] = useState({ w: 0 });
 
-  useEffect(
-    () => () => {
-      if (dragTimer.current) clearTimeout(dragTimer.current);
-    },
-    [],
+  // Card width follows the stage so the fan fits any phone or desktop width.
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => setDims({ w: el.clientWidth });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const cardW = Math.min(Math.max(dims.w * 0.58, 150), 260);
+  const cardH = cardW * 1.2;
+  const step = Math.min(cardW * 0.46, dims.w * 0.24);
+
+  const go = useCallback(
+    (dir: 1 | -1) => setFront((f) => (((f + dir) % n) + n) % n),
+    [n],
   );
 
-  const go = (next: number) =>
-    setActive(Math.max(0, Math.min(cards.length - 1, next)));
+  // Position every card. The first run drops them in with a spring; later runs just glide.
+  useEffect(() => {
+    if (!dims.w || n === 0) return;
+    const tweens: gsap.core.Tween[] = [];
+    cardRefs.current.slice(0, n).forEach((el, i) => {
+      if (!el) return;
+      // Shortest signed distance around the deck, so cards wrap instead of flying across.
+      let d = i - frontIdx;
+      if (d > n / 2) d -= n;
+      if (d < -n / 2) d += n;
+      const p = slotPose(d, step);
+      const target = {
+        x: p.x,
+        y: p.y,
+        rotation: p.rotation,
+        scale: p.scale,
+        opacity: 1,
+        filter: `brightness(${p.brightness})`,
+      };
+      el.style.zIndex = String(p.zIndex);
+      if (!hasEntered.current) {
+        gsap.set(el, { x: 0, y: 120, rotation: 0, scale: 0.5, opacity: 0 });
+        tweens.push(
+          gsap.to(el, {
+            ...target,
+            duration: 1.1,
+            ease: 'elastic.out(1.05,.78)',
+            delay: 0.1 + Math.abs(d) * 0.06,
+          }),
+        );
+      } else {
+        tweens.push(
+          gsap.to(el, { ...target, duration: 0.5, ease: 'power2.out' }),
+        );
+      }
+    });
+    hasEntered.current = true;
+    return () => {
+      tweens.forEach((t) => t.kill());
+    };
+  }, [frontIdx, n, step, dims.w]);
 
-  // A drag ends with a click on whatever is under the finger: ignore it so a swipe never opens a card.
-  const onDragStart = () => {
-    justDragged.current = true;
+  const onPointerDown = (e: PointerEvent) => {
+    dragStartX.current = e.clientX;
+    didSwipe.current = false;
   };
-
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    if (dragTimer.current) clearTimeout(dragTimer.current);
-    dragTimer.current = setTimeout(() => {
-      justDragged.current = false;
-    }, 120);
-    if (info.offset.x < -SWIPE_DISTANCE || info.velocity.x < -SWIPE_VELOCITY)
-      go(front + 1);
-    else if (info.offset.x > SWIPE_DISTANCE || info.velocity.x > SWIPE_VELOCITY)
-      go(front - 1);
+  const onPointerUp = (e: PointerEvent) => {
+    if (dragStartX.current === null) return;
+    const dx = e.clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (Math.abs(dx) > SWIPE_DISTANCE) {
+      didSwipe.current = true;
+      go(dx < 0 ? 1 : -1);
+    }
   };
-
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowRight') go(front + 1);
-    if (e.key === 'ArrowLeft') go(front - 1);
+    if (e.key === 'ArrowRight') go(1);
+    if (e.key === 'ArrowLeft') go(-1);
   };
+
+  if (n === 0) return null;
 
   return (
     <div>
-      <motion.div
+      <div
+        ref={stageRef}
         role="group"
         aria-roledescription="carousel"
         aria-label="Ideas, recent and beats"
         onKeyDown={onKeyDown}
-        drag="x"
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.25}
-        onDragStart={onDragStart}
-        onDragEnd={onDragEnd}
-        className="relative mx-auto aspect-[10/11] w-[66%]"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => {
+          dragStartX.current = null;
+        }}
+        className="relative mx-auto w-full touch-pan-y select-none overflow-hidden"
+        style={{ height: cardH + 40 }}
       >
         {cards.map((card, i) => {
-          const d = i - front;
-          const abs = Math.abs(d);
-          const isFront = d === 0;
+          const isFront = i === frontIdx;
           return (
             <div
               key={card.id}
+              ref={(el) => {
+                cardRefs.current[i] = el;
+              }}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${cards.length}: ${card.title}`}
+              aria-label={`${i + 1} of ${n}: ${card.title}`}
               onClick={() => {
-                if (justDragged.current) return;
+                if (didSwipe.current) {
+                  didSwipe.current = false;
+                  return;
+                }
                 if (isFront) card.onOpen();
-                else go(i);
+                else setFront(i);
               }}
-              className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-[28px] p-5 text-[#f5f5f7] shadow-xl transition-[transform,filter] duration-300 ease-out cursor-pointer"
+              className="absolute top-2 flex cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] p-4 text-[#f5f5f7] shadow-xl"
               style={{
+                left: '50%',
+                width: cardW,
+                height: cardH,
+                marginLeft: -cardW / 2,
                 // The gradient fades through a translucent stop, so sit it on a solid base:
                 // cards overlap in the fan and must not show through each other.
                 background: coverGradient(card.accent),
                 backgroundColor: '#0a0a0b',
-                zIndex: 10 - abs,
-                transform: `translateX(${d * 30}%) translateY(${abs * 2.5}%) rotate(${d * 6}deg) scale(${1 - abs * 0.06})`,
-                filter: `brightness(${1 - abs * 0.3})`,
                 transformOrigin: '50% 100%',
+                opacity: 0,
               }}
             >
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgb(255_255_255/0.18)] backdrop-blur-md">
+              <button
+                type="button"
+                aria-label={card.openLabel}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (didSwipe.current) {
+                    didSwipe.current = false;
+                    return;
+                  }
+                  card.onOpen();
+                }}
+                className="flex h-12 w-12 items-center justify-center self-start rounded-2xl bg-[rgb(255_255_255/0.2)] backdrop-blur-md transition-colors hover:bg-[rgb(255_255_255/0.32)] cursor-pointer"
+              >
                 {card.icon}
-              </div>
+              </button>
               <div>
                 <p
-                  className="text-[26px] leading-tight font-semibold"
+                  className="text-[24px] leading-tight font-semibold"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {card.title}
@@ -133,30 +227,17 @@ export default function HomeCarousel({
                 <p className="mt-1 text-sm text-[rgb(245_245_247/0.8)]">
                   {card.subtitle}
                 </p>
-                <button
-                  type="button"
-                  tabIndex={isFront ? 0 : -1}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (isFront) card.onOpen();
-                    else go(i);
-                  }}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[rgb(0_0_0/0.4)] px-5 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-[rgb(0_0_0/0.55)] cursor-pointer"
-                >
-                  {card.cta}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
               </div>
             </div>
           );
         })}
-      </motion.div>
-      <div className="mt-3 flex justify-center gap-1.5" aria-hidden="true">
+      </div>
+      <div className="mt-1 flex justify-center gap-1.5" aria-hidden="true">
         {cards.map((card, i) => (
           <span
             key={card.id}
             className={`h-1.5 rounded-full transition-all ${
-              i === front
+              i === frontIdx
                 ? 'w-4 bg-[var(--lq-ink)]'
                 : 'w-1.5 bg-[rgb(var(--lq-ink-rgb)/0.25)]'
             }`}

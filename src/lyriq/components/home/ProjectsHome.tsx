@@ -33,6 +33,7 @@ import BeatsSheet from './BeatsSheet';
 import BottomSheet, { primaryBtn, sheetRow } from './BottomSheet';
 import HomeCarousel, { type HomeCard } from './HomeCarousel';
 import IdeasScreen from './IdeasScreen';
+import BeatsScreen from './BeatsScreen';
 import SongInfoSheet, { type SongInfoPatch } from './SongInfoSheet';
 import { accentFor, coverGradient, initialOf } from './cover';
 
@@ -69,7 +70,7 @@ export default function ProjectsHome({
   onTurnIntoSong,
   onDeleteSession,
 }: ProjectsHomeProps) {
-  const [screen, setScreen] = useState<'home' | 'ideas'>('home');
+  const [screen, setScreen] = useState<'home' | 'ideas' | 'beats'>('home');
   const [query, setQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -102,7 +103,7 @@ export default function ProjectsHome({
       title: 'Ideas',
       subtitle:
         ideas.length > 0 ? `${ideas.length} to sort` : 'Catch a line or a hum',
-      cta: 'Open ideas',
+      openLabel: 'Open ideas',
       onOpen: () => setScreen('ideas'),
     };
     const recentCard: HomeCard = recent
@@ -112,7 +113,7 @@ export default function ProjectsHome({
           icon: <Play className="h-6 w-6" />,
           title: recent.title?.trim() || 'Untitled Track',
           subtitle: `Recent · ${agoLine(recent)}`,
-          cta: 'Keep writing',
+          openLabel: 'Open this song in the editor',
           onOpen: () => onOpenSession(recent.id),
         }
       : {
@@ -121,7 +122,7 @@ export default function ProjectsHome({
           icon: <Play className="h-6 w-6" />,
           title: 'Start a song',
           subtitle: 'Write, or drop a beat',
-          cta: 'New song',
+          openLabel: 'Start a new song',
           onOpen: onCreateSong,
         };
     const beatsCard: HomeCard = {
@@ -130,8 +131,8 @@ export default function ProjectsHome({
       icon: <Music2 className="h-6 w-6" />,
       title: 'Beats',
       subtitle: beats.length === 1 ? '1 beat' : `${beats.length} beats`,
-      cta: 'Open beats',
-      onOpen: () => setBeatsOpen(true),
+      openLabel: 'Open beats',
+      onOpen: () => setScreen('beats'),
     };
     return [ideaCard, recentCard, beatsCard];
   }, [ideas.length, recent, beats.length, onOpenSession, onCreateSong]);
@@ -181,6 +182,27 @@ export default function ProjectsHome({
         onDelete={onDeleteSession}
         onQuickIdea={onQuickIdea}
       />
+    );
+  }
+
+  if (screen === 'beats') {
+    return (
+      <>
+        <BeatsScreen
+          beats={beats}
+          isImporting={isImportingBeat}
+          onBack={() => setScreen('home')}
+          onImport={() => beatInputRef.current?.click()}
+          onStartSong={onStartSongWithBeat}
+        />
+        <input
+          ref={beatInputRef}
+          type="file"
+          accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac"
+          onChange={handleBeatFileChange}
+          className="hidden"
+        />
+      </>
     );
   }
 
