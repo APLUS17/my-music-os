@@ -3,10 +3,12 @@ import Header, { type BeatImportOptions, type BeatImportOutcome } from './compon
 import LyricToolbar from './components/LyricToolbar';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
-import LibraryView from './components/LibraryView';
+import ProjectsHome from './components/home/ProjectsHome';
+import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import {
   SongSection, SectionType, Take, ImportedBeat, SongSession, BeatAnalysis, ArrangementSource,
 } from './types';
+import { cleanAbout, isSessionStarted } from './utils/library';
 import { fetchSongSuggestions, formatAiError, getAiFeatures, type AiFeatures } from './services/ai';
 import { analyzeBeatStructure, isFinalArrangement, toBeatAnalysis } from './services/structureAnalysis';
 import { markRepeatedLyricsAsHook } from './utils/structure';
@@ -78,6 +80,23 @@ function newBlankSection(placeholder = 'Start writing your lyrics...'): SongSect
   };
 }
 
+/** A fresh untouched song (or, with `idea`, an untouched idea for the Ideas inbox). */
+function makeBlankSession(opts: { idea?: boolean } = {}): SongSession {
+  const now = Date.now();
+  return {
+    id: `session-${now}`,
+    title: 'Untitled Track',
+    isCustomTitle: false,
+    updatedAt: 'Just now',
+    updatedAtTimestamp: now,
+    createdAt: now,
+    bpm: 120,
+    sections: [newBlankSection()],
+    importedBeat: null,
+    ...(opts.idea ? { isIdea: true } : {}),
+  };
+}
+
 /**
  * Applies an undo/redo snapshot to the current sections without discarding
  * recordings: takes are not part of the undoable text history, so for any
@@ -103,8 +122,9 @@ function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...a
 
 export default function App() {
   // --- Sessions & Library State ---
-  const [viewMode, setViewMode] = useState<'studio' | 'library'>('studio');
-  const viewModeRef = useRef<'studio' | 'library'>('studio');
+  // The app opens on the home screen (songs, ideas, beats); tapping a song opens the editor.
+  const [viewMode, setViewMode] = useState<'studio' | 'library'>('library');
+  const viewModeRef = useRef<'studio' | 'library'>('library');
   useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
 
   const [sessions, setSessions] = useState<SongSession[]>(() => {
@@ -204,7 +224,6 @@ export default function App() {
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
           );
           setActiveSectionId(active.sections[0]?.id ?? null);
-          showNotice('Restored your last session.');
         } else {
           markAudioWiped();
           setBeats(createStarterBeats());
@@ -1286,25 +1305,60 @@ export default function App() {
     }
   };
 
-  const handleCreateNewSession = () => {
+  const handleCreateNewSession = (opts?: { idea?: boolean }) => {
     if (isBusyRecording()) return showNotice('Stop recording before starting a new song.');
-    const blank = newBlankSection();
-    const now = Date.now();
-    const newSession: SongSession = {
-      id: `session-${now}`,
-      title: 'Untitled Track',
-      isCustomTitle: false,
-      updatedAt: 'Just now',
-      updatedAtTimestamp: now,
-      createdAt: now,
-      bpm: 120,
-      sections: [blank],
-      importedBeat: null,
-    };
+    const newSession = makeBlankSession({ idea: opts?.idea === true });
     setSessions(prev => [newSession, ...prev]);
     switchToSession(newSession);
     setViewMode('studio');
-    requestFocusSection(blank.id, 'start');
+    requestFocusSection(newSession.sections[0].id, 'start');
+  };
+
+  // Home screen: "New song" reuses an untouched blank draft instead of piling up duplicates.
+  const handleHomeNewSong = () => {
+    const blankDraft = liveSessions.find(s => !s.isIdea && !isSessionStarted(s));
+    if (blankDraft) return handleSelectSession(blankDraft.id);
+    handleCreateNewSession();
+  };
+
+  // Home screen: a quick idea opens a blank, one-off session. Once it has a line or a take
+  // it shows up in Ideas; an untouched one stays hidden and is reused next time.
+  const handleQuickIdea = () => {
+    const blankIdea = liveSessions.find(s => s.isIdea && !isSessionStarted(s));
+    if (blankIdea) return handleSelectSession(blankIdea.id);
+    handleCreateNewSession({ idea: true });
+  };
+
+  const handleTurnIntoSong = (id: string) => {
+    const idea = liveSessions.find(s => s.id === id);
+    setSessions(prev => prev.map(s => (s.id === id ? { ...s, isIdea: false } : s)));
+    showNotice(`"${idea?.title || 'Untitled Track'}" is now a song.`);
+  };
+
+  const handleTogglePin = (id: string) => {
+    setSessions(prev => prev.map(s => (s.id === id ? { ...s, isFavorite: !s.isFavorite } : s)));
+  };
+
+  const handleUpdateSongInfo = (id: string, patch: SongInfoPatch) => {
+    const trimmed = patch.title.trim();
+    setSessions(prev =>
+      prev.map(s => {
+        if (s.id !== id) return s;
+        const titleChanged = (trimmed || 'Untitled Track') !== s.title;
+        return {
+          ...s,
+          ...(titleChanged
+            ? {
+                title: trimmed || 'Untitled Track',
+                isCustomTitle: trimmed.length > 0 && trimmed !== 'Untitled Track',
+                updatedAtTimestamp: Date.now(),
+              }
+            : {}),
+          stage: patch.stage,
+          about: cleanAbout(patch.about),
+        };
+      })
+    );
   };
 
   // A deleted song stays restorable while its Undo notice is up; its takes are released after that.
@@ -1332,13 +1386,14 @@ export default function App() {
   });
 
   const handleDeleteSession = (id: string) => {
-    if (sessions.length <= 1) return;
     if (id === activeSessionId && isBusyRecording()) return showNotice('Stop recording before deleting this song.');
 
     const doomed = liveSessions.find(s => s.id === id);
     const doomedIndex = liveSessions.findIndex(s => s.id === id);
     const wasActive = activeSessionId === id;
-    const remaining = liveSessions.filter(s => s.id !== id);
+    const others = liveSessions.filter(s => s.id !== id);
+    // Deleting the last song leaves one untouched blank, so there is always a session to hold.
+    const remaining = others.length > 0 ? others : [makeBlankSession()];
     if (wasActive) switchToSession(remaining[0]);
     setSessions(remaining);
     if (!doomed) return;
@@ -1817,17 +1872,25 @@ export default function App() {
   return (
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
       {viewMode === 'library' ? (
-        <LibraryView
-          sessions={liveSessions}
-          activeSessionId={activeSessionId}
-          onCloseLibrary={() => setViewMode('studio')}
-          onSelectSession={handleSelectSession}
-          onCreateSession={handleCreateNewSession}
-          onDeleteSession={handleDeleteSession}
-          onRenameSession={handleRenameSession}
-          onImportBeatFiles={handleImportBeatFilesToLibrary}
-          isImportingBeat={isImportingLibraryBeat}
-        />
+        hydrated ? (
+          <ProjectsHome
+            sessions={liveSessions}
+            beats={beats}
+            onOpenSession={handleSelectSession}
+            onCreateSong={handleHomeNewSong}
+            onQuickIdea={handleQuickIdea}
+            onStartSongWithBeat={handleCreateSongWithBeat}
+            onImportBeatFiles={handleImportBeatFilesToLibrary}
+            isImportingBeat={isImportingLibraryBeat}
+            onTogglePin={handleTogglePin}
+            onUpdateSongInfo={handleUpdateSongInfo}
+            onTurnIntoSong={handleTurnIntoSong}
+            onDeleteSession={handleDeleteSession}
+          />
+        ) : (
+          // Saved songs are still loading: show nothing rather than a flash of the empty state.
+          <div className="h-svh w-full bg-[var(--lq-bg)]" />
+        )
       ) : (
         <>
           <Header

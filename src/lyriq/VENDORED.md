@@ -108,12 +108,16 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    that starts recording. The header hides "Add Beat" until the song has a beat or a take (`hideBeatButton`).
    `isBlankSong` / `hasNoBeatOrTakes` are computed in `App.tsx`.
 
-15. **Simple Library (ours).** `LibraryView.tsx`: songs only. Carousel (default, LYRIQ header, "+ New" first
-    card, one Open song / Start a song button) or List ("Songs", thumbnail, title, date, ··· menu, floating +),
-    switched by a toggle remembered in localStorage. The menu is only Rename / Delete for a song plus Import beat
-    and Settings. Beats are no longer listed: Import beat (or dropping a file) starts a new song on that beat.
-    The unused carousels (`ui/coverflow-carousel`, `wheel-carousel`, `disc-cascade-carousel`, `works-wheel`) and
-    `LyriqCurvedVault.tsx` were deleted.
+15. **Home screen (ours).** The app opens on `components/home/ProjectsHome.tsx` (it replaced `LibraryView.tsx`):
+    header (menu), create chips (New song / Idea / From a beat), a centered-card carousel (`HomeCarousel`:
+    Ideas, Recent, Beats; plain CSS scroll-snap), then the Songs grid with view pills (All / Pinned / Has beat /
+    Has takes), and search once there are 6+ songs. A song's ⋮ menu is Pin, Song info, Delete (with Undo).
+    - **Ideas inbox:** `SongSession.isIdea` marks a one-off take or line. `IdeasScreen` lists them; "Turn into
+      song" clears the flag. A blank idea stays hidden and is reused by the next Quick idea.
+    - **Song info** (`SongInfoSheet`): title, `stage`, `about` (<= 2,000 chars). Pin reuses `isFavorite`.
+    - Pure logic is in `utils/library.ts` (`__tests__/library.test.ts`). Deleting the last song leaves a fresh
+      blank one so the empty state shows. Beats are picked from `BeatsSheet`; Import beat / drop still starts a
+      song on that beat. The old carousel/list toggle and `ui/hero-carousel` were removed.
 
 ## Re-syncing
 
