@@ -6,6 +6,7 @@ import {
   Pause,
   Pin,
   PinOff,
+  Play,
   Search,
   Settings2,
   Trash2,
@@ -24,9 +25,9 @@ import BottomSheet, { sheetRow } from './BottomSheet';
 import ListenScreen from './ListenScreen';
 import OrbitGallery from './OrbitGallery';
 import QuickRecordScreen from './QuickRecordScreen';
+import SideMenuDrawer from './SideMenuDrawer';
 import SongInfoSheet, { type SongInfoPatch } from './SongInfoSheet';
 
-/** Optional public feedback link (form, email, Discord). Hidden when unset. */
 const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
 const DEVICE_NOTE = 'Songs are saved on this device only.';
 
@@ -85,13 +86,17 @@ export default function ProjectsHome({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
-  const [previewingId, setPreviewingId] = useState<string | null>(null);
+
+  // Persistent single <audio> preview engine for instant, zero-lag mobile playback
+  const [previewSongId, setPreviewSongId] = useState<string | null>(null);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+  const [previewProgress, setPreviewProgress] = useState(0);
 
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const previewSrcRef = useRef<string | null>(null);
   const dragDepthRef = useRef(0);
 
-  // Every real started song/melody/beat-project lives together in one unorganized 3D orbit.
   const allSongs = useMemo(() => allLibrarySessions(sessions), [sessions]);
   const realBeats = useMemo(() => beats.filter((b) => !b.isStarter), [beats]);
   const shown = useMemo(
@@ -101,40 +106,62 @@ export default function ProjectsHome({
 
   const menuSong = allSongs.find((s) => s.id === songMenuId) ?? null;
   const infoSong = sessions.find((s) => s.id === infoId) ?? null;
-  const previewSong = allSongs.find((s) => s.id === previewingId) ?? null;
+  const previewSong = allSongs.find((s) => s.id === previewSongId) ?? null;
 
   const stopPreview = useCallback(() => {
-    if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current.onended = null;
-      previewAudioRef.current.removeAttribute('src');
-      previewAudioRef.current = null;
+    const el = previewAudioRef.current;
+    if (el) {
+      el.pause();
+      el.currentTime = 0;
     }
-    setPreviewingId(null);
+    previewSrcRef.current = null;
+    setIsPreviewPlaying(false);
+    setPreviewSongId(null);
+    setPreviewProgress(0);
   }, []);
 
   useEffect(() => stopPreview, [stopPreview]);
 
+  /**
+   * Instant, zero-friction preview toggle:
+   * Reuses one pre-mounted <audio playsInline> element and updates UI optimistically on tap.
+   */
   const handleTogglePreview = useCallback(
     (id: string) => {
-      if (previewingId === id) {
-        stopPreview();
+      const el = previewAudioRef.current;
+      if (!el) return;
+
+      // Same card: toggle play/pause immediately without reloading src
+      if (previewSongId === id) {
+        if (isPreviewPlaying) {
+          el.pause();
+          setIsPreviewPlaying(false);
+        } else {
+          setIsPreviewPlaying(true);
+          el.play().catch(() => setIsPreviewPlaying(false));
+        }
         return;
       }
+
       const song = allSongs.find((s) => s.id === id);
       const url = song ? previewAudioUrlOf(song) : null;
       if (!url) return;
 
-      stopPreview();
-      const audio = new Audio(url);
-      audio.onended = () => setPreviewingId(null);
-      audio
-        .play()
-        .then(() => setPreviewingId(id))
-        .catch(() => setPreviewingId(null));
-      previewAudioRef.current = audio;
+      setPreviewSongId(id);
+      setPreviewProgress(0);
+      setIsPreviewPlaying(true);
+
+      if (previewSrcRef.current !== url) {
+        previewSrcRef.current = url;
+        el.src = url;
+      } else {
+        el.currentTime = 0;
+      }
+      el.play().catch(() => {
+        setIsPreviewPlaying(false);
+      });
     },
-    [allSongs, previewingId, stopPreview],
+    [allSongs, previewSongId, isPreviewPlaying],
   );
 
   const handleOpenCard = useCallback(
@@ -200,6 +227,23 @@ export default function ProjectsHome({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
+      {/* Persistent audio element for instant mobile card preview */}
+      <audio
+        ref={previewAudioRef}
+        playsInline
+        preload="auto"
+        onTimeUpdate={(e) => {
+          const { currentTime, duration } = e.currentTarget;
+          if (duration > 0 && Number.isFinite(duration)) {
+            setPreviewProgress(Math.min(1, currentTime / duration));
+          }
+        }}
+        onEnded={() => {
+          setIsPreviewPlaying(false);
+          setPreviewProgress(0);
+        }}
+      />
+
       <input
         ref={beatInputRef}
         type="file"
@@ -213,7 +257,7 @@ export default function ProjectsHome({
         songs={shown}
         onOpenSession={handleOpenCard}
         onOpenSongMenu={setSongMenuId}
-        previewingId={previewingId}
+        previewingId={isPreviewPlaying ? previewSongId : null}
         onTogglePreview={handleTogglePreview}
       />
 
@@ -223,7 +267,7 @@ export default function ProjectsHome({
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Menu"
-          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0c1220]/70 text-[#eef3ff] backdrop-blur-lg transition-colors hover:bg-[#162038]/80 cursor-pointer"
+          className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0c1220]/85 text-[#eef3ff] transition-colors hover:bg-[#162038] cursor-pointer"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -239,7 +283,7 @@ export default function ProjectsHome({
                 placeholder="Filter songs…"
                 aria-label="Filter songs"
                 autoFocus
-                className="min-h-[44px] w-full rounded-full border border-white/15 bg-[#0c1220]/80 pr-10 pl-9 text-base text-[#f5f7fc] placeholder-[#7f90b0] backdrop-blur-lg outline-none focus:border-[#a8c5ff]/55"
+                className="min-h-[44px] w-full rounded-full border border-white/15 bg-[#0c1220]/90 pr-10 pl-9 text-base text-[#f5f7fc] placeholder-[#7f90b0] outline-none focus:border-[#a8c5ff]/55"
               />
               <button
                 type="button"
@@ -258,7 +302,7 @@ export default function ProjectsHome({
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search songs"
-              className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0c1220]/70 text-[#eef3ff] backdrop-blur-lg transition-colors hover:bg-[#162038]/80 cursor-pointer"
+              className="pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0c1220]/85 text-[#eef3ff] transition-colors hover:bg-[#162038] cursor-pointer"
             >
               <Search className="h-5 w-5" />
             </button>
@@ -268,34 +312,60 @@ export default function ProjectsHome({
         )}
       </header>
 
-      {/* Inline audio preview pill when listening to a floating card */}
+      {/* Frictionless inline preview dock with live progress hairline */}
       {previewSong ? (
-        <div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-sm items-center gap-2.5 rounded-full border border-white/15 bg-[#0c1220]/88 py-1.5 pr-2 pl-2 backdrop-blur-lg shadow-2xl">
-          <button
-            type="button"
-            onClick={stopPreview}
-            aria-label="Pause preview"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6eeff] text-[#090e1a] cursor-pointer"
-          >
-            <Pause className="h-4 w-4 fill-current" />
-          </button>
-          <span className="min-w-0 flex-1 truncate text-xs font-medium text-[#eef3ff]">
-            {previewSong.title?.trim() || 'Untitled Track'}
-          </span>
-          <button
-            type="button"
-            onClick={() => handleOpenCard(previewSong.id)}
-            className="min-h-[36px] shrink-0 rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-[#e6eeff] hover:bg-white/[0.16] cursor-pointer"
-          >
-            Open
-          </button>
+        <div className="fixed inset-x-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-sm overflow-hidden rounded-full border border-white/15 bg-[#0c1220]/94 shadow-2xl">
+          <div className="flex items-center gap-2.5 py-1.5 pr-1.5 pl-1.5">
+            <button
+              type="button"
+              onClick={() => handleTogglePreview(previewSong.id)}
+              aria-label={isPreviewPlaying ? 'Pause preview' : 'Resume preview'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e6eeff] text-[#090e1a] active:scale-95 cursor-pointer"
+            >
+              {isPreviewPlaying ? (
+                <Pause className="h-4 w-4 fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenCard(previewSong.id)}
+              className="min-w-0 flex-1 text-left cursor-pointer"
+            >
+              <span className="block truncate text-xs font-semibold text-[#eef3ff]">
+                {previewSong.title?.trim() || 'Untitled Track'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenCard(previewSong.id)}
+              className="min-h-[36px] shrink-0 rounded-full border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-[#e6eeff] hover:bg-white/[0.16] cursor-pointer"
+            >
+              Open
+            </button>
+            <button
+              type="button"
+              onClick={stopPreview}
+              aria-label="Dismiss preview"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#8e9db8] hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="h-[2px] w-full bg-white/[0.06]" aria-hidden="true">
+            <div
+              className="h-full origin-left bg-[#b9d0ff]/80"
+              style={{ transform: `scaleX(${previewProgress})` }}
+            />
+          </div>
         </div>
       ) : null}
 
       {/* No-match feedback when filtering */}
       {query.trim() && shown.length === 0 ? (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4">
-          <span className="rounded-full border border-white/12 bg-[#0c1220]/80 px-4 py-1.5 text-xs text-[#a8b6d1] backdrop-blur-lg">
+          <span className="rounded-full border border-white/12 bg-[#0c1220]/90 px-4 py-1.5 text-xs text-[#a8b6d1]">
             No matching songs
           </span>
         </div>
@@ -335,13 +405,13 @@ export default function ProjectsHome({
         onSaveTake={onSaveRecordingCard}
       />
 
-      {/* Menu: library-wide actions */}
-      <BottomSheet
+      {/* Left-sliding Side Menu Drawer */}
+      <SideMenuDrawer
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
-        title="Menu"
+        title="LYRIQ"
       >
-        <div className="py-1">
+        <div className="space-y-1 py-1">
           <button
             type="button"
             className={sheetRow}
@@ -352,9 +422,9 @@ export default function ProjectsHome({
             }}
           >
             {isImportingBeat ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#8e9db8]" />
             ) : (
-              <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
+              <Upload className="h-4 w-4 text-[#8e9db8]" />
             )}
             Import beat
           </button>
@@ -366,11 +436,12 @@ export default function ProjectsHome({
               setLookOpen(true);
             }}
           >
-            <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
+            <Settings2 className="h-4 w-4 text-[#8e9db8]" />
             Settings
           </button>
         </div>
-        <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
+
+        <p className="px-3 pt-4 text-[11px] text-[#7f90b0]">
           {DEVICE_NOTE}
           {FEEDBACK_URL ? (
             <>
@@ -379,14 +450,14 @@ export default function ProjectsHome({
                 href={FEEDBACK_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline underline-offset-4 hover:text-[var(--lq-ink)]"
+                className="underline underline-offset-4 hover:text-white"
               >
                 Send feedback
               </a>
             </>
           ) : null}
         </p>
-      </BottomSheet>
+      </SideMenuDrawer>
 
       {/* Song menu */}
       <BottomSheet
@@ -427,7 +498,7 @@ export default function ProjectsHome({
               className={`${sheetRow} text-[#ff453a]`}
               onClick={() => {
                 if (!confirmDelete) return setConfirmDelete(true);
-                if (previewingId === menuSong.id) stopPreview();
+                if (previewSongId === menuSong.id) stopPreview();
                 onDeleteSession(menuSong.id);
                 closeSongMenu();
               }}
@@ -448,7 +519,7 @@ export default function ProjectsHome({
       <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 
       {isDraggingFile && (
-        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#a8c5ff] bg-[#03050a]/85 backdrop-blur-md">
+        <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#a8c5ff] bg-[#03050a]/90">
           <Upload className="mb-3 h-7 w-7 text-[#c5d9ff]" />
           <p className="text-sm font-medium text-[#f5f5f7]">
             Drop a beat to listen

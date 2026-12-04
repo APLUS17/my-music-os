@@ -32,11 +32,11 @@ export default function AddFab({ onWrite, onListen, onRecord }: AddFabProps) {
         {open ? (
           <motion.div
             key="scrim"
-            className="fixed inset-0 z-30 bg-[rgb(3_5_10/0.58)] backdrop-blur-sm"
+            className="fixed inset-0 z-30 bg-[rgb(3_5_10/0.6)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={{ duration: 0.14 }}
             onClick={() => setOpen(false)}
           />
         ) : null}
@@ -54,11 +54,11 @@ export default function AddFab({ onWrite, onListen, onRecord }: AddFabProps) {
               key="menu"
               role="menu"
               aria-label="Create or listen"
-              className="mb-3 w-64 origin-bottom rounded-2xl border border-white/15 bg-[#0e1526]/92 p-1.5 backdrop-blur-lg shadow-2xl"
+              className="mb-3 w-52 origin-bottom rounded-2xl border border-white/15 bg-[#0e1526]/96 p-1.5 shadow-2xl"
               initial={{ opacity: 0, y: 10, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.94 }}
-              transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 34 }}
             >
               <button
                 type="button"
@@ -67,10 +67,7 @@ export default function AddFab({ onWrite, onListen, onRecord }: AddFabProps) {
                 onClick={pick(onWrite)}
               >
                 <PenLine className="h-[18px] w-[18px] text-[#b9d0ff]" />
-                <span className="flex flex-col">
-                  <span>Write</span>
-                  <span className="text-[11px] font-normal text-[#8e9db8]">Open blank lyric sheet</span>
-                </span>
+                <span>Write</span>
               </button>
               <button
                 type="button"
@@ -79,10 +76,7 @@ export default function AddFab({ onWrite, onListen, onRecord }: AddFabProps) {
                 onClick={pick(onListen)}
               >
                 <Headphones className="h-[18px] w-[18px] text-[#9fc2ff]" />
-                <span className="flex flex-col">
-                  <span>Listen</span>
-                  <span className="text-[11px] font-normal text-[#8e9db8]">Upload &amp; play a beat</span>
-                </span>
+                <span>Listen</span>
               </button>
               <button
                 type="button"
@@ -91,10 +85,7 @@ export default function AddFab({ onWrite, onListen, onRecord }: AddFabProps) {
                 onClick={pick(onRecord)}
               >
                 <Mic className="h-[18px] w-[18px] text-[#ff5a52]" />
-                <span className="flex flex-col">
-                  <span>Record</span>
-                  <span className="text-[11px] font-normal text-[#8e9db8]">Catch a melody card</span>
-                </span>
+                <span>Record</span>
               </button>
             </motion.div>
           ) : null}
