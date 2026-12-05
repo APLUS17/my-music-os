@@ -118,6 +118,10 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
     - Pure logic is in `utils/library.ts` (`__tests__/library.test.ts`). Deleting the last song leaves a fresh
       blank one so the empty state shows. Beats are picked from `BeatsSheet`; Import beat / drop still starts a
       song on that beat. The old carousel/list toggle and `ui/hero-carousel` were removed.
+16. **LYRIQ Mind engine (ours).** `utils/mind/`: auto tags, related bits with reasons, auto songbooks
+    (clusters) with names, stable ids across runs, new-bit placement, shuffle. Pure and offline; no UI uses it
+    yet. `utils/rhyme.ts` now exports `getRhymeKey` for it. See `utils/mind/README.md`; tests and the accuracy
+    floors are in `__tests__/mind.test.ts`.
 
 ## Re-syncing
 

@@ -1,0 +1,5 @@
+export * from './types';
+export { runMind, relatedTo, placeBit, shuffleBit, buildIndex, pairScore, autoTagsOf, featuresOf, DEFAULTS, THEME_NAMES } from './engine';
+export type { MindIndex } from './engine';
+export { bitsFromSessions } from './fromSessions';
+export { describeReason } from './reasons';

@@ -197,7 +197,7 @@ const RHYME_COLOR_PALETTES = [
 /**
  * Extracts normalized phonetic rhyme key from any word
  */
-function getRhymeKey(word: string): string {
+export function getRhymeKey(word: string): string {
   const clean = word.toLowerCase().replace(/[^a-z]/g, '');
   if (clean.length < 2) return '';
 
