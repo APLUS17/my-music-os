@@ -594,6 +594,150 @@
           "color": "#0075de"
         }
       }
+    },
+    {
+      "id": "mind",
+      "label": "Mind",
+      "source": "LYRIQ songbook prototype (Dec 2026)",
+      "sourceUrl": "",
+      "mode": "light",
+      "bg": "#F0F2F5",
+      "surface": "#FFFFFF",
+      "elevated": "#F3F4F6",
+      "keyline": "#DFE1E5",
+      "ink": "#1D1D1F",
+      "muted": "#6B6F76",
+      "tertiary": "#9A9EA6",
+      "accent": "#0071E3",
+      "accentStrong": "#0060C2",
+      "onAccent": "#FFFFFF",
+      "cta": "#0071E3",
+      "ctaHover": "#0060C2",
+      "onCta": "#FFFFFF",
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.06)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"Inter\", system-ui, sans-serif",
+      "fontReading": "\"Newsreader\", Georgia, serif",
+      "tracking": "-0.005em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..700;1,300&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap",
+      "fontNote": "Inter for the UI, Newsreader for lyrics, cards and big italic headings (from the songbook prototype)",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.08em",
+          "weight": 600,
+          "size": "11px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "18px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0",
+          "font": "reading"
+        },
+        "karaoke": {
+          "weight": 500,
+          "tracking": "-0.005em",
+          "font": "reading"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "sans",
+          "bg": "#E6F0FC",
+          "color": "#0060C2"
+        }
+      }
+    },
+    {
+      "id": "mind-dark",
+      "label": "Mind Dark",
+      "source": "LYRIQ songbook prototype (Dec 2026)",
+      "sourceUrl": "",
+      "mode": "dark",
+      "bg": "#16171B",
+      "surface": "#1F2126",
+      "elevated": "#272A30",
+      "keyline": "#2E3138",
+      "ink": "#ECEDEF",
+      "muted": "#9A9EA6",
+      "tertiary": "#6B6F76",
+      "accent": "#0071E3",
+      "accentStrong": "#6CB2FF",
+      "onAccent": "#FFFFFF",
+      "cta": "#0071E3",
+      "ctaHover": "#2B8CF0",
+      "onCta": "#FFFFFF",
+      "radii": {
+        "lg": 6,
+        "xl": 8,
+        "2xl": 12,
+        "3xl": 12
+      },
+      "shadow": "0 1px 2px rgba(0,0,0,0.4)",
+      "fontSans": "\"Inter\", system-ui, sans-serif",
+      "fontDisplay": "\"Inter\", system-ui, sans-serif",
+      "fontMono": "\"Inter\", system-ui, sans-serif",
+      "fontReading": "\"Newsreader\", Georgia, serif",
+      "tracking": "-0.005em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..700;1,300&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap",
+      "fontNote": "Inter for the UI, Newsreader for lyrics, cards and big italic headings (from the songbook prototype)",
+      "type": {
+        "weights": {
+          "medium": 500,
+          "semibold": 600,
+          "bold": 700,
+          "extrabold": 700
+        },
+        "title": {
+          "weight": 600,
+          "tracking": "-0.01em"
+        },
+        "label": {
+          "transform": "uppercase",
+          "tracking": "0.08em",
+          "weight": 600,
+          "size": "11px",
+          "font": "sans"
+        },
+        "lyric": {
+          "size": "18px",
+          "weight": 400,
+          "lineHeight": "1.6",
+          "tracking": "0",
+          "font": "reading"
+        },
+        "karaoke": {
+          "weight": 500,
+          "tracking": "-0.005em",
+          "font": "reading"
+        },
+        "pill": {
+          "radius": "9999px",
+          "weight": 500,
+          "font": "sans",
+          "bg": "#17304F",
+          "color": "#6CB2FF"
+        }
+      }
     }
   ],
   "fonts": {
@@ -662,6 +806,14 @@
         "labels": "Archivo",
         "href": "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,300..700&display=swap",
         "labelStretch": "125%"
+      },
+      {
+        "id": "newsreader",
+        "label": "Inter + Newsreader",
+        "ui": "Inter",
+        "labels": "Inter",
+        "reading": "Newsreader",
+        "href": "https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..700;1,300&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       }
     ]
   }

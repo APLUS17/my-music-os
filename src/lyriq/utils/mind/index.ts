@@ -3,3 +3,6 @@ export { runMind, relatedTo, placeBit, shuffleBit, buildIndex, pairScore, autoTa
 export type { MindIndex } from './engine';
 export { bitsFromSessions } from './fromSessions';
 export { describeReason } from './reasons';
+export { itemsFromLibrary, cleanBeatName } from './fromLibrary';
+export type { LibraryItem } from './fromLibrary';
+export * from './display';

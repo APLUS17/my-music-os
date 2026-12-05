@@ -108,19 +108,28 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
    that starts recording. The header hides "Add Beat" until the song has a beat or a take (`hideBeatButton`).
    `isBlankSong` / `hasNoBeatOrTakes` are computed in `App.tsx`.
 
-15. **Home screen (ours).** The app opens on `components/home/ProjectsHome.tsx` (it replaced `LibraryView.tsx`):
-    header (menu), create chips (New song / Idea / From a beat), a centered-card carousel (`HomeCarousel`:
-    Ideas, Recent, Beats; plain CSS scroll-snap), then the Songs grid with view pills (All / Pinned / Has beat /
-    Has takes), and search once there are 6+ songs. A song's ⋮ menu is Pin, Song info, Delete (with Undo).
-    - **Ideas inbox:** `SongSession.isIdea` marks a one-off take or line. `IdeasScreen` lists them; "Turn into
-      song" clears the flag. A blank idea stays hidden and is reused by the next Quick idea.
-    - **Song info** (`SongInfoSheet`): title, `stage`, `about` (<= 2,000 chars). Pin reuses `isFavorite`.
-    - Pure logic is in `utils/library.ts` (`__tests__/library.test.ts`). Deleting the last song leaves a fresh
-      blank one so the empty state shows. Beats are picked from `BeatsSheet`; Import beat / drop still starts a
-      song on that beat. The old carousel/list toggle and `ui/hero-carousel` were removed.
+15. **Home screen (ours).** The app opens on `components/home/mind/MindHome.tsx` (Dec 2026; it replaced
+    ProjectsHome, HomeCarousel, IdeasScreen and BeatsScreen). Two tabs in a bottom bar with the Add pill in the
+    middle:
+    - **Everything:** italic search, type chips (Lyrics, Recordings, Songs and beats, Ideas, Inspo) and
+      songbook chips, then a masonry grid of cards (`ItemCard`): lyric/idea text, recordings with play +
+      waveform, song and beat covers with play. Paged 60 at a time. Tap opens `ItemSheet` (text, playback,
+      "LYRIQ put this in <songbook>", "Goes with", one button into the editor, Pin / Song info / Turn into
+      song / Let go). Items come from `utils/mind/fromLibrary.ts` (`itemsFromLibrary`).
+    - **Songbooks:** `SongbooksWeb`, an SVG web of the engine's songbooks (tap a label to zoom, tap a dot to
+      focus, < > hop through related with a trail, shuffle, View panel with Color by and type/source toggles).
+      Taps are resolved to the nearest dot (the dots are small and the camera animates).
+    - **Add** (`AddFab`) keeps Lyrics / Beats / Record and adds **Quick line** (`KeepSheet`), which saves a
+      line as an idea without opening the editor. Imported or dropped beats now land on the home as cards
+      (they no longer start a song right away); "Write over this beat" on the card does.
+    - **Get started** (`GetStarted.tsx`): a new home shows one card that walks through Add, Everything,
+      Songbooks and opening a card (`lyriq.home.getStarted.v1`). Onboarding now ends on the home; its coach
+      tip shows the first time the editor opens.
+    - The engine runs after first paint (`useMind`), songbook ids/names are kept in
+      `lyriq.mind.songbooks.v1`, and meaning vectors are added when the server has an embedding key.
+    - Song info (`SongInfoSheet`) and Pin (`isFavorite`) are unchanged; `utils/library.ts` is still used.
 16. **LYRIQ Mind engine (ours).** `utils/mind/`: auto tags, related bits with reasons, auto songbooks
-    (clusters) with names, stable ids across runs, new-bit placement, shuffle. Pure and offline; no UI uses it
-    yet. `utils/rhyme.ts` now exports `getRhymeKey` for it. See `utils/mind/README.md`; tests and the accuracy
+    (clusters) with names, stable ids across runs, new-bit placement, shuffle. Pure and offline; the home (#15) runs it. `utils/rhyme.ts` now exports `getRhymeKey` for it. See `utils/mind/README.md`; tests and the accuracy
     floors are in `__tests__/mind.test.ts`.
 
 ## Re-syncing

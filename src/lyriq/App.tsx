@@ -3,7 +3,7 @@ import Header, { type BeatImportOptions, type BeatImportOutcome } from './compon
 import LyricToolbar from './components/LyricToolbar';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
-import ProjectsHome from './components/home/ProjectsHome';
+import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
 import CoachTip from './components/onboarding/CoachTip';
@@ -1400,6 +1400,18 @@ export default function App() {
     handleCreateNewSession({ idea: true });
   };
 
+  // Home "Quick line": the line lands on the home as an idea card, without opening the editor.
+  const handleKeepText = (text: string): string | null => {
+    const clean = text.trim();
+    if (!clean) return null;
+    const idea = makeBlankSession({ idea: true });
+    idea.id = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    idea.sections[0].text = clean;
+    idea.title = (clean.split('\n').map(l => l.trim()).find(Boolean) ?? clean).slice(0, 60);
+    setSessions(prev => [idea, ...prev]);
+    return idea.id;
+  };
+
   const handleTurnIntoSong = (id: string) => {
     const idea = liveSessions.find(s => s.id === id);
     setSessions(prev => prev.map(s => (s.id === id ? { ...s, isIdea: false } : s)));
@@ -1511,21 +1523,29 @@ export default function App() {
    * that beat. The Library no longer lists beats, so a beat only added to the
    * catalog would be unreachable.
    */
-  const handleImportBeatFilesToLibrary = async (files: FileList | File[]) => {
+  // Home: imported beats land on the home as cards (gather first); "Write over this beat"
+  // on a card starts the song in the editor. Returns the new beat ids.
+  const handleImportBeatFilesToLibrary = async (files: FileList | File[]): Promise<string[]> => {
     const list = Array.from(files);
-    if (list.length === 0) return;
+    const ids: string[] = [];
+    if (list.length === 0) return ids;
     setIsImportingLibraryBeat(true);
     try {
       for (const file of list) {
-        const beat = await decodeBeatFileForSong(file);
-        if (!beat) continue;
-        upsertBeatInLibrary(beat);
-        handleCreateSongWithBeat(beat);
-        break;
+        try {
+          const beat = await decodeBeatFileForSong(file);
+          if (!beat) continue;
+          upsertBeatInLibrary({ ...beat, createdAt: beat.createdAt ?? Date.now() });
+          ids.push(beat.id);
+        } catch (err) {
+          console.warn('Beat import failed:', err);
+          showNotice(`Could not read "${file.name}".`, 'error');
+        }
       }
     } finally {
       setIsImportingLibraryBeat(false);
     }
+    return ids;
   };
 
   /** Validates and decodes one beat file. Shows the error and returns null when it can't be used. */
@@ -1690,7 +1710,10 @@ export default function App() {
       if (title !== current) handleRenameSession(id, title);
     }
     closeOnboarding(goals, false);
-    // Step 6: land in the editor with one coach tip, shown once per device.
+    // The tour ends on the home, where the first idea is waiting as a card and the
+    // Get started card walks through the rest. The editor's one coach tip waits for the
+    // first time they open the editor (it only shows in the studio view).
+    setViewMode('library');
     const tip = pickCoachTip(goals, Boolean(importedBeat));
     if (!readSeenTips().includes(tip.id)) {
       markTipSeen(tip.id);
@@ -2045,12 +2068,13 @@ export default function App() {
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
-          <ProjectsHome
+          <MindHome
             sessions={liveSessions}
             beats={beats}
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
             onQuickIdea={handleQuickIdea}
+            onKeepText={handleKeepText}
             onStartSongWithBeat={handleCreateSongWithBeat}
             onImportBeatFiles={handleImportBeatFilesToLibrary}
             isImportingBeat={isImportingLibraryBeat}

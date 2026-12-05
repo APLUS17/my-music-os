@@ -3,7 +3,10 @@
  */
 
 /** What a kept thing is. Mirrors the five item types in the plan, plus whole songs. */
-export type BitKind = 'line' | 'lyrics' | 'take' | 'song' | 'concept' | 'inspiration';
+export type BitKind = 'line' | 'lyrics' | 'take' | 'song' | 'beat' | 'concept' | 'inspiration';
+
+/** Where a bit came from, derived from how it was kept. Never picked by the artist. */
+export type BitSource = 'typed' | 'recorded' | 'file' | 'link';
 
 /** One kept thing: a line, a hum/take, a song, a concept, an inspiration link. */
 export interface Bit {
@@ -24,6 +27,8 @@ export interface Bit {
     durationSec?: number;
     /** Section type it came from (verse, hook, ...). */
     section?: string;
+    /** How it was kept: typed, recorded, a dropped-in file, or a link. */
+    source?: BitSource;
     /** Source URL for inspiration. */
     url?: string;
     /** Optional dense vector from an embedding model (same model for every bit). */
