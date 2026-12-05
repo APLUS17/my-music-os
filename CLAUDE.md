@@ -58,7 +58,10 @@ NEXT_PUBLIC_SUPABASE_URL          # only the waitlist/email-capture actions use 
 NEXT_PUBLIC_SUPABASE_ANON_KEY
 GOOGLE_API_KEY                  # Gemini key. Only the classic Muse recap uses it; the new app does not need it
 GROQ_API_KEY                    # Groq Whisper key (server-side). Powers take transcription in BOTH apps (/api/transcribe-audio and /api/transcribe)
+MYMIND_KEY_ID / MYMIND_KEY_SECRET  # optional, server-side mymind API access key (src/lib/server/mymind.ts, docs/mymind.md). Not used by the UI yet
 ```
+
+Template: `.env.example`.
 
 ---
 
