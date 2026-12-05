@@ -109,6 +109,8 @@ export interface AiFeatures {
   transcription: boolean;
   arrangement: boolean;
   suggestions: boolean;
+  /** Meaning vectors for songbooks (/api/embed). */
+  embeddings?: boolean;
 }
 
 let featuresCache: Promise<AiFeatures | null> | null = null;
@@ -130,6 +132,7 @@ export function getAiFeatures(signal?: AbortSignal): Promise<AiFeatures | null> 
             transcription: body.features.transcription === true,
             arrangement: body.features.arrangement === true,
             suggestions: body.features.suggestions === true,
+            embeddings: body.features.embeddings === true,
           };
         }
         return typeof body.ai === 'boolean'

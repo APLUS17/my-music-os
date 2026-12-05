@@ -986,6 +986,236 @@
   color: #0075de;
 }
 
+/* Mind: LYRIQ songbook prototype (Dec 2026) | fonts: Inter for the UI, Newsreader for lyrics, cards and big italic headings (from the songbook prototype) */
+:root[data-theme="mind"] {
+  color-scheme: light;
+  --color-ios-bg: #F0F2F5;
+  --color-ios-sheet: #FFFFFF;
+  --color-ios-card: #FFFFFF;
+  --color-ios-elevated: #F3F4F6;
+  --color-ios-border: #DFE1E5;
+  --color-ios-text: #1D1D1F;
+  --color-ios-secondary: #6B6F76;
+  --color-ios-tertiary: #9A9EA6;
+  --color-ios-amber: #0071E3;
+  --color-ios-yellow: #0071E3;
+  --color-ios-blue: #0071E3;
+  --color-background: #F0F2F5;
+  --color-foreground: #1D1D1F;
+  --color-muted: #FFFFFF;
+  --color-muted-foreground: #6B6F76;
+  --color-white: #1D1D1F;
+  --color-black: #F0F2F5;
+  --color-gray-300: #44464b;
+  --color-neutral-400: #6B6F76;
+  --color-neutral-500: #9A9EA6;
+  --color-zinc-50: #1D1D1F;
+  --color-zinc-100: #1D1D1F;
+  --color-zinc-200: #313235;
+  --color-zinc-300: #44464b;
+  --color-zinc-400: #6B6F76;
+  --color-zinc-500: #9A9EA6;
+  --color-zinc-600: #c7c9ce;
+  --color-zinc-700: #F3F4F6;
+  --color-zinc-800: #DFE1E5;
+  --color-zinc-900: #FFFFFF;
+  --color-zinc-950: #f8f9fa;
+  --color-amber-50: #192a3c;
+  --color-amber-100: #163250;
+  --color-amber-200: #104377;
+  --color-amber-300: #0958a8;
+  --color-amber-400: #0071E3;
+  --color-amber-500: #0071E3;
+  --color-amber-600: #0060C2;
+  --color-amber-700: #3c85cf;
+  --color-amber-800: #6ca2d9;
+  --color-amber-900: #9cbfe3;
+  --color-amber-950: #c0d5eb;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-lg: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-xl: 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-2xl: 0 1px 2px rgba(0,0,0,0.06);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-serif: "Inter", system-ui, sans-serif;
+  --font-mono: "Inter", system-ui, sans-serif;
+  --font-reading: "Newsreader", Georgia, serif;
+  --lq-font-lyric: "Newsreader", Georgia, serif;
+  --lq-bg: #F0F2F5;
+  --lq-surface: #FFFFFF;
+  --lq-elevated: #F3F4F6;
+  --lq-keyline: #DFE1E5;
+  --lq-ink: #1D1D1F;
+  --lq-ink-rgb: 29 29 31;
+  --lq-muted: #6B6F76;
+  --lq-accent: #0071E3;
+  --lq-accent-strong: #0060C2;
+  --lq-accent-rgb: 0 113 227;
+  --lq-on-accent: #FFFFFF;
+  --lq-cta: #0071E3;
+  --lq-cta-hover: #0060C2;
+  --lq-on-cta: #FFFFFF;
+  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-tracking: -0.005em;
+}
+:root[data-theme="mind"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+}
+:root[data-theme="mind"] [data-lq="title"] {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="mind"] [data-lq="section-label"] {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="mind"] [data-lq="lyric"] {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  font-family: var(--font-reading);
+}
+:root[data-theme="mind"] [data-lq="karaoke-line"] {
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  font-family: var(--font-reading);
+}
+:root[data-theme="mind"] [data-lq="time-pill"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  background-color: #E6F0FC;
+  color: #0060C2;
+}
+
+/* Mind Dark: LYRIQ songbook prototype (Dec 2026) | fonts: Inter for the UI, Newsreader for lyrics, cards and big italic headings (from the songbook prototype) */
+:root[data-theme="mind-dark"] {
+  color-scheme: dark;
+  --color-ios-bg: #16171B;
+  --color-ios-sheet: #1F2126;
+  --color-ios-card: #1F2126;
+  --color-ios-elevated: #272A30;
+  --color-ios-border: #2E3138;
+  --color-ios-text: #ECEDEF;
+  --color-ios-secondary: #9A9EA6;
+  --color-ios-tertiary: #6B6F76;
+  --color-ios-amber: #0071E3;
+  --color-ios-yellow: #0071E3;
+  --color-ios-blue: #0071E3;
+  --color-background: #16171B;
+  --color-foreground: #ECEDEF;
+  --color-muted: #1F2126;
+  --color-muted-foreground: #9A9EA6;
+  --color-white: #ECEDEF;
+  --color-black: #16171B;
+  --color-gray-300: #c3c6cb;
+  --color-neutral-400: #9A9EA6;
+  --color-neutral-500: #6B6F76;
+  --color-zinc-50: #ECEDEF;
+  --color-zinc-100: #ECEDEF;
+  --color-zinc-200: #d8d9dd;
+  --color-zinc-300: #c3c6cb;
+  --color-zinc-400: #9A9EA6;
+  --color-zinc-500: #6B6F76;
+  --color-zinc-600: #494d53;
+  --color-zinc-700: #272A30;
+  --color-zinc-800: #2E3138;
+  --color-zinc-900: #1F2126;
+  --color-zinc-950: #1b1c21;
+  --color-amber-50: #c9daed;
+  --color-amber-100: #b1ceec;
+  --color-amber-200: #82b5ea;
+  --color-amber-300: #4796e7;
+  --color-amber-400: #0071E3;
+  --color-amber-500: #0071E3;
+  --color-amber-600: #6CB2FF;
+  --color-amber-700: #578bc6;
+  --color-amber-800: #456c98;
+  --color-amber-900: #344d6b;
+  --color-amber-950: #273649;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 12px;
+  --radius-3xl: 12px;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-md: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-lg: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-xl: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-2xl: 0 1px 2px rgba(0,0,0,0.4);
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-serif: "Inter", system-ui, sans-serif;
+  --font-mono: "Inter", system-ui, sans-serif;
+  --font-reading: "Newsreader", Georgia, serif;
+  --lq-font-lyric: "Newsreader", Georgia, serif;
+  --lq-bg: #16171B;
+  --lq-surface: #1F2126;
+  --lq-elevated: #272A30;
+  --lq-keyline: #2E3138;
+  --lq-ink: #ECEDEF;
+  --lq-ink-rgb: 236 237 239;
+  --lq-muted: #9A9EA6;
+  --lq-accent: #0071E3;
+  --lq-accent-strong: #6CB2FF;
+  --lq-accent-rgb: 0 113 227;
+  --lq-on-accent: #FFFFFF;
+  --lq-cta: #0071E3;
+  --lq-cta-hover: #2B8CF0;
+  --lq-on-cta: #FFFFFF;
+  --lq-glass: rgb(31 33 38 / 0.86);
+  --lq-tracking: -0.005em;
+}
+:root[data-theme="mind-dark"] {
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+}
+:root[data-theme="mind-dark"] [data-lq="title"] {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+:root[data-theme="mind-dark"] [data-lq="section-label"] {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+:root[data-theme="mind-dark"] [data-lq="lyric"] {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0;
+  font-family: var(--font-reading);
+}
+:root[data-theme="mind-dark"] [data-lq="karaoke-line"] {
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  font-family: var(--font-reading);
+}
+:root[data-theme="mind-dark"] [data-lq="time-pill"] {
+  border-radius: 9999px;
+  font-weight: 500;
+  font-family: var(--font-sans);
+  background-color: #17304F;
+  color: #6CB2FF;
+}
+
 /* Font pair: IBM Plex (IBM Plex Sans + IBM Plex Mono) */
 html:root[data-font="plex"] {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
@@ -1060,6 +1290,15 @@ html:root[data-font="archivo"] {
 html:root[data-font="archivo"] [data-lq="section-label"],
 html:root[data-font="archivo"] [data-lq="time-pill"] {
   font-stretch: 125%;
+}
+
+/* Font pair: Inter + Newsreader (Inter + Inter) */
+html:root[data-font="newsreader"] {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Inter", system-ui, sans-serif;
+  --font-serif: "Inter", system-ui, sans-serif;
+  --font-mono: "Inter", system-ui, sans-serif;
+  --font-reading: "Newsreader", Georgia, serif;
 }
 
 html:root[data-font] [data-lq="lyric"],

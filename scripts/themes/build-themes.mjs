@@ -177,7 +177,7 @@ const stack = (f, kind) => `"${f}", ${kind === 'mono' ? 'ui-monospace, monospace
 const fontCss = (data.fonts?.pairs || [])
   .map(
     (p) =>
-      `/* Font pair: ${p.label} (${p.ui} + ${p.labels}) */\nhtml:root[data-font="${p.id}"] {\n  --font-sans: ${stack(p.ui)};\n  --font-display: ${stack(p.ui)};\n  --font-serif: ${stack(p.ui)};\n  --font-mono: ${stack(p.labels, p.labels === p.ui ? 'sans' : 'mono')};\n}\n` +
+      `/* Font pair: ${p.label} (${p.ui} + ${p.labels}) */\nhtml:root[data-font="${p.id}"] {\n  --font-sans: ${stack(p.ui)};\n  --font-display: ${stack(p.ui)};\n  --font-serif: ${stack(p.ui)};\n  --font-mono: ${stack(p.labels, p.labels === p.ui ? 'sans' : 'mono')};\n${p.reading ? `  --font-reading: "${p.reading}", Georgia, serif;\n` : ''}}\n` +
       (p.labelStretch
         ? `html:root[data-font="${p.id}"] [data-lq="section-label"],\nhtml:root[data-font="${p.id}"] [data-lq="time-pill"] {\n  font-stretch: ${p.labelStretch};\n}\n`
         : ''),
