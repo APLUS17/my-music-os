@@ -30,6 +30,8 @@ export interface MindIndex {
     tfidf: Sparse[];
     themeVec: Sparse[];
     idf: Map<string, number>;
+    /** Mean embedding cosine across the library (0 without embeddings). */
+    embBase: number;
     /** Dense similarity matrix, row-major n*n, filled lazily for the whole set. */
     sim: Float32Array;
 }
@@ -100,6 +102,23 @@ function denseCos(a?: number[], b?: number[]): number | null {
     return na && nb ? d / Math.sqrt(na * nb) : null;
 }
 
+/** Share of the content score that comes from embeddings when every bit has one. */
+export let EMB_WEIGHT = 0.4;
+export function setEmbWeight(w: number) { EMB_WEIGHT = w; }
+
+/** Average pairwise embedding cosine (sampled for big libraries). */
+function embeddingBase(bits: Bit[]): number {
+    const withE = bits.filter(b => b.embedding?.length);
+    if (withE.length < 2) return 0;
+    let s = 0, c = 0;
+    const step = Math.max(1, Math.floor(withE.length / 200));
+    for (let i = 0; i < withE.length; i += step) for (let j = i + step; j < withE.length; j += step) {
+        const v = denseCos(withE[i].embedding, withE[j].embedding);
+        if (v !== null) { s += v; c++; }
+    }
+    return c ? Math.min(0.9, Math.max(0, s / c)) : 0;
+}
+
 function buildIdf(features: BitFeatures[]): Map<string, number> {
     const df = new Map<string, number>();
     for (const f of features) for (const t of f.terms.keys()) df.set(t, (df.get(t) ?? 0) + 1);
@@ -154,10 +173,13 @@ export function pairScore(ix: MindIndex, i: number, j: number): Pair {
 
     const text = dot(ix.tfidf[i], ix.tfidf[j]);
     const theme = dot(ix.themeVec[i], ix.themeVec[j]);
-    const emb = denseCos(A.embedding, B.embedding);
+    const raw = denseCos(A.embedding, B.embedding);
+    // Sentence models put unrelated lines around 0.1-0.3, not 0: rescale against this
+    // library's own average so "meaning" only counts above the background.
+    const emb = raw === null ? null : Math.max(0, (raw - ix.embBase) / (1 - ix.embBase));
     const content = emb === null
         ? 0.62 * text + 0.38 * theme
-        : 0.4 * text + 0.2 * theme + 0.4 * Math.max(0, emb);
+        : (1 - EMB_WEIGHT) * (0.62 * text + 0.38 * theme) + EMB_WEIGHT * emb;
 
     const rhyme = jaccard(fa.rhymes, fb.rhymes);
     const key = keyCloseness(fa.key, fb.key);
@@ -183,7 +205,7 @@ export function pairScore(ix: MindIndex, i: number, j: number): Pair {
         const t = topSharedTheme(ix.themeVec[i], ix.themeVec[j]);
         if (t) reasons.push({ kind: 'theme', theme: t });
     }
-    if (emb !== null && emb > 0.6 && text < 0.08) reasons.push({ kind: 'meaning' });
+    if (emb !== null && emb > 0.45 && text < 0.08) reasons.push({ kind: 'meaning' });
     if (rhyme > 0) reasons.push({ kind: 'rhyme' });
     if (key >= 0.8 && fa.key) reasons.push({ kind: 'key', key: keyName(fa.key) });
     if (tempo === 1 && fa.bpm) reasons.push({ kind: 'tempo', bpm: Math.round(fa.bpm) });
@@ -208,6 +230,7 @@ export function buildIndex(bits: Bit[]): MindIndex {
         themeVec: features.map(f => normalize(new Map(f.themes))),
         idf,
         sim: new Float32Array(sorted.length * sorted.length),
+        embBase: embeddingBase(sorted),
     };
     const n = sorted.length;
     for (let i = 0; i < n; i++) {

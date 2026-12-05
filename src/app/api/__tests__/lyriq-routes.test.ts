@@ -24,7 +24,7 @@ describe('/api/health', () => {
     it('reports transcription off without a key and keeps the other features off', async () => {
         delete process.env.GROQ_API_KEY;
         const body = await (await healthGET()).json();
-        expect(body).toEqual({ status: 'ok', ai: false, features: { transcription: false, arrangement: false, suggestions: false } });
+        expect(body).toEqual({ status: 'ok', ai: false, features: { transcription: false, arrangement: false, suggestions: false, embeddings: false } });
     });
     it('reports transcription on with a key', async () => {
         process.env.GROQ_API_KEY = 'gsk_test';

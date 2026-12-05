@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { keyCloseness, parseKey, tempoBand, tempoCloseness } from '../utils/mind/music';
 import { stem, terms, themesOf } from '../utils/mind/text';
 import { describeReason, placeBit, relatedTo, runMind, shuffleBit, bitsFromSessions } from '../utils/mind';
@@ -155,4 +155,44 @@ describe('accuracy benchmark', () => {
         runMind(big);
         expect(performance.now() - t).toBeLessThan(4000);
     });
+});
+
+describe('embeddings cache', () => {
+    it('fetches missing vectors once, caches them, and falls back cleanly', async () => {
+        const { withEmbeddings } = await import('../services/embeddings');
+        localStorage.clear();
+        const bits: Bit[] = [
+            { id: 'a', kind: 'line', text: 'porch light', createdAt: 0 },
+            { id: 'b', kind: 'line', text: 'ocean wave', createdAt: 0 },
+        ];
+        const fetchImpl = vi.fn(async (_u: unknown, init?: RequestInit) => {
+            const { texts } = JSON.parse(String(init?.body));
+            return new Response(JSON.stringify({ vectors: texts.map((_: string, i: number) => [i, 1]) }));
+        });
+        const first = await withEmbeddings(bits, { fetchImpl: fetchImpl as unknown as typeof fetch });
+        expect(first.map(b => b.embedding)).toEqual([[0, 1], [1, 1]]);
+        await withEmbeddings(bits, { fetchImpl: fetchImpl as unknown as typeof fetch });
+        expect(fetchImpl).toHaveBeenCalledTimes(1); // second run is all cache
+
+        localStorage.clear();
+        const down = vi.fn(async () => new Response('', { status: 503 }));
+        const plain = await withEmbeddings(bits, { fetchImpl: down as unknown as typeof fetch });
+        expect(plain.every(b => !b.embedding)).toBe(true);
+    });
+});
+
+// Live check of real embeddings against the labels. Run against a deployment with a key:
+// MIND_EMBED_URL=https://<preview>/api/embed npx vitest run src/lyriq/__tests__/mind.test.ts
+describe.skipIf(!process.env.MIND_EMBED_URL)('accuracy with live embeddings', () => {
+    it('scores both sets with meaning vectors', async () => {
+        const all = [...BENCH_BITS, ...HOLDOUT_BITS];
+        const vecs: number[][] = [];
+        for (let i = 0; i < all.length; i += 64) {
+            const res = await fetch(process.env.MIND_EMBED_URL!, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texts: all.slice(i, i + 64).map(b => [b.title ?? '', b.text].join('\n').trim()) }) });
+            vecs.push(...((await res.json()) as { vectors: number[][] }).vectors);
+        }
+        const E = new Map(all.map((b, i) => [b.id, vecs[i]]));
+        const add = (bs: typeof BENCH_BITS) => bs.map(b => ({ ...b, embedding: E.get(b.id) }));
+        console.log('tuning', scoreBench(add(BENCH_BITS)), 'held-out', scoreBench(add(HOLDOUT_BITS)));
+    }, 60_000);
 });
