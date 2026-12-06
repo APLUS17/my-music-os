@@ -367,7 +367,35 @@ body.lq {
 .lq-foot {
   padding: 72px 0 0;
   font-size: 13px;
+  line-height: 1.5;
+  color: var(--ash);
+}
+.lq-foot p {
+  margin: 0 0 6px;
+  max-width: 46ch;
+}
+
+/* Before and after, as an edit: the old way struck through, the song under it. */
+.lq-swap {
+  list-style: none;
+  margin: 56px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+}
+.lq-swap li {
+  display: grid;
+  gap: 2px;
+}
+.lq-swap del {
+  font-size: 17px;
   color: var(--slate);
+  text-decoration-thickness: 1.5px;
+}
+.lq-swap span {
+  font-size: clamp(21px, 5.6vw, 28px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
 }
 
 /* The dock: the app's collapsed player, pinned. Play runs the page, bars are the song, record starts one. */

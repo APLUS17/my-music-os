@@ -157,6 +157,13 @@ function LoopEdit() {
   );
 }
 
+/** Notes app + voice memos, then LYRIQ. Copy carried over from the AI Studio launch page (Comparison). */
+const SWAPS: [string, string][] = [
+  ["Lyrics here, takes there", "One song"],
+  ["A blank page", "Laid out from your beat"],
+  ["Scrubbing for the hook", "Lyrics timed to your take"],
+];
+
 type Line = { text: string; big?: boolean };
 
 const SONG: { id: SectionId; lines: Line[]; after?: React.ReactNode }[] = [
@@ -364,6 +371,14 @@ export default function LaunchSong() {
           Hum it over a beat. LYRIQ writes down what you sang, times every line, and splits the beat into parts you
           can loop.
         </p>
+        <ul className="lq-swap" aria-label="What changes">
+          {SWAPS.map(([was, now]) => (
+            <li key={now} data-line>
+              <del>{was}</del>
+              <span>{now}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {SONG.map((s) => (
@@ -386,7 +401,10 @@ export default function LaunchSong() {
         </section>
       ))}
 
-      <footer className="lq-foot">LYRIQ beta · 2026</footer>
+      <footer className="lq-foot">
+        <p>Songs are saved on your device. To time a take, its audio is sent to a transcription service.</p>
+        <p>LYRIQ beta · 2026</p>
+      </footer>
 
       <nav className="lq-dock" aria-label="Song playback">
         <button
