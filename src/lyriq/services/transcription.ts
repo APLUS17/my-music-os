@@ -82,6 +82,7 @@ async function transcribeWavPiece(
     headers['X-Written-Lyrics-B64'] = encodeUtf8Base64(writtenLyrics!.slice(0, 4000));
   }
 
+  const sentAt = performance.now();
   const res = await fetchWithTimeout(
     '/api/transcribe-audio',
     {
@@ -95,6 +96,10 @@ async function transcribeWavPiece(
   if (!res.ok) throw await readApiError(res);
 
   const data = (await res.json()) as { lines?: unknown };
+  // Latency breadcrumb for launch testing: total round trip vs time spent at Groq.
+  console.info(
+    `[lyriq] transcription ${Math.round(performance.now() - sentAt)} ms total, ${res.headers.get('Server-Timing') ?? 'groq n/a'}, ${Math.round(wav.size / 1024)} KB, ${hints.durationSec?.toFixed(1) ?? '?'} s take`
+  );
   if (!Array.isArray(data.lines)) return null;
 
   const phrases: SttPhrase[] = [];

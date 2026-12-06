@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
     if (prompt) form.append('prompt', prompt);
 
     let res: Response;
+    const groqStart = Date.now();
     try {
         res = await fetch(GROQ_URL, {
             method: 'POST',
@@ -66,5 +67,10 @@ export async function POST(req: NextRequest) {
     }
 
     const data = (await res.json()) as WhisperResponse;
-    return NextResponse.json({ lines: buildLinesFromWhisper(data, durationSec) });
+    const groqMs = Date.now() - groqStart;
+    // Visible in the browser's Network panel (Timing tab) and readable by the client, so take latency can be measured on real phones.
+    return NextResponse.json(
+        { lines: buildLinesFromWhisper(data, durationSec) },
+        { headers: { 'Server-Timing': `groq;dur=${groqMs}`, 'X-Audio-Bytes': String(audio.byteLength) } }
+    );
 }
