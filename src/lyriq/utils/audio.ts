@@ -561,7 +561,7 @@ export function encodeWAV(samples: Float32Array, sampleRate: number): Blob {
 // Microphone capture
 // ---------------------------------------------------------------------------
 
-export type RecorderWarning = 'silent' | 'clipped' | 'interrupted' | 'too-long';
+export type RecorderWarning = 'silent' | 'clipped' | 'interrupted' | 'too-long' | 'mic-lost';
 
 export interface RecordingResult {
   blob: Blob;
@@ -640,6 +640,8 @@ export interface StartOptions {
   onFirstChunk?: () => void;
   /** Fires if the recording hits MAX_RECORDING_SEC; the caller should stop it. */
   onLimit?: () => void;
+  /** Fires if the OS or browser ends the mic mid-take (call, Bluetooth unplug, permission revoked). The audio so far is kept; the caller should save the take. */
+  onMicLost?: () => void;
 }
 
 const WORKLET_SOURCE = `
@@ -709,6 +711,8 @@ export class UniversalVoiceRecorder {
   private limitFired = false;
   private opts: StartOptions = {};
   private onStateChange: (() => void) | null = null;
+  private micTrack: MediaStreamTrack | null = null;
+  private onTrackEnded: (() => void) | null = null;
 
   private static bindLifecycle(): void {
     if (UniversalVoiceRecorder.lifecycleBound || typeof window === 'undefined') return;
@@ -917,6 +921,19 @@ export class UniversalVoiceRecorder {
     };
     ctx.addEventListener('statechange', this.onStateChange);
 
+    // The mic itself can end mid-take (incoming call, Bluetooth unplugged, permission revoked).
+    // Without this the UI keeps showing "recording" over silence and the take is cut short unannounced.
+    const track = stream.getAudioTracks()[0];
+    if (track) {
+      this.micTrack = track;
+      this.onTrackEnded = () => {
+        if (!this.recording) return;
+        this.warnings.add('mic-lost');
+        this.opts.onMicLost?.();
+      };
+      track.addEventListener('ended', this.onTrackEnded);
+    }
+
     try {
       this.source = ctx.createMediaStreamSource(stream);
       try {
@@ -941,6 +958,9 @@ export class UniversalVoiceRecorder {
   }
 
   private cleanupCaptureGraph(): void {
+    if (this.micTrack && this.onTrackEnded) this.micTrack.removeEventListener('ended', this.onTrackEnded);
+    this.micTrack = null;
+    this.onTrackEnded = null;
     if (this.ctx && this.onStateChange) this.ctx.removeEventListener('statechange', this.onStateChange);
     this.onStateChange = null;
     try { this.node?.disconnect(); } catch { /* already disconnected */ }

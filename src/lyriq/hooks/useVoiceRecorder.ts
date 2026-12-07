@@ -371,7 +371,8 @@ export function useVoiceRecorder({
       seekAudioToTime(anchor, false);
 
       // Surface local capture warnings only; transcription runs silently in the background.
-      if (result.warnings.includes('silent')) showNotice('No input was detected on that take. Check your microphone and input level.', 'error');
+      if (result.warnings.includes('mic-lost')) { /* already told the singer when it happened */ }
+      else if (result.warnings.includes('silent')) showNotice('No input was detected on that take. Check your microphone and input level.', 'error');
       else if (result.warnings.includes('clipped')) showNotice('That take clipped. Lower your input level for a cleaner vocal.');
       else if (result.warnings.includes('interrupted')) showNotice('Audio was interrupted during that take (call, Siri or a device change).');
 
@@ -465,6 +466,10 @@ export function useVoiceRecorder({
         },
         onLimit: () => {
           showNotice('Reached the 15 minute limit. Saving your take.');
+          void finishRecording();
+        },
+        onMicLost: () => {
+          showNotice('The microphone stopped (a call, Bluetooth change or permission). Saving what you recorded so far.', 'error');
           void finishRecording();
         },
       });
