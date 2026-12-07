@@ -621,7 +621,7 @@ export default function SongbooksWeb({ items, mind, isMobile, onOpenCard, onWrit
             </button>
           </div>
           {focusItem.bit.text ? (
-            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.45] line-clamp-6" style={{ fontFamily: SERIF }}>{focusItem.bit.text}</p>
+            <p className="mt-2 whitespace-pre-line text-[15px] leading-[1.45]" style={{ fontFamily: SERIF }}>{focusItem.bit.text}</p>
           ) : null}
           <p className="mt-2 text-xs text-[var(--lq-muted)]">
             {pos.get(focusItem.bit.id)?.group.name ?? 'Just kept'} · {focusRelated.length} related
@@ -661,9 +661,6 @@ export default function SongbooksWeb({ items, mind, isMobile, onOpenCard, onWrit
 
           <button type="button" onClick={() => onWrite(focusItem.bit.id)} className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center rounded-full bg-[var(--lq-cta,#0071E3)] text-[15px] font-semibold text-[var(--lq-on-cta,#fff)] cursor-pointer">
             Write with this
-          </button>
-          <button type="button" onClick={() => onOpenCard(focusItem.bit.id)} className="mt-1 w-full py-2 text-center text-sm text-[var(--lq-muted)] underline-offset-4 hover:text-[var(--lq-ink)] hover:underline cursor-pointer">
-            Open the full card
           </button>
         </div>
       ) : null}
