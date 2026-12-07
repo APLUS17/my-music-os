@@ -315,9 +315,9 @@ export default function MindHome(props: MindHomeProps) {
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))]" data-testid="songbooks">
-          <div className="shrink-0 px-4 pt-1 pb-1">
-            <h2 className="text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Songbooks</h2>
-            <p className="text-xs text-[var(--lq-muted)]">
+          <div className="flex shrink-0 items-baseline gap-3 px-4 pt-1 pb-1.5">
+            <h2 className="text-[24px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Songbooks</h2>
+            <p className="min-w-0 truncate text-xs text-[var(--lq-muted)]">
               {mind ? `${mind.songbooks.length} ${mind.songbooks.length === 1 ? 'songbook' : 'songbooks'} · sorted by LYRIQ` : 'Sorting…'}
             </p>
           </div>
@@ -350,8 +350,9 @@ export default function MindHome(props: MindHomeProps) {
           );
         })}
       </nav>
-      {webFocused && tab === 'songbooks' ? null : (
+      {webFocused && tab === 'songbooks' && !isMobile ? null : (
         <AddFab
+          docked={isMobile && tab === 'songbooks'}
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
           onRecord={() => leaveFor(onQuickIdea)}

@@ -10,6 +10,8 @@ interface AddFabProps {
   onQuickLine?: () => void;
   /** Sit above a bottom tab bar instead of the screen edge. */
   raised?: boolean;
+  /** Sit inside the bottom tab bar (smaller, so it never covers the screen above). */
+  docked?: boolean;
   /** Draw attention to it (Get started walkthrough). */
   pulse?: boolean;
   /** Bump to open the menu from outside (walkthrough's last step). */
@@ -20,7 +22,7 @@ const row =
   'flex w-full min-h-[48px] items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-[var(--lq-ink)] transition-colors hover:bg-[rgb(var(--lq-ink-rgb)/0.08)] cursor-pointer';
 
 /** Centered pill at the bottom. Tap to open a small menu: Lyrics, Beats, Record. */
-export default function AddFab({ onLyrics, onBeats, onRecord, onQuickLine, raised = false, pulse = false, openRequest = 0 }: AddFabProps) {
+export default function AddFab({ onLyrics, onBeats, onRecord, onQuickLine, raised = false, docked = false, pulse = false, openRequest = 0 }: AddFabProps) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (openRequest > 0) setOpen(true);
@@ -47,7 +49,7 @@ export default function AddFab({ onLyrics, onBeats, onRecord, onQuickLine, raise
       </AnimatePresence>
 
       <div
-        className={`fixed ${raised ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]'} left-1/2 z-40 flex -translate-x-1/2 flex-col items-center`}
+        className={`fixed ${docked ? 'bottom-[calc(0.5rem+env(safe-area-inset-bottom))]' : raised ? 'bottom-[calc(4.5rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(1.25rem+env(safe-area-inset-bottom))]'} left-1/2 z-40 flex -translate-x-1/2 flex-col items-center`}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false);
         }}
@@ -111,7 +113,7 @@ export default function AddFab({ onLyrics, onBeats, onRecord, onQuickLine, raise
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => setOpen((v) => !v)}
-          className={`inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--lq-accent)] px-7 text-[15px] font-semibold text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer${pulse ? ' ring-4 ring-[var(--lq-accent)]/40 animate-pulse' : ''}`}
+          className={`inline-flex ${docked ? 'min-h-[44px] px-5' : 'min-h-[52px] px-7'} items-center gap-2 rounded-full bg-[var(--lq-accent)] text-[15px] font-semibold text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer${pulse ? ' ring-4 ring-[var(--lq-accent)]/40 animate-pulse' : ''}`}
         >
           {open ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
           {open ? 'Close' : 'Add'}
