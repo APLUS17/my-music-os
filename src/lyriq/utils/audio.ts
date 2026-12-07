@@ -557,6 +557,64 @@ export function encodeWAV(samples: Float32Array, sampleRate: number): Blob {
   return new Blob([view], { type: 'audio/wav' });
 }
 
+/** Longest piece of a take sent in one transcription request (16 kHz mono WAV: ~3.2 MB, under Vercel's 4.5 MB body limit). */
+export const TRANSCRIBE_CHUNK_SEC = 100;
+
+/**
+ * Splits a 16-bit mono PCM WAV (as made by `encodeWAV`) into pieces of about `maxChunkSec`, cutting at the
+ * quietest moment within a few seconds of each target so a word isn't sliced in half. A WAV that already fits
+ * comes back as one piece, untouched. `startSec` is where each piece begins in the original.
+ */
+export function splitTranscriptionWav(
+  wav: ArrayBuffer,
+  maxChunkSec = TRANSCRIBE_CHUNK_SEC
+): { startSec: number; wav: Blob }[] {
+  const view = new DataView(wav);
+  const sampleRate = wav.byteLength >= 44 ? view.getUint32(24, true) : 0;
+  const total = Math.max(0, Math.floor((wav.byteLength - 44) / 2));
+  if (!sampleRate || total / sampleRate <= maxChunkSec * 1.05) {
+    return [{ startSec: 0, wav: new Blob([wav], { type: 'audio/wav' }) }];
+  }
+
+  const pcm = new Int16Array(wav, 44, total);
+  const maxChunk = Math.floor(maxChunkSec * sampleRate);
+  const searchRadius = Math.floor(6 * sampleRate);
+  const win = Math.floor(0.25 * sampleRate);
+  const hop = Math.floor(0.05 * sampleRate);
+
+  const quietestNear = (target: number): number => {
+    let best = target;
+    let bestEnergy = Infinity;
+    const from = Math.max(win, target - searchRadius);
+    const to = Math.min(total - win, target + searchRadius);
+    for (let c = from; c <= to; c += hop) {
+      let e = 0;
+      for (let i = c - win / 2; i < c + win / 2; i += 8) e += Math.abs(pcm[i]);
+      if (e < bestEnergy) { bestEnergy = e; best = c; }
+    }
+    return best;
+  };
+
+  const cuts: number[] = [0];
+  while (total - cuts[cuts.length - 1] > maxChunk * 1.05) {
+    cuts.push(quietestNear(cuts[cuts.length - 1] + maxChunk));
+  }
+  cuts.push(total);
+
+  const out: { startSec: number; wav: Blob }[] = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const slice = pcm.subarray(cuts[i], cuts[i + 1]);
+    const buf = new ArrayBuffer(44 + slice.length * 2);
+    new Uint8Array(buf).set(new Uint8Array(wav, 0, 44));
+    const v = new DataView(buf);
+    v.setUint32(4, 36 + slice.length * 2, true);
+    v.setUint32(40, slice.length * 2, true);
+    new Int16Array(buf, 44, slice.length).set(slice);
+    out.push({ startSec: cuts[i] / sampleRate, wav: new Blob([buf], { type: 'audio/wav' }) });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Microphone capture
 // ---------------------------------------------------------------------------
