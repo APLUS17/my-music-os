@@ -21,6 +21,8 @@ export interface FontPair {
   ui: string;
   /** Section labels, time pills */
   labels: string;
+  /** Optional serif for reading text (home cards, big italic headings). */
+  reading?: string;
   href: string;
 }
 

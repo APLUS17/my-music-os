@@ -108,9 +108,9 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
               <FontRow
                 key={p.id}
                 label={p.ui}
-                hint={p.labels === p.ui ? `${p.ui} labels` : `+ ${p.labels}`}
+                hint={p.reading ? `+ ${p.reading}` : p.labels === p.ui ? `${p.ui} labels` : `+ ${p.labels}`}
                 uiFont={p.ui}
-                labelFont={p.labels}
+                labelFont={p.reading ?? p.labels}
                 on={font === p.id}
                 onPick={() => setFontPair(p.id)}
               />

@@ -379,11 +379,11 @@ export default function OnboardingFlow({
           onSkip={undefined}
           eyebrow={
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-[13px] font-semibold text-amber-500">
-              <Check className="h-3.5 w-3.5" strokeWidth={3} /> Saved to Ideas
+              <Check className="h-3.5 w-3.5" strokeWidth={3} /> Saved
             </span>
           }
           title="Name your idea"
-          primaryLabel="Open my idea"
+          primaryLabel="Go to my songbook"
           onPrimary={() => onFinish({ goals, title: title.trim(), saved: true })}
         >
           <SavedCard line={savedLine} beatName={selectedBeatName} />

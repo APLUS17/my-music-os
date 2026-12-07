@@ -40,10 +40,14 @@ export function groqKey(): string {
     return process.env.GROQ_API_KEY ?? '';
 }
 
-/** What this deployment can do. Only transcription is wired (Groq); the rest stay local. */
+export function geminiKey(): string {
+    return process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY || '';
+}
+
+/** What this deployment can do. Transcription (Groq) and embeddings (Gemini); the rest stay local. */
 export function serverFeatures() {
     const transcription = Boolean(groqKey());
-    return { transcription, arrangement: false, suggestions: false };
+    return { transcription, arrangement: false, suggestions: false, embeddings: Boolean(geminiKey()) };
 }
 
 export function decodeBase64Utf8(b64: string | null): string {
