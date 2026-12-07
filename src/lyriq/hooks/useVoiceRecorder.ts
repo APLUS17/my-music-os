@@ -19,7 +19,7 @@ import { UniversalVoiceRecorder, computeRecordingAnchorSec, resolveAutoLatencySe
 import { transcribeTakeBatch } from '../services/transcription';
 import { checkAiHealth } from '../services/ai';
 import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '../utils/mixer';
-import type { SyncSettings } from '../utils/settings';
+import { hasChosenMonitoring, markMonitoringChosen, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
 import type { SectionTiming } from '../utils/timeline';
 import { timeTakeLyrics, type VocalMap } from '../utils/lyricAlign';
@@ -63,6 +63,11 @@ export interface UseVoiceRecorderOptions {
   addTakeToSection: (sectionId: string, take: Take) => void;
   patchTake: (sectionId: string, takeId: string, patch: Partial<Take>) => void;
   showNotice: (text: string, tone?: 'info' | 'error') => void;
+  /**
+   * Asks the singer, once, whether they have headphones in. Resolves true for headphones (clean,
+   * unprocessed mic) or false for speakers (echo cancellation on, so the beat bleeds less into the take).
+   */
+  chooseMonitoring?: () => Promise<boolean>;
 }
 
 export interface UseVoiceRecorderReturn {
@@ -103,6 +108,7 @@ export function useVoiceRecorder({
   addTakeToSection,
   patchTake,
   showNotice,
+  chooseMonitoring,
 }: UseVoiceRecorderOptions): UseVoiceRecorderReturn {
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [isCountingDown, setIsCountingDown] = useState<boolean>(false);
@@ -371,7 +377,8 @@ export function useVoiceRecorder({
       seekAudioToTime(anchor, false);
 
       // Surface local capture warnings only; transcription runs silently in the background.
-      if (result.warnings.includes('silent')) showNotice('No input was detected on that take. Check your microphone and input level.', 'error');
+      if (result.warnings.includes('mic-lost')) { /* already told the singer when it happened */ }
+      else if (result.warnings.includes('silent')) showNotice('No input was detected on that take. Check your microphone and input level.', 'error');
       else if (result.warnings.includes('clipped')) showNotice('That take clipped. Lower your input level for a cleaner vocal.');
       else if (result.warnings.includes('interrupted')) showNotice('Audio was interrupted during that take (call, Siri or a device change).');
 
@@ -467,6 +474,10 @@ export function useVoiceRecorder({
           showNotice('Reached the 15 minute limit. Saving your take.');
           void finishRecording();
         },
+        onMicLost: () => {
+          showNotice('The microphone stopped (a call, Bluetooth change or permission). Saving what you recorded so far.', 'error');
+          void finishRecording();
+        },
       });
 
       setIsRecording(true);
@@ -505,6 +516,13 @@ export function useVoiceRecorder({
       const list = sectionsRef.current;
       const targetSec = list.find(s => s.id === (requestedSectionId ?? activeSectionIdRef.current)) || list[0];
       if (!targetSec) return;
+
+      // First take over a beat: ask once, because the default (no echo cancellation) lets a speaker-played beat into the vocal.
+      if (chooseMonitoring && importedBeatRef.current?.audioUrl && !hasChosenMonitoring()) {
+        const headphones = await chooseMonitoring();
+        markMonitoringChosen();
+        settingsRef.current = { ...settingsRef.current, headphones };
+      }
 
       // Ask for the mic on the tap itself so the permission prompt appears now, not mid count-in.
       try {
@@ -610,6 +628,7 @@ export function useVoiceRecorder({
     setIsGlobalPlaying,
     globalBeatAudioRef,
     isCountingDownRef,
+    chooseMonitoring,
   ]);
 
   const handleToggleRecord = useCallback(async (requestedSectionId?: string) => {

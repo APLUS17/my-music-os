@@ -581,6 +581,20 @@ export default function App() {
     );
   }, []);
 
+  // One-time "Headphones in?" question before the first take over a beat (see useVoiceRecorder).
+  const [monitoringPrompt, setMonitoringPrompt] = useState<((headphones: boolean) => void) | null>(null);
+  const chooseMonitoring = useCallback(
+    () =>
+      new Promise<boolean>(resolve => {
+        setMonitoringPrompt(() => (headphones: boolean) => {
+          updateSyncSettings({ headphones });
+          setMonitoringPrompt(null);
+          resolve(headphones);
+        });
+      }),
+    [updateSyncSettings]
+  );
+
   const {
     isCountingDown,
     countdownVal,
@@ -616,6 +630,7 @@ export default function App() {
     addTakeToSection,
     patchTake,
     showNotice,
+    chooseMonitoring,
   });
 
   const currentlyPlayingSection = useMemo(() => {
@@ -2199,6 +2214,39 @@ export default function App() {
             onToggleSectionLoop={onSectionCycleLoop}
             isBlankSong={isBlankSong}
           />
+
+          {/* One-time monitoring question: headphones keep the vocal clean, speakers need echo cancellation. */}
+          {monitoringPrompt && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 lq-backdrop-in"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="monitoring-modal-title"
+            >
+              <div className="lq-sheet-in w-full max-w-sm rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
+                <h3 id="monitoring-modal-title" className="text-base font-semibold tracking-tight">Headphones in?</h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
+                  On the phone speaker the beat leaks into your vocal. We'll switch on echo cancellation so your lyrics transcribe cleanly. You can change this later in Sync settings.
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => monitoringPrompt(true)}
+                    className="min-h-[48px] rounded-xl bg-white/8 border border-white/12 text-sm font-medium cursor-pointer"
+                  >
+                    Yes, headphones
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => monitoringPrompt(false)}
+                    className="min-h-[48px] rounded-xl bg-amber-500 text-black text-sm font-semibold cursor-pointer"
+                  >
+                    No, speaker
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
           {pendingReanalysis && (

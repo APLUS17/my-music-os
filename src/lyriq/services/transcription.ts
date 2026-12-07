@@ -1,4 +1,4 @@
-import { blobToTranscriptionWav } from '../utils/audio';
+import { blobToTranscriptionWav, splitTranscriptionWav } from '../utils/audio';
 import type { SttPhrase } from '../types';
 import { fetchWithTimeout, readApiError } from './ai';
 
@@ -40,17 +40,49 @@ export async function transcribeTakeBatch(
     throw new DOMException('The operation was aborted.', 'AbortError');
   }
 
+  // Long takes are sent in ~100 s pieces (the host rejects bodies over 4.5 MB, ~2m20s of audio), two at a time.
+  const pieces = splitTranscriptionWav(await wav.arrayBuffer());
+  if (pieces.length === 1) {
+    return transcribeWavPiece(wav, hints.durationSec, hints.writtenLyrics, signal);
+  }
+
+  const results: (SttPhrase[] | null)[] = new Array(pieces.length).fill(null);
+  let next = 0;
+  const worker = async () => {
+    while (next < pieces.length) {
+      const idx = next++;
+      const piece = pieces[idx];
+      const pieceSec = (piece.wav.size - 44) / 2 / 16000;
+      const phrases = await transcribeWavPiece(piece.wav, pieceSec, hints.writtenLyrics, signal);
+      results[idx] = phrases
+        ? phrases.map(p => ({ ...p, startSec: p.startSec + piece.startSec, endSec: p.endSec + piece.startSec }))
+        : null;
+    }
+  };
+  await Promise.all([worker(), worker()]);
+
+  const merged = results.flatMap(r => r ?? []).sort((a, b) => a.startSec - b.startSec);
+  return merged.length > 0 ? merged : null;
+}
+
+async function transcribeWavPiece(
+  wav: Blob,
+  durationSec: number | undefined,
+  writtenLyrics: string | undefined,
+  signal?: AbortSignal
+): Promise<SttPhrase[] | null> {
   const headers: Record<string, string> = {
     'Content-Type': 'audio/wav',
   };
-  if (hints.durationSec !== undefined && Number.isFinite(hints.durationSec)) {
-    headers['X-Audio-Duration-Sec'] = String(hints.durationSec);
+  if (durationSec !== undefined && Number.isFinite(durationSec)) {
+    headers['X-Audio-Duration-Sec'] = String(durationSec);
   }
-  const trimmedLyrics = hints.writtenLyrics?.trim();
+  const trimmedLyrics = writtenLyrics?.trim();
   if (trimmedLyrics) {
-    headers['X-Written-Lyrics-B64'] = encodeUtf8Base64(hints.writtenLyrics!.slice(0, 4000));
+    headers['X-Written-Lyrics-B64'] = encodeUtf8Base64(writtenLyrics!.slice(0, 4000));
   }
 
+  const sentAt = performance.now();
   const res = await fetchWithTimeout(
     '/api/transcribe-audio',
     {
@@ -64,6 +96,10 @@ export async function transcribeTakeBatch(
   if (!res.ok) throw await readApiError(res);
 
   const data = (await res.json()) as { lines?: unknown };
+  // Latency breadcrumb for launch testing: total round trip vs time spent at Groq.
+  console.info(
+    `[lyriq] transcription ${Math.round(performance.now() - sentAt)} ms total, ${res.headers.get('Server-Timing') ?? 'groq n/a'}, ${Math.round(wav.size / 1024)} KB, ${durationSec?.toFixed(1) ?? '?'} s`
+  );
   if (!Array.isArray(data.lines)) return null;
 
   const phrases: SttPhrase[] = [];
