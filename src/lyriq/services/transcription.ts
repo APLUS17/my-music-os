@@ -98,7 +98,7 @@ async function transcribeWavPiece(
   const data = (await res.json()) as { lines?: unknown };
   // Latency breadcrumb for launch testing: total round trip vs time spent at Groq.
   console.info(
-    `[lyriq] transcription ${Math.round(performance.now() - sentAt)} ms total, ${res.headers.get('Server-Timing') ?? 'groq n/a'}, ${Math.round(wav.size / 1024)} KB, ${hints.durationSec?.toFixed(1) ?? '?'} s take`
+    `[lyriq] transcription ${Math.round(performance.now() - sentAt)} ms total, ${res.headers.get('Server-Timing') ?? 'groq n/a'}, ${Math.round(wav.size / 1024)} KB, ${durationSec?.toFixed(1) ?? '?'} s`
   );
   if (!Array.isArray(data.lines)) return null;
 
