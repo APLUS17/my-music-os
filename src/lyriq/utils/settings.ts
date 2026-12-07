@@ -35,6 +35,24 @@ export const LYRIC_OFFSET_RANGE_MS = 1000;
 export const RECORDING_LATENCY_MAX_MS = 500;
 
 const STORAGE_KEY = 'lyriq.syncSettings.v1';
+const MONITORING_CHOSEN_KEY = 'lyriq.monitoring.chosen.v1';
+
+/** True once the singer has said whether they record on headphones or speakers. */
+export function hasChosenMonitoring(): boolean {
+  try {
+    return window.localStorage.getItem(MONITORING_CHOSEN_KEY) === '1';
+  } catch {
+    return true; // storage blocked: don't nag on every take
+  }
+}
+
+export function markMonitoringChosen(): void {
+  try {
+    window.localStorage.setItem(MONITORING_CHOSEN_KEY, '1');
+  } catch {
+    /* non-fatal */
+  }
+}
 
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));

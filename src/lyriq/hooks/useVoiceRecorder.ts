@@ -19,7 +19,7 @@ import { UniversalVoiceRecorder, computeRecordingAnchorSec, resolveAutoLatencySe
 import { transcribeTakeBatch } from '../services/transcription';
 import { checkAiHealth } from '../services/ai';
 import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '../utils/mixer';
-import type { SyncSettings } from '../utils/settings';
+import { hasChosenMonitoring, markMonitoringChosen, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
 import type { SectionTiming } from '../utils/timeline';
 import { timeTakeLyrics, type VocalMap } from '../utils/lyricAlign';
@@ -63,6 +63,11 @@ export interface UseVoiceRecorderOptions {
   addTakeToSection: (sectionId: string, take: Take) => void;
   patchTake: (sectionId: string, takeId: string, patch: Partial<Take>) => void;
   showNotice: (text: string, tone?: 'info' | 'error') => void;
+  /**
+   * Asks the singer, once, whether they have headphones in. Resolves true for headphones (clean,
+   * unprocessed mic) or false for speakers (echo cancellation on, so the beat bleeds less into the take).
+   */
+  chooseMonitoring?: () => Promise<boolean>;
 }
 
 export interface UseVoiceRecorderReturn {
@@ -103,6 +108,7 @@ export function useVoiceRecorder({
   addTakeToSection,
   patchTake,
   showNotice,
+  chooseMonitoring,
 }: UseVoiceRecorderOptions): UseVoiceRecorderReturn {
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [isCountingDown, setIsCountingDown] = useState<boolean>(false);
@@ -511,6 +517,13 @@ export function useVoiceRecorder({
       const targetSec = list.find(s => s.id === (requestedSectionId ?? activeSectionIdRef.current)) || list[0];
       if (!targetSec) return;
 
+      // First take over a beat: ask once, because the default (no echo cancellation) lets a speaker-played beat into the vocal.
+      if (chooseMonitoring && importedBeatRef.current?.audioUrl && !hasChosenMonitoring()) {
+        const headphones = await chooseMonitoring();
+        markMonitoringChosen();
+        settingsRef.current = { ...settingsRef.current, headphones };
+      }
+
       // Ask for the mic on the tap itself so the permission prompt appears now, not mid count-in.
       try {
         await UniversalVoiceRecorder.prepareMicStream({ headphones: settingsRef.current.headphones });
@@ -615,6 +628,7 @@ export function useVoiceRecorder({
     setIsGlobalPlaying,
     globalBeatAudioRef,
     isCountingDownRef,
+    chooseMonitoring,
   ]);
 
   const handleToggleRecord = useCallback(async (requestedSectionId?: string) => {
