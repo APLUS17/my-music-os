@@ -9,9 +9,32 @@ const MAX_AUDIO_BYTES = 12_000_000;
 const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const GROQ_MODEL = 'whisper-large-v3-turbo';
 
+/** Container formats Groq accepts, keyed by MIME type. The web app sends WAV; the Expo app sends m4a. */
+const AUDIO_EXTENSIONS: Record<string, string> = {
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/wave': 'wav',
+    'audio/mp4': 'm4a',
+    'audio/m4a': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/aac': 'm4a',
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/webm': 'webm',
+    'audio/ogg': 'ogg',
+    'audio/flac': 'flac',
+};
+
+/** Picks the upload's type and file extension from the request; anything unknown is treated as WAV. */
+function audioKind(contentType: string | null): { mime: string; ext: string } {
+    const mime = (contentType ?? '').split(';')[0].trim().toLowerCase();
+    const ext = AUDIO_EXTENSIONS[mime];
+    return ext ? { mime, ext } : { mime: 'audio/wav', ext: 'wav' };
+}
+
 /**
  * Timed, line-by-line transcription of a vocal take, via Groq Whisper.
- * Body: raw `audio/wav`. Headers: `X-Audio-Duration-Sec`, `X-Written-Lyrics-B64`.
+ * Body: raw audio (`audio/wav` from the web app, `audio/mp4` / m4a from the Expo app). Headers: `X-Audio-Duration-Sec`, `X-Written-Lyrics-B64`.
  * Response: `{ lines: [{ text, startSec, endSec }] }`.
  */
 export async function POST(req: NextRequest) {
@@ -30,7 +53,8 @@ export async function POST(req: NextRequest) {
     const prompt = lyricsToPrompt(decodeBase64Utf8(req.headers.get('x-written-lyrics-b64')));
 
     const form = new FormData();
-    form.append('file', new Blob([audio], { type: 'audio/wav' }), 'take.wav');
+    const { mime, ext } = audioKind(req.headers.get('content-type'));
+    form.append('file', new Blob([audio], { type: mime }), `take.${ext}`);
     form.append('model', GROQ_MODEL);
     form.append('response_format', 'verbose_json');
     form.append('timestamp_granularities[]', 'word');

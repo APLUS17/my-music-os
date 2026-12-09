@@ -93,6 +93,19 @@ describe('/api/transcribe-audio', () => {
         expect(form.get('file')).toBeInstanceOf(Blob);
     });
 
+    it('keeps the upload\'s own format (m4a from the Expo app) and falls back to wav for unknown types', async () => {
+        const fetchMock = vi.fn().mockImplementation(async () => groqOk({ segments: [] }));
+        vi.stubGlobal('fetch', fetchMock);
+        await transcribePOST(post(wavBody(), { 'content-type': 'audio/mp4' }));
+        const m4a = (fetchMock.mock.calls[0][1].body as FormData).get('file') as File;
+        expect(m4a.name).toBe('take.m4a');
+        expect(m4a.type).toBe('audio/mp4');
+
+        await transcribePOST(post(wavBody(), { 'content-type': 'application/octet-stream' }));
+        const other = (fetchMock.mock.calls[1][1].body as FormData).get('file') as File;
+        expect(other.name).toBe('take.wav');
+    });
+
     it('omits the prompt when no lyrics were written', async () => {
         const fetchMock = vi.fn().mockResolvedValue(groqOk({ segments: [] }));
         vi.stubGlobal('fetch', fetchMock);
