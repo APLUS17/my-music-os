@@ -33,6 +33,7 @@ import {
   createImmediateBeat,
   createStarterBeats,
   decodeBeatFile,
+  pickNameTempo,
   resolveLocalBeatArrangement,
   validateBeatFile,
 } from './services/beatImport';
@@ -1007,15 +1008,30 @@ export default function App() {
           (beat.bpmSource === 'filename' || beat.bpmSource === 'manual') && beat.bpm && beat.bpm >= 40 && beat.bpm <= 240
             ? beat.bpm
             : undefined;
-        const result = await analyzeBeatStructure(audio, userBpm);
+        let result = await analyzeBeatStructure(audio, userBpm);
         if (token !== beatAnalysisTokenRef.current || controller.signal.aborted) return;
         if (!result || result.sections.length === 0) {
           throw new Error('Could not decode this beat for arrangement analysis.');
         }
+        // A bare tempo in the file name ("x 130 Bm") that fits the measured tempo (1/2, 2/3, 3/4, 4/3, 3/2, 2x)
+        // is the real one: re-cut at that tempo instead of asking the user.
+        let nameTempo: number | undefined;
+        if (!userBpm) {
+          nameTempo = pickNameTempo(options.fileName ?? beat.name, result.bpm);
+          if (nameTempo && Math.abs(nameTempo - result.bpm) > 0.5) {
+            const redo = await analyzeBeatStructure(audio, nameTempo);
+            if (token !== beatAnalysisTokenRef.current || controller.signal.aborted) return;
+            if (redo && redo.sections.length > 0) result = redo;
+            else nameTempo = undefined;
+          } else {
+            nameTempo = undefined;
+          }
+        }
 
         const duration = result.durationSec || beat.duration;
-        const finalBpm = userBpm ?? result.bpm;
-        const effectiveConfidence = userBpm ? 1 : result.gridConfidence;
+        const knownBpm = userBpm ?? nameTempo;
+        const finalBpm = knownBpm ?? result.bpm;
+        const effectiveConfidence = knownBpm ? 1 : result.gridConfidence;
         const effectiveOrigin = result.gridOriginSec;
         const grid: BeatGrid = { bpm: finalBpm, gridOriginSec: effectiveOrigin, confidence: effectiveConfidence };
         const snappedSections =
@@ -1030,7 +1046,7 @@ export default function App() {
         cacheBeatMetadata(beat.id, {
           bpm: finalBpm,
           bpmConfidence: effectiveConfidence,
-          bpmSource: userBpm ? beat.bpmSource : 'detected',
+          bpmSource: userBpm ? beat.bpmSource : nameTempo ? 'filename' : 'detected',
           gridOriginSec: effectiveOrigin,
           arrangement: finalAnalysis,
         });
@@ -1195,6 +1211,20 @@ export default function App() {
     if (!activeBeat || isBusyRecording()) return;
     void runBackgroundBeatAnalysis(activeBeat, { explicit: true });
   }, [runBackgroundBeatAnalysis]);
+
+  /** Half / double / typed tempo for the loaded beat: keep it as the user's tempo and re-cut the sections. */
+  const handleSetBeatTempo = useCallback(
+    (nextBpm: number) => {
+      const activeBeat = importedBeatRef.current;
+      if (!activeBeat || isBusyRecording()) return;
+      if (!(nextBpm >= 40 && nextBpm <= 240)) return;
+      const next: ImportedBeat = { ...activeBeat, bpm: nextBpm, bpmSource: 'manual', bpmConfidence: 1 };
+      cacheBeatMetadata(activeBeat.id, { bpm: nextBpm, bpmSource: 'manual', bpmConfidence: 1 });
+      setBpm(nextBpm);
+      void runBackgroundBeatAnalysis(next, { explicit: true });
+    },
+    [cacheBeatMetadata, runBackgroundBeatAnalysis]
+  );
 
   const handleConfirmReanalysis = useCallback(
     (mode: 'markers-only' | 'replace-layout') => {
@@ -2113,6 +2143,7 @@ export default function App() {
             onOpenLibrary={handleOpenLibrary}
             isAnalyzingBeatExternal={isAnalyzingBeatBg}
             onReanalyzeBeat={handleExplicitReanalyzeBeat}
+            onSetBeatTempo={handleSetBeatTempo}
             hideBeatButton={hasNoBeatOrTakes}
           />
 

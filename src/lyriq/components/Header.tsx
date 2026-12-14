@@ -68,6 +68,8 @@ interface HeaderProps {
   isAnalyzingBeatExternal?: boolean;
   /** Triggers explicit non-destructive re-analysis of the active beat. */
   onReanalyzeBeat?: () => void;
+  /** Half / double the beat's tempo and re-cut its sections. */
+  onSetBeatTempo?: (bpm: number) => void;
   /** Blank song (no beat, no take): the dock shows its own upload button, so the header drops "Add Beat". */
   hideBeatButton?: boolean;
 }
@@ -99,6 +101,7 @@ function Header({
   onExitReorderMode,
   isAnalyzingBeatExternal = false,
   onReanalyzeBeat,
+  onSetBeatTempo,
   hideBeatButton = false,
 }: HeaderProps) {
   const [isSessionDropdownOpen, setIsSessionDropdownOpen] = useState(false);
@@ -577,6 +580,31 @@ function Header({
                           </h4>
                           <div className="flex items-center gap-2 text-[11px] font-mono opacity-80 mt-1">
                             <span>{importedBeat.bpm || bpm} BPM</span>
+                            {onSetBeatTempo &&
+                              !importedBeat.isStarter &&
+                              importedBeat.bpmSource === 'detected' &&
+                              importedBeat.bpm &&
+                              (importedBeat.bpmConfidence ?? 1) < 0.6 && (
+                                <>
+                                  <span title="The tempo may be off. Pick half or double.">?</span>
+                                  <button
+                                    type="button"
+                                    disabled={isTakeInProgress}
+                                    onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 50) / 100)}
+                                    className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
+                                  >
+                                    Half
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isTakeInProgress}
+                                    onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 200) / 100)}
+                                    className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
+                                  >
+                                    Double
+                                  </button>
+                                </>
+                              )}
                             <span>&bull;</span>
                             <span>{formatDuration(importedBeat.duration)}</span>
                           </div>
