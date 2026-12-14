@@ -224,8 +224,12 @@ export function sectionsFromPrepared(prep: ReturnType<typeof prepareStructure>, 
     segs = [...segs.slice(0, a), ...bodySegs, ...segs.slice(b + 1)];
     groupIds = [...groupIds.slice(0, a), ...bodySegs.map(() => groupIds[a]), ...groupIds.slice(b + 1)];
   }
-  // Neighbours that repeat join up (8 + 8 bars of the same loop is one 16-bar section).
-  ({ segs, groups: groupIds } = mergeRepeats(segs, groupIds, barsOf(segs), segParams.maxBars));
+  // Neighbours that repeat join up (8 + 8 bars of the same loop is one 16-bar section). When the
+  // music itself changed between blocks, matching neighbours may join up to twice that (16 + 16 is
+  // one 32-bar section) so a repeated part is not shown as a run of identical Verses. A beat that
+  // is one loop throughout keeps its regular 16-bar blocks: those are the writable ones.
+  const mergeCap = loopSpan ? segParams.maxBars : segParams.maxBars * 2;
+  ({ segs, groups: groupIds } = mergeRepeats(segs, groupIds, barsOf(segs), mergeCap));
   // Letters in order of first appearance.
   const letterOf = new Map<number, number>();
   groupIds.forEach(g => { if (!letterOf.has(g)) letterOf.set(g, letterOf.size); });

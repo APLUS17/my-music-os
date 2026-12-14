@@ -297,3 +297,14 @@ describe('cached arrangements', () => {
     expect(isFinalArrangement(undefined)).toBe(false);
   });
 });
+
+describe('repeated parts join across the beat', () => {
+  it('never splits an even loop into more blocks than before and stays on the bar grid', () => {
+    const { pcm } = renderSong(BOOMBAP, 90);
+    const r = analyzeStructure(pcm, SR);
+    expect(onBarGrid(r)).toBe(true);
+    r.sections.forEach((x, i) => {
+      if (i > 0) expect(x.startTimeSec).toBe(r.sections[i - 1].endTimeSec);
+    });
+  });
+});

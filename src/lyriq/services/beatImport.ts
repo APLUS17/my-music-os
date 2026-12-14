@@ -16,6 +16,31 @@ export function parseBpmFromFilename(name: string): number | undefined {
   return n >= 40 && n <= 240 ? n : undefined;
 }
 
+/** A bare tempo-like number in a file name ("LS.s09 176 E Major", "Go back 78 Am"), in order. */
+export function parseBareNumbersFromName(name: string): number[] {
+  const stem = name.replace(/\.[a-z0-9]{2,4}$/i, '');
+  const out: number[] = [];
+  for (const m of stem.matchAll(/(?<![\d.])(\d{2,3}(?:[.,]\d{1,2})?)(?![\d])/g)) {
+    const n = parseFloat(m[1].replace(',', '.'));
+    if (n >= 60 && n <= 200) out.push(n);
+  }
+  return out;
+}
+
+const NAME_TEMPO_RELATIONS = [0.5, 2 / 3, 0.75, 1, 4 / 3, 1.5, 2];
+
+/**
+ * A bare number in the name is trusted only when it relates to the measured tempo by a simple
+ * ratio (1/2, 2/3, 3/4, 1, 4/3, 3/2, 2) within 4%, so "Track 2024" or "Take 3" never match by accident.
+ */
+export function pickNameTempo(fileName: string, measuredBpm: number): number | undefined {
+  for (const n of parseBareNumbersFromName(fileName)) {
+    const ratio = n / measuredBpm;
+    if (NAME_TEMPO_RELATIONS.some(r => Math.abs(ratio / r - 1) <= 0.04)) return n;
+  }
+  return undefined;
+}
+
 /** Reads keys like "F#m", "Bb min" or "C maj". The quality is required so words like "A" don't match. */
 function parseKeyFromFilename(name: string): string | undefined {
   const m = name.match(/(?:^|[\s_\-(\[])([A-G][#b]?)[\s_]?(maj(?:or)?|min(?:or)?|m)(?=$|[\s_\-)\].])/);
