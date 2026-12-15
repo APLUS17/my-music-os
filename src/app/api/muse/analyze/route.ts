@@ -1,3 +1,4 @@
+import { classicDisabled } from '@/lib/server/apiGuard';
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import {
@@ -14,6 +15,8 @@ export const maxDuration = 300; // Vercel Fluid Compute timeout (5 min)
 // /api/muse/upload-init — this route only takes the resulting fileUri
 // and runs the analysis, keeping the request body tiny.
 export async function POST(request: NextRequest) {
+    const off = classicDisabled();
+    if (off) return off;
   let uploadResponse: any = null; 
   let ai: GoogleGenAI | null = null;
   let fileName: string | null = null;

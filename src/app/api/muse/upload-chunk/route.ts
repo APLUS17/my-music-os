@@ -1,3 +1,4 @@
+import { classicDisabled } from '@/lib/server/apiGuard';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const maxDuration = 60;
@@ -9,6 +10,8 @@ export const maxDuration = 60;
 // this server, so a direct browser PUT gets blocked by CORS. Each chunk is
 // small enough to stay under Vercel's 4.5 MB request body limit.
 export async function POST(request: NextRequest) {
+    const off = classicDisabled();
+    if (off) return off;
     try {
         const { searchParams } = new URL(request.url);
         const uploadId = searchParams.get('uploadId');
