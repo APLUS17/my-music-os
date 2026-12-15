@@ -1,3 +1,4 @@
+import { useScreenWakeLock, useMediaSessionControls, checkLowStorage } from './hooks/usePwaCapabilities';
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import Header, { type BeatImportOptions, type BeatImportOutcome } from './components/Header';
 import LyricToolbar from './components/LyricToolbar';
@@ -618,6 +619,15 @@ export default function App() {
     patchTake,
     showNotice,
   });
+
+  // Phone-friendly extras: keep the screen on while recording or playing, lock-screen controls, low-space heads-up.
+  useScreenWakeLock(isRecording || isCountingDown || isGlobalPlaying);
+  useMediaSessionControls({ title: currentSession?.title ?? '', playing: isGlobalPlaying, onTogglePlay: handleTogglePlay });
+  useEffect(() => {
+    void checkLowStorage().then(res => {
+      if (res?.low) showNotice('This device is almost out of space. Free some up so new takes can save.', 'error');
+    });
+  }, [showNotice]);
 
   const currentlyPlayingSection = useMemo(() => {
     const hit = findTimingAt(resolvedSectionTimings, currentTime);
