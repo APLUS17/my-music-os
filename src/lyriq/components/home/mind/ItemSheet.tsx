@@ -117,16 +117,16 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
 
           {isSessionItem ? (
             <div className="mt-3 flex items-center justify-center gap-1 text-[13px] text-[var(--lq-muted)]">
-              <button type="button" onClick={() => onTogglePin(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+              <button type="button" onClick={() => onTogglePin(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                 {it.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                 {it.pinned ? 'Unpin' : 'Pin'}
               </button>
               {it.session!.isIdea ? (
-                <button type="button" onClick={() => onTurnIntoSong(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+                <button type="button" onClick={() => onTurnIntoSong(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   Turn into song
                 </button>
               ) : (
-                <button type="button" onClick={() => onSongInfo(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+                <button type="button" onClick={() => onSongInfo(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   <Info className="h-3.5 w-3.5" /> Song info
                 </button>
               )}
@@ -136,7 +136,7 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
                   if (!confirmDelete) return setConfirmDelete(true);
                   onDelete(it.session!.id);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[#ff453a] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[#ff453a] cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {confirmDelete ? 'Tap again to let go' : 'Let go'}

@@ -54,7 +54,7 @@ export function GetStartedCard({ onStart, compact = false }: { onStart: () => vo
       role="button"
       tabIndex={0}
       onClick={onStart}
-      onKeyDown={e => e.key === 'Enter' && onStart()}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onStart(); } }}
       className={`mb-2.5 block w-full break-inside-avoid rounded-[10px] bg-[var(--lq-ink)] p-4 text-left text-[var(--lq-bg)] cursor-pointer ${compact ? 'max-w-xs' : ''}`}
       data-testid="get-started"
     >

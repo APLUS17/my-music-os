@@ -741,7 +741,7 @@ function KaraokeLyricsModal({
                     {/* Synchronized Lyric Phrase */}
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono text-zinc-500 group-hover:text-zinc-400 transition-colors">
+                        <span className="text-xs font-mono text-zinc-400 transition-colors">
                           {formatTime(line.startSec)} - {formatTime(line.endSec)}
                         </span>
                       </div>
@@ -764,7 +764,7 @@ function KaraokeLyricsModal({
                       <button
                         type="button"
                         onClick={(e) => handleInsert(e, line)}
-                        className={`flex items-center justify-center px-4 py-1.5 rounded-full font-mono text-xs font-medium transition-all cursor-pointer shadow-sm ${
+                        className={`hit-44 flex items-center justify-center px-4 py-1.5 rounded-full font-mono text-xs font-medium transition-all cursor-pointer shadow-sm ${
                           isInserted
                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
                             : isActive
@@ -807,7 +807,7 @@ function KaraokeLyricsModal({
                 {/* Floating section + time tooltip on hover */}
                 {hoverTime !== null && hoverXRatio !== null && (
                   <div
-                    className="absolute -top-7 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-zinc-900/95 backdrop-blur-md border border-white/20 text-[10px] font-mono text-white shadow-xl pointer-events-none whitespace-nowrap flex items-center gap-1.5 z-30"
+                    className="absolute -top-7 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-zinc-900/95 backdrop-blur-md border border-white/20 text-xs font-mono text-white shadow-xl pointer-events-none whitespace-nowrap flex items-center gap-1.5 z-30"
                     style={{ left: `${Math.max(6, Math.min(94, hoverXRatio * 100))}%` }}
                   >
                     {hoveredSection && (

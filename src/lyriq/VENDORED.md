@@ -131,6 +131,12 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
 16. **LYRIQ Mind engine (ours).** `utils/mind/`: auto tags, related bits with reasons, auto songbooks
     (clusters) with names, stable ids across runs, new-bit placement, shuffle. Pure and offline; the home (#15) runs it. `utils/rhyme.ts` now exports `getRhymeKey` for it. See `utils/mind/README.md`; tests and the accuracy
     floors are in `__tests__/mind.test.ts`.
+17. **Mobile polish pass (ours, from an Impeccable audit).** Not upstream yet, port these back or re-apply on re-sync:
+    toast no longer double-translates (`index.css` `lq-toast-in`); bounce curves replaced by the ease-out one;
+    `prefers-reduced-motion` keeps a short fade (`lq-fade`) for arriving things instead of killing all motion;
+    44px hit areas on the take chip (`MasterPlaybackDock`), Home filter chips and search (`MindHome`), item-sheet actions,
+    Settings close and the timed-lyrics Insert pill; 12px timestamps and sync hints; Home filter chips are a
+    `group` with `aria-pressed` (not a `tablist`); Get started card also opens with Space.
 
 ## Re-syncing
 

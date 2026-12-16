@@ -1382,7 +1382,7 @@ function MasterPlaybackDock({
                           onClick={() => onOpenLiveLyrics?.()}
                           aria-busy={isCurrentTakeTranscribing || undefined}
                           style={{ color: isVocalMuted ? undefined : getSectionColorPalette(takeSection?.type).solid }}
-                          className={`h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
+                          className={`hit-44 relative z-10 min-w-[34px] justify-center h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
                             isVocalMuted ? 'text-zinc-500 line-through' : ''
                           }`}
                           title={isCurrentTakeTranscribing ? 'Transcribing take…' : 'View timed lyrics'}

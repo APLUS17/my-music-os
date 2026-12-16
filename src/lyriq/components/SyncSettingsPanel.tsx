@@ -23,7 +23,7 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">{label}</span>
-        {hint && <span className="text-[10px] text-zinc-500 text-right">{hint}</span>}
+        {hint && <span className="text-xs text-zinc-400 text-right">{hint}</span>}
       </div>
       {children}
     </div>

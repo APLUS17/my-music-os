@@ -228,7 +228,7 @@ export default function MindHome(props: MindHomeProps) {
   };
 
   const isBrandNew = items.length === 0;
-  const chipBase = 'inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors cursor-pointer';
+  const chipBase = 'hit-44 inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors cursor-pointer';
   const chipOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
   const chipOff = 'bg-[var(--lq-surface)] text-[var(--lq-ink)] hover:bg-[rgb(var(--lq-ink-rgb)/0.1)]';
 
@@ -260,25 +260,25 @@ export default function MindHome(props: MindHomeProps) {
               onChange={e => setQuery(e.target.value)}
               placeholder="Search my songbook…"
               aria-label="Search everything"
-              className="mt-2 w-full bg-transparent text-[26px] font-light text-[var(--lq-ink)] italic outline-none placeholder:text-[rgb(var(--lq-ink-rgb)/0.35)] md:text-[32px]"
+              className="mt-2 min-h-[44px] w-full bg-transparent text-[26px] font-light text-[var(--lq-ink)] italic outline-none placeholder:text-[rgb(var(--lq-ink-rgb)/0.35)] md:text-[32px]"
               style={{ fontFamily: SERIF }}
             />}
             {isBrandNew ? <p className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</p> : null}
-            {isBrandNew ? null : <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Types">
-              <button type="button" onClick={() => setTypeFilter(null)} className={`${chipBase} ${typeFilter === null ? chipOn : chipOff}`}>
+            {isBrandNew ? null : <div className="-mx-4 mt-[7px] flex gap-1.5 overflow-x-auto px-4 py-[5px]" role="group" aria-label="Filter by type">
+              <button type="button" onClick={() => setTypeFilter(null)} aria-pressed={typeFilter === null} className={`${chipBase} ${typeFilter === null ? chipOn : chipOff}`}>
                 All <span className="opacity-60">{items.length}</span>
               </button>
               {ITEM_TYPES.filter(t => typeCounts[t] > 0).map(t => (
-                <button key={t} type="button" onClick={() => setTypeFilter(f => (f === t ? null : t))} className={`${chipBase} ${typeFilter === t ? chipOn : chipOff}`}>
+                <button key={t} type="button" onClick={() => setTypeFilter(f => (f === t ? null : t))} aria-pressed={typeFilter === t} className={`${chipBase} ${typeFilter === t ? chipOn : chipOff}`}>
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" />
                   {TYPE_NAMES[t]} <span className="opacity-60">{typeCounts[t]}</span>
                 </button>
               ))}
             </div>}
             {mind && mind.songbooks.length ? (
-              <div className="-mx-4 mt-1.5 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Songbooks">
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-[5px]" role="group" aria-label="Songbooks">
                 {mind.songbooks.slice(0, 12).map((sb, i) => (
-                  <button key={sb.id} type="button" onClick={() => setBookFilter(f => (f === sb.id ? null : sb.id))} className={`${chipBase} border border-[var(--lq-keyline)] ${bookFilter === sb.id ? chipOn : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'}`}>
+                  <button key={sb.id} type="button" onClick={() => setBookFilter(f => (f === sb.id ? null : sb.id))} aria-pressed={bookFilter === sb.id} className={`${chipBase} border border-[var(--lq-keyline)] ${bookFilter === sb.id ? chipOn : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'}`}>
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: ['#E3962B', '#0071E3', '#3E9B6B', '#8E5BB5', '#D9577C', '#14A3A3', '#C2563A', '#6B7BD6', '#A68A2B', '#5E8F3E'][i % 10] }} aria-hidden="true" />
                     {sb.name}
                   </button>
