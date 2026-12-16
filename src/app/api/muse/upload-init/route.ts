@@ -1,3 +1,4 @@
+import { classicDisabled } from '@/lib/server/apiGuard';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Starts a resumable upload session with the Gemini Files API. The audio
@@ -8,6 +9,8 @@ import { NextRequest, NextResponse } from 'next/server';
 // always this server, never the browser. We return only the opaque
 // upload_id, never the full URL (which embeds the raw API key).
 export async function POST(request: NextRequest) {
+    const off = classicDisabled();
+    if (off) return off;
     try {
         const { sessionId, mimeType, sizeBytes } = await request.json();
 

@@ -1,3 +1,4 @@
+import { classicDisabled } from '@/lib/server/apiGuard';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Each request now carries a single ~20s recording chunk (see transcribeAudioChunks
@@ -6,6 +7,8 @@ import { NextRequest, NextResponse } from 'next/server';
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+    const off = classicDisabled();
+    if (off) return off;
     const apiKey = process.env.GROQ_API_KEY;
     if (!apiKey) {
         return NextResponse.json({ error: 'GROQ_API_KEY not configured in environment' }, { status: 500 });

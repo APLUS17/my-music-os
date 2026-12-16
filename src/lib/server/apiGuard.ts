@@ -67,3 +67,12 @@ export function lyricsToPrompt(raw: string, maxChars = 600): string {
         .trim()
         .slice(0, maxChars);
 }
+
+/**
+ * The old studio (`/classic`) and its routes are switched off for the public demo: they had no
+ * rate limit and would spend the Groq/Gemini keys for anyone. Set ENABLE_CLASSIC=1 to bring them back.
+ */
+export function classicDisabled(): Response | null {
+    if (process.env.ENABLE_CLASSIC === '1') return null;
+    return jsonError(404, 'not_found', 'This endpoint is turned off.');
+}
