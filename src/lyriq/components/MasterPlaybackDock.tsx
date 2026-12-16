@@ -1205,7 +1205,7 @@ function MasterPlaybackDock({
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 450, damping: 34 }}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-5 sm:inset-x-8 max-w-xl mx-auto z-40 flex items-center justify-between pointer-events-none"
+        className="lq-dock fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-5 sm:inset-x-8 max-w-xl mx-auto z-40 flex items-center justify-between pointer-events-none"
       >
         {/* A label for the header's hidden file input: the picker opens natively on iOS. */}
         <label
@@ -1255,7 +1255,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
           >
             {settingsPanel}
 
@@ -1312,7 +1312,7 @@ function MasterPlaybackDock({
             }
           }}
           transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-          className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-ios-sheet border border-ios-elevated/60 pt-2 pb-4 px-[18px] select-none"
+          className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-ios-sheet border border-ios-elevated/60 pt-2 pb-4 px-[18px] select-none"
         >
           {/* Tactile Swipe Handle (sole vertical drag initiator so touch waveform/buttons never conflict) */}
           <div

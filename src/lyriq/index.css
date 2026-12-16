@@ -111,6 +111,8 @@
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
+    /* No rubber-band bounce or pull-to-refresh on the page itself; inner lists keep their own scroll. */
+    overscroll-behavior: none;
   }
 
   p, span, li {
@@ -324,6 +326,15 @@ button:not(:disabled):active, [role='button']:active {
   scale: 0.965;
 }
 button.lq-no-press:active { scale: 1; }
+
+/* Controls act on first tap (no double-tap-zoom delay) and never start a text selection or
+   callout on long-press. Typing areas and lyrics keep normal selection. */
+button, [role='button'], summary, .lq-dock {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
