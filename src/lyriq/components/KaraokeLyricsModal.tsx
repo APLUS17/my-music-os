@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useRef, useEffect, useMemo, useState, useCallback, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { X, Play, Pause, Check, Mic, ChevronLeft, ChevronRight, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { X, Play, Pause, Check, Mic, ChevronLeft, ChevronRight, SlidersHorizontal, Trash2, Share2 } from 'lucide-react';
+import { shareAudioFile } from '../hooks/usePwaCapabilities';
 import { motion, AnimatePresence, animate, useDragControls, useMotionValue, type PanInfo } from 'framer-motion';
 import { SongSection, Take, ImportedBeat, LyricLine, getSectionTakeCode } from '../types';
 import { distributeLines, pickActiveLine, resolveSectionTimings, takeAnchorSec } from '../utils/timeline';
@@ -559,6 +560,17 @@ function KaraokeLyricsModal({
 
           {/* Right: Delete take (2-tap), Sync settings + close */}
           <div className="relative flex items-center gap-2">
+            {activeTake?.audioBlob && !isRecording && !isCountingDown && typeof navigator !== 'undefined' && 'share' in navigator && (
+              <button
+                type="button"
+                onClick={() => { void shareAudioFile(activeTake.audioBlob!, `LYRIQ ${activeTake.name || 'take'}`); }}
+                className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-zinc-300 transition-all cursor-pointer border border-white/10 shadow-lg"
+                title="Share this take"
+                aria-label="Share this take"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
+            )}
             {activeTake && activeSection && onDeleteTake && !isRecording && !isCountingDown && (
               confirmDeleteTakeId === activeTake.id ? (
                 <button
