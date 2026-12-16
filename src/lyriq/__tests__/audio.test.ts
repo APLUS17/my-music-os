@@ -207,3 +207,39 @@ test('calcRmsEnvelope reflects amplitude contrasts accurately', () => {
   assert.ok(env[0] < 0.15 && env[1] < 0.15);
   assert.ok(env[2] > 0.75 && env[3] > 0.75);
 });
+
+// --- long-take transcription splitting ---
+import { splitTranscriptionWav } from '../utils/audio';
+
+async function wavBytes(samples: Float32Array, rate = 16000): Promise<ArrayBuffer> {
+  return encodeWAV(samples, rate).arrayBuffer();
+}
+
+test('a short take is sent as one untouched piece', async () => {
+  const buf = await wavBytes(new Float32Array(16000 * 30).fill(0.1));
+  const pieces = splitTranscriptionWav(buf, 100);
+  assert.equal(pieces.length, 1);
+  assert.equal(pieces[0].startSec, 0);
+  assert.equal(pieces[0].wav.size, buf.byteLength);
+});
+
+test('a 5 minute take splits into pieces under the upload limit, cut at silence, losing no audio', async () => {
+  const rate = 16000;
+  const secs = 300;
+  const s = new Float32Array(rate * secs);
+  // loud tone everywhere except a quiet gap 2 s wide at 98..100 s and 196..198 s
+  for (let i = 0; i < s.length; i++) s[i] = 0.4 * Math.sin(i * 0.05);
+  for (const g of [98, 196]) for (let i = g * rate; i < (g + 2) * rate; i++) s[i] = 0;
+  const buf = await wavBytes(s, rate);
+  const pieces = splitTranscriptionWav(buf, 100);
+  assert.ok(pieces.length >= 3, `expected 3+ pieces, got ${pieces.length}`);
+  let samples = 0;
+  for (const p of pieces) {
+    assert.ok(p.wav.size < 4_000_000, `piece ${p.wav.size} bytes too large`);
+    samples += (p.wav.size - 44) / 2;
+  }
+  assert.equal(samples, rate * secs);
+  // first cut lands inside the quiet gap
+  assert.ok(pieces[1].startSec >= 97.9 && pieces[1].startSec <= 100.1, `cut at ${pieces[1].startSec}`);
+  assert.equal(pieces[0].startSec, 0);
+});
