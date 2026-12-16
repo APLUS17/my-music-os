@@ -69,7 +69,7 @@ import {
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { LocateFixed } from 'lucide-react';
-import { Reorder } from 'framer-motion';
+import { MotionConfig, Reorder } from 'framer-motion';
 
 const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
@@ -2095,7 +2095,8 @@ export default function App() {
   const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
 
   return (
-    <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden w-full select-text">
+    <MotionConfig reducedMotion="user">
+    <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden overscroll-none w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
           <MindHome
@@ -2362,5 +2363,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 }

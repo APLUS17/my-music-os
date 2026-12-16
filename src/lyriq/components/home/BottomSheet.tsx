@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 
 interface BottomSheetProps {
@@ -17,6 +17,8 @@ export default function BottomSheet({
   title,
   children,
 }: BottomSheetProps) {
+  // The sheet is dragged by its header only (handle or title row), so the list inside can scroll freely.
+  const dragControls = useDragControls();
   return (
     <AnimatePresence>
       {open ? (
@@ -40,6 +42,8 @@ export default function BottomSheet({
             exit={{ y: '100%' }}
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
             drag="y"
+            dragControls={dragControls}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
@@ -49,6 +53,13 @@ export default function BottomSheet({
               if (e.key === 'Escape') onClose();
             }}
           >
+            <div
+              className="shrink-0 touch-none"
+              onPointerDown={(e) => {
+                if ((e.target as HTMLElement).closest('button')) return;
+                dragControls.start(e);
+              }}
+            >
             <div className="mx-auto mb-2 h-1 w-9 shrink-0 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" />
             <div className="flex shrink-0 items-center justify-between px-3 pb-1">
               <p
@@ -66,7 +77,8 @@ export default function BottomSheet({
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="min-h-0 overflow-y-auto">{children}</div>
+            </div>
+            <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
           </motion.div>
         </>
       ) : null}
