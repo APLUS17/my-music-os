@@ -150,3 +150,5 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
     - `ItemSheet.tsx`: dropped the "LYRIQ put this in {songbook}" row (it named a hidden concept).
     - `MasterPlaybackDock.tsx`: the blank editor's two round buttons now have visible 12px labels ("Add beat", "Record").
     - Left alone on purpose: themes, fonts, Settings, gradient initial cover tiles.
+    - `MindHome.tsx`: tapping a song card opens the editor directly (no "Open song" sheet in between). Takes, beats and
+      lines still open their card. Pin and Song info for songs are not reachable from Home for now.

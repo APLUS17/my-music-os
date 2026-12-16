@@ -134,8 +134,6 @@ export default function MindHome(props: MindHomeProps) {
   const infoSong = sessions.find(s => s.id === infoId) ?? null;
 
   const play = useCallback((it: LibraryItem) => audio.toggle(it.bit.id, playUrl(it)), [audio]);
-  const open = useCallback((id: string) => setOpenId(id), []);
-
   /** Into the editor: a song or idea opens itself, a take opens its song, a beat starts a song. */
   const write = useCallback((id: string) => {
     const it = byId.get(id);
@@ -145,6 +143,13 @@ export default function MindHome(props: MindHomeProps) {
     if (it.bit.kind === 'beat' && it.beat) return onStartSongWithBeat(it.beat);
     if (it.sessionId) onOpenSession(it.sessionId);
   }, [byId, audio, onOpenSession, onStartSongWithBeat]);
+
+  /** A song opens straight into the editor (no sheet in between); everything else opens its card. */
+  const open = useCallback((id: string) => {
+    const it = byId.get(id);
+    if (it?.bit.kind === 'song') write(id);
+    else setOpenId(id);
+  }, [byId, write]);
 
   const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
 
