@@ -3,7 +3,7 @@
  * into the editor. Nothing to fill in or sort.
  */
 import { useEffect, useState } from 'react';
-import { Info, Pause, Pin, PinOff, Play, Sparkles, Trash2 } from 'lucide-react';
+import { Info, Pause, Pin, PinOff, Play, Trash2 } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, describeReason, relatedTo, type LibraryItem } from '../../../utils/mind';
 import { formatDuration } from '../../../utils/library';
 import BottomSheet, { primaryBtn } from '../BottomSheet';
@@ -42,7 +42,6 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
 
   const it = item;
   const related = it && mind ? relatedTo(mind.index, it.bit.id, 6).filter(r => byId.has(r.id)).slice(0, 4) : [];
-  const book = it && mind ? mind.songbookOf.get(it.bit.id) : undefined;
   const isSessionItem = !!it?.session && it.bit.id === it.session.id;
   const url = it ? playUrl(it) : undefined;
   const playing = !!it && audio.playingId === it.bit.id;
@@ -82,12 +81,6 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
           {it.bit.text ? (
             <p className={`mt-3 whitespace-pre-line text-[17px] leading-[1.5] text-[var(--lq-ink)] ${it.type === 'recordings' ? 'italic' : ''}`} style={{ fontFamily: SERIF }}>
               {it.bit.text}
-            </p>
-          ) : null}
-
-          {book ? (
-            <p className="mt-4 flex items-center gap-1.5 text-[13px] text-[var(--lq-muted)]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> LYRIQ put this in <span className="font-medium text-[var(--lq-ink)]">{book.name}</span>
             </p>
           ) : null}
 
