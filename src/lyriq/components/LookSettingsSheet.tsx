@@ -64,7 +64,7 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
           <button
             type="button"
             onClick={onClose}
-            className="h-9 w-9 -mr-2 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-white/5 cursor-pointer"
+            className="h-11 w-11 -mr-3 inline-flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-white/5 cursor-pointer"
             aria-label="Close"
           >
             <X className="h-4 w-4" />

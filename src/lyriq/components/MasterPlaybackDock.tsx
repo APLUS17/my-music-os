@@ -1208,31 +1208,35 @@ function MasterPlaybackDock({
         className="lq-dock fixed bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 inset-x-5 sm:inset-x-8 max-w-xl mx-auto z-40 flex items-center justify-between pointer-events-none"
       >
         {/* A label for the header's hidden file input: the picker opens natively on iOS. */}
-        <label
-          htmlFor={BEAT_FILE_INPUT_ID}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              document.getElementById(BEAT_FILE_INPUT_ID)?.click();
-            }
-          }}
-          className={floatingButton}
-          title="Upload a beat"
-          aria-label="Upload a beat"
-        >
-          <AddBeatIcon className="w-[26px] h-[26px]" />
-        </label>
-        <button
-          type="button"
-          onClick={onToggleRecord}
-          className={floatingButton}
-          title="Start recording"
-          aria-label="Start recording"
-        >
-          <Mic className="w-[26px] h-[26px]" strokeWidth={2} />
-        </button>
+        <div className="flex flex-col items-center gap-1.5">
+          <label
+            htmlFor={BEAT_FILE_INPUT_ID}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                document.getElementById(BEAT_FILE_INPUT_ID)?.click();
+              }
+            }}
+            className={floatingButton}
+            aria-labelledby="blank-add-beat-label"
+          >
+            <AddBeatIcon className="w-[26px] h-[26px]" />
+          </label>
+          <span id="blank-add-beat-label" className="text-xs text-zinc-400">Add beat</span>
+        </div>
+        <div className="flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleRecord}
+            className={floatingButton}
+            aria-labelledby="blank-record-label"
+          >
+            <Mic className="w-[26px] h-[26px]" strokeWidth={2} />
+          </button>
+          <span id="blank-record-label" className="text-xs text-zinc-400">Record</span>
+        </div>
       </motion.div>
     );
   }
@@ -1382,7 +1386,7 @@ function MasterPlaybackDock({
                           onClick={() => onOpenLiveLyrics?.()}
                           aria-busy={isCurrentTakeTranscribing || undefined}
                           style={{ color: isVocalMuted ? undefined : getSectionColorPalette(takeSection?.type).solid }}
-                          className={`h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
+                          className={`hit-44 relative z-10 min-w-[34px] justify-center h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
                             isVocalMuted ? 'text-zinc-500 line-through' : ''
                           }`}
                           title={isCurrentTakeTranscribing ? 'Transcribing take…' : 'View timed lyrics'}

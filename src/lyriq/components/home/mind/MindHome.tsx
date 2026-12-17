@@ -1,14 +1,18 @@
 /**
- * LYRIQ's home: everything the artist has kept, in one grid, plus the Songbooks web that
- * LYRIQ builds on its own. The Add button works as before (Lyrics, Beats, Record) plus a
- * Quick line that lands here without opening the editor; whatever gets added, uploaded or
- * recorded shows up as a card. Tapping a card opens it, and "Write with this" goes into the
- * editor, which stays the place for full songwriting. A new home shows one Get started card
- * that walks through the app. Replaces the old Projects home (fan carousel, Ideas inbox,
- * Beats page).
+ * LYRIQ's home: everything the artist has kept, in one grid. The Add button works as before
+ * (Lyrics, Beats, Record) plus a Quick line that lands here without opening the editor;
+ * whatever gets added, uploaded or recorded shows up as a card. Tapping a card opens it, and
+ * "Write with this" goes into the editor, which stays the place for full songwriting.
+ *
+ * A brand-new home is deliberately bare: the title and one quiet "Start with a line…" row with
+ * a mic beside it. The welcome wheel (onboarding) is the only intro.
+ *
+ * The Songbooks web is still built (utils/mind) but hidden until the library is big enough to
+ * need it: it appears as a Menu row once there are SONGBOOKS_MIN items or more, and opens as a
+ * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { LayoutGrid, Menu, Settings2, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Menu, Mic, Settings2, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { ITEM_TYPES, TYPE_COLORS, TYPE_NAMES, itemsFromLibrary, type ItemType, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
@@ -16,7 +20,6 @@ import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
-import { GetStartedCard, WALK_STEPS, WalkthroughPanel, isGetStartedDone, markGetStartedDone } from './GetStarted';
 import ItemCard, { SERIF, itemTitle } from './ItemCard';
 import ItemSheet, { playUrl } from './ItemSheet';
 import KeepSheet from './KeepSheet';
@@ -28,14 +31,16 @@ import { useMind } from './useMind';
 const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
 const DEVICE_NOTE = 'Songs are saved on this device only.';
 const PAGE = 60;
-const TAB_KEY = 'lyriq.home.tab';
+/** Songbooks only start to earn their place once there is a real pile to sort. */
+const SONGBOOKS_MIN = 12;
 
 export interface MindHomeProps {
   sessions: SongSession[];
   beats: ImportedBeat[];
   onOpenSession: (id: string) => void;
   onCreateSong: () => void;
-  onQuickIdea: () => void;
+  /** Opens a blank idea and starts recording at once. */
+  onQuickRecord: () => void;
   onKeepText: (text: string) => string | null;
   onStartSongWithBeat: (beat: ImportedBeat) => void;
   onImportBeatFiles: (files: FileList | File[]) => Promise<string[] | void>;
@@ -60,16 +65,13 @@ function useIsMobile(): boolean {
 
 export default function MindHome(props: MindHomeProps) {
   const {
-    sessions, beats, onOpenSession, onCreateSong, onQuickIdea, onKeepText, onStartSongWithBeat,
+    sessions, beats, onOpenSession, onCreateSong, onQuickRecord, onKeepText, onStartSongWithBeat,
     onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
   } = props;
 
-  const [tab, setTab] = useState<'everything' | 'songbooks'>(() => {
-    try { return localStorage.getItem(TAB_KEY) === 'songbooks' ? 'songbooks' : 'everything'; } catch { return 'everything'; }
-  });
+  const [view, setView] = useState<'everything' | 'songbooks'>('everything');
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<ItemType | null>(null);
-  const [bookFilter, setBookFilter] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [keepOpen, setKeepOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -78,10 +80,6 @@ export default function MindHome(props: MindHomeProps) {
   const [infoId, setInfoId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
-  const [getStartedDone, setGetStartedDone] = useState(isGetStartedDone);
-  const [walkIndex, setWalkIndex] = useState<number | null>(null);
-  const [addRequest, setAddRequest] = useState(0);
-  const [webFocused, setWebFocused] = useState(false);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -89,8 +87,6 @@ export default function MindHome(props: MindHomeProps) {
   const dragDepthRef = useRef(0);
   const isMobile = useIsMobile();
   const audio = useCardAudio();
-
-  useEffect(() => { try { localStorage.setItem(TAB_KEY, tab); } catch { /* ignore */ } }, [tab]);
 
   const items = useMemo(() => {
     const all = itemsFromLibrary(sessions, beats);
@@ -108,19 +104,15 @@ export default function MindHome(props: MindHomeProps) {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const book = bookFilter && mind ? mind.songbooks.find(s => s.id === bookFilter) : undefined;
-    const inBook = book ? new Set(book.bitIds) : null;
     return items.filter(it => {
       if (typeFilter && it.type !== typeFilter) return false;
-      if (inBook && !inBook.has(it.bit.id)) return false;
       if (!q) return true;
-      const sb = mind?.songbookOf.get(it.bit.id)?.name ?? '';
       const tags = mind?.autoTags.get(it.bit.id)?.join(' ') ?? '';
-      return `${itemTitle(it)}\n${it.bit.text}\n${sb}\n${tags}\n${it.bit.key ?? ''}`.toLowerCase().includes(q);
+      return `${itemTitle(it)}\n${it.bit.text}\n${tags}\n${it.bit.key ?? ''}`.toLowerCase().includes(q);
     });
-  }, [items, query, typeFilter, bookFilter, mind]);
+  }, [items, query, typeFilter, mind]);
 
-  useEffect(() => setLimit(PAGE), [query, typeFilter, bookFilter]);
+  useEffect(() => setLimit(PAGE), [query, typeFilter]);
 
   // Render the grid in pages so a big library stays quick on phones.
   useEffect(() => {
@@ -131,7 +123,7 @@ export default function MindHome(props: MindHomeProps) {
     }, { root: scrollRef.current, rootMargin: '600px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [shown.length, limit, tab]);
+  }, [shown.length, limit, view]);
 
   useEffect(() => {
     if (!highlightId) return;
@@ -143,8 +135,6 @@ export default function MindHome(props: MindHomeProps) {
   const infoSong = sessions.find(s => s.id === infoId) ?? null;
 
   const play = useCallback((it: LibraryItem) => audio.toggle(it.bit.id, playUrl(it)), [audio]);
-  const open = useCallback((id: string) => setOpenId(id), []);
-
   /** Into the editor: a song or idea opens itself, a take opens its song, a beat starts a song. */
   const write = useCallback((id: string) => {
     const it = byId.get(id);
@@ -155,35 +145,21 @@ export default function MindHome(props: MindHomeProps) {
     if (it.sessionId) onOpenSession(it.sessionId);
   }, [byId, audio, onOpenSession, onStartSongWithBeat]);
 
-  const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
+  /** A song opens straight into the editor (no sheet in between); everything else opens its card. */
+  const open = useCallback((id: string) => {
+    const it = byId.get(id);
+    if (it?.bit.kind === 'song') write(id);
+    else setOpenId(id);
+  }, [byId, write]);
 
-  const walkStep = walkIndex !== null ? WALK_STEPS[walkIndex] : null;
-  const goToStep = (i: number) => {
-    const step = WALK_STEPS[i];
-    setWalkIndex(i);
-    setOpenId(null);
-    if (step.target === 'songbooks') setTab('songbooks');
-    else if (step.target === 'everything' || step.target === 'card') {
-      setTab('everything');
-      scrollRef.current?.scrollTo({ top: 0 });
-    }
-  };
-  const endWalk = (openAdd: boolean) => {
-    setWalkIndex(null);
-    markGetStartedDone();
-    setGetStartedDone(true);
-    setTab('everything');
-    if (openAdd) setAddRequest(n => n + 1);
-  };
-  const startWalk = () => goToStep(0);
+  const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
 
   const keep = (text: string) => {
     const id = onKeepText(text);
     setKeepOpen(false);
     if (!id) return;
-    setTab('everything');
+    setView('everything');
     setTypeFilter(null);
-    setBookFilter(null);
     setQuery('');
     setHighlightId(id);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -193,9 +169,8 @@ export default function MindHome(props: MindHomeProps) {
   const importBeats = async (files: FileList | File[]) => {
     const ids = await onImportBeatFiles(files);
     if (!ids || !ids.length) return;
-    setTab('everything');
+    setView('everything');
     setTypeFilter(null);
-    setBookFilter(null);
     setQuery('');
     setHighlightId(`beat:${ids[0]}`);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -228,7 +203,7 @@ export default function MindHome(props: MindHomeProps) {
   };
 
   const isBrandNew = items.length === 0;
-  const chipBase = 'inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors cursor-pointer';
+  const chipBase = 'hit-44 inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors cursor-pointer';
   const chipOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
   const chipOff = 'bg-[var(--lq-surface)] text-[var(--lq-ink)] hover:bg-[rgb(var(--lq-ink-rgb)/0.1)]';
 
@@ -251,123 +226,100 @@ export default function MindHome(props: MindHomeProps) {
         </button>
       </header>
 
-      {tab === 'everything' ? (
+      {view === 'everything' ? (
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="everything">
-          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))]">
-            {isBrandNew ? null : <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search my songbook…"
-              aria-label="Search everything"
-              className="mt-2 w-full bg-transparent text-[26px] font-light text-[var(--lq-ink)] italic outline-none placeholder:text-[rgb(var(--lq-ink-rgb)/0.35)] md:text-[32px]"
-              style={{ fontFamily: SERIF }}
-            />}
-            {isBrandNew ? <p className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</p> : null}
-            {isBrandNew ? null : <div className="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1" role="tablist" aria-label="Types">
-              <button type="button" onClick={() => setTypeFilter(null)} className={`${chipBase} ${typeFilter === null ? chipOn : chipOff}`}>
-                All <span className="opacity-60">{items.length}</span>
-              </button>
-              {ITEM_TYPES.filter(t => typeCounts[t] > 0).map(t => (
-                <button key={t} type="button" onClick={() => setTypeFilter(f => (f === t ? null : t))} className={`${chipBase} ${typeFilter === t ? chipOn : chipOff}`}>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" />
-                  {TYPE_NAMES[t]} <span className="opacity-60">{typeCounts[t]}</span>
-                </button>
-              ))}
-            </div>}
-            {mind && mind.songbooks.length ? (
-              <div className="-mx-4 mt-1.5 flex gap-1.5 overflow-x-auto px-4 pb-1" aria-label="Songbooks">
-                {mind.songbooks.slice(0, 12).map((sb, i) => (
-                  <button key={sb.id} type="button" onClick={() => setBookFilter(f => (f === sb.id ? null : sb.id))} className={`${chipBase} border border-[var(--lq-keyline)] ${bookFilter === sb.id ? chipOn : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'}`}>
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: ['#E3962B', '#0071E3', '#3E9B6B', '#8E5BB5', '#D9577C', '#14A3A3', '#C2563A', '#6B7BD6', '#A68A2B', '#5E8F3E'][i % 10] }} aria-hidden="true" />
-                    {sb.name}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
+          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
-              <div className="mt-4 columns-2 gap-2.5 md:columns-3 lg:columns-4" data-testid="grid">
-                <GetStartedCard onStart={startWalk} />
+              <div data-testid="empty-home">
+                <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
+                <div className="mt-8 flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setKeepOpen(true)}
+                    className="flex min-h-[56px] min-w-0 flex-1 items-center border-b border-[var(--lq-keyline)] text-left text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer"
+                    style={{ fontFamily: SERIF }}
+                  >
+                    Start with a line…
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => leaveFor(onQuickRecord)}
+                    aria-label="Record an idea"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--lq-surface)] text-[var(--lq-ink)] transition-transform active:scale-95 cursor-pointer"
+                  >
+                    <Mic className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            ) : shown.length === 0 ? (
-              <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>Nothing here matches.</p>
             ) : (
-              <div className="mt-4 columns-2 gap-2.5 md:columns-3 lg:columns-4" data-testid="grid">
-                {!getStartedDone && !query && !typeFilter && !bookFilter ? <GetStartedCard onStart={startWalk} /> : null}
-                {shown.slice(0, limit).map((it, idx) => (
-                  <ItemCard
-                    key={it.bit.id}
-                    item={it}
-                    songbookName={mind?.songbookOf.get(it.bit.id)?.name}
-                    playing={audio.playingId === it.bit.id}
-                    progress={audio.playingId === it.bit.id ? audio.progress : 0}
-                    highlight={highlightId === it.bit.id || (walkStep?.target === 'card' && idx === 0)}
-                    onOpen={open}
-                    onPlay={play}
-                  />
-                ))}
-              </div>
+              <>
+                <input
+                  type="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search my songbook…"
+                  aria-label="Search everything"
+                  className="mt-2 min-h-[44px] w-full bg-transparent text-[26px] font-light text-[var(--lq-ink)] italic outline-none placeholder:text-[rgb(var(--lq-ink-rgb)/0.35)] md:text-[32px]"
+                  style={{ fontFamily: SERIF }}
+                />
+                <div className="-mx-4 mt-[7px] flex gap-1.5 overflow-x-auto px-4 py-[5px]" role="group" aria-label="Filter by type">
+                  <button type="button" onClick={() => setTypeFilter(null)} aria-pressed={typeFilter === null} className={`${chipBase} ${typeFilter === null ? chipOn : chipOff}`}>
+                    All <span className="opacity-60">{items.length}</span>
+                  </button>
+                  {ITEM_TYPES.filter(t => typeCounts[t] > 0).map(t => (
+                    <button key={t} type="button" onClick={() => setTypeFilter(f => (f === t ? null : t))} aria-pressed={typeFilter === t} className={`${chipBase} ${typeFilter === t ? chipOn : chipOff}`}>
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" />
+                      {TYPE_NAMES[t]} <span className="opacity-60">{typeCounts[t]}</span>
+                    </button>
+                  ))}
+                </div>
+                {shown.length === 0 ? (
+                  <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>Nothing here matches.</p>
+                ) : (
+                  <div className="mt-4 columns-2 gap-2.5 md:columns-3 lg:columns-4" data-testid="grid">
+                    {shown.slice(0, limit).map(it => (
+                      <ItemCard
+                        key={it.bit.id}
+                        item={it}
+                        playing={audio.playingId === it.bit.id}
+                        progress={audio.playingId === it.bit.id ? audio.progress : 0}
+                        highlight={highlightId === it.bit.id}
+                        onOpen={open}
+                        onPlay={play}
+                      />
+                    ))}
+                  </div>
+                )}
+              </>
             )}
             {shown.length > limit ? <div ref={sentinelRef} className="h-10" aria-hidden="true" /> : null}
             {audio.error && !openItem ? <p className="mt-2 text-center text-xs text-[#ff453a]">{audio.error}</p> : null}
           </div>
         </div>
       ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))]" data-testid="songbooks">
-          <div className="flex shrink-0 items-baseline gap-3 px-4 pt-1 pb-1.5">
+        <div className="relative flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]" data-testid="songbooks">
+          <div className="flex shrink-0 items-center gap-1 px-2 pb-1.5">
+            <button type="button" onClick={() => setView('everything')} className="flex min-h-[44px] items-center gap-0.5 rounded-full pr-3 pl-1 text-[15px] text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer">
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              Everything
+            </button>
+          </div>
+          <div className="flex shrink-0 items-baseline gap-3 px-4 pb-1.5">
             <h2 className="text-[24px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Songbooks</h2>
             <p className="min-w-0 truncate text-xs text-[var(--lq-muted)]">
               {mind ? `${mind.songbooks.length} ${mind.songbooks.length === 1 ? 'songbook' : 'songbooks'} · sorted by LYRIQ` : 'Sorting…'}
             </p>
           </div>
-          {isBrandNew ? (
-            <div className="flex flex-1 flex-col items-center justify-center px-6">
-              {walkStep ? (
-                <p className="max-w-xs text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>Your songbooks will appear here as you add pieces.</p>
-              ) : (
-                <GetStartedCard onStart={startWalk} compact />
-              )}
-            </div>
-          ) : (
-            <SongbooksWeb items={items} mind={mind} isMobile={isMobile} onOpenCard={open} onWrite={write} onFocusChange={setWebFocused} />
-          )}
+          <SongbooksWeb items={items} mind={mind} isMobile={isMobile} onOpenCard={open} onWrite={write} />
         </div>
       )}
 
-      {/* Bottom bar: Everything and Songbooks at the sides, the Add button in the middle */}
-      <nav className="absolute inset-x-0 bottom-0 z-40 flex h-[calc(3.75rem+env(safe-area-inset-bottom))] items-start justify-between border-t border-[var(--lq-keyline)] bg-[var(--lq-bg)]/90 px-4 pt-1.5 backdrop-blur-md" aria-label="Home">
-        {([
-          ['everything', 'Everything', LayoutGrid],
-          ['songbooks', 'Songbooks', Waypoints],
-        ] as const).map(([id, label, Icon]) => {
-          const lit = walkStep?.target === id;
-          return (
-            <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined} className={`flex min-w-[88px] flex-col items-center gap-0.5 rounded-xl px-3 py-1 text-[11px] cursor-pointer ${tab === id ? 'text-[var(--lq-ink)]' : 'text-[var(--lq-muted)]'} ${lit ? 'ring-2 ring-[var(--lq-accent)]' : ''}`}>
-              <Icon className="h-5 w-5" />
-              {label}
-            </button>
-          );
-        })}
-      </nav>
-      {webFocused && tab === 'songbooks' && !isMobile ? null : (
+      {view === 'everything' ? (
         <AddFab
-          docked={isMobile && tab === 'songbooks'}
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
-          onRecord={() => leaveFor(onQuickIdea)}
+          onRecord={() => leaveFor(onQuickRecord)}
           onQuickLine={() => setKeepOpen(true)}
-          pulse={walkStep?.target === 'add'}
-          openRequest={addRequest}
-        />
-      )}
-      {walkStep && walkIndex !== null ? (
-        <WalkthroughPanel
-          step={walkStep}
-          index={walkIndex}
-          total={WALK_STEPS.length}
-          onNext={() => (walkIndex < WALK_STEPS.length - 1 ? goToStep(walkIndex + 1) : endWalk(true))}
-          onClose={() => endWalk(false)}
         />
       ) : null}
 
@@ -389,6 +341,12 @@ export default function MindHome(props: MindHomeProps) {
 
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
         <div className="py-1">
+          {items.length >= SONGBOOKS_MIN ? (
+            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); setView('songbooks'); }}>
+              <Waypoints className="h-4 w-4 text-[var(--lq-muted)]" />
+              Songbooks
+            </button>
+          ) : null}
           <button type="button" className={sheetRow} disabled={isImportingBeat} onClick={() => { setMenuOpen(false); beatInputRef.current?.click(); }}>
             {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
             Import beat

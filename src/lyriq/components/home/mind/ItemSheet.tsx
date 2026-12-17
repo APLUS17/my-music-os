@@ -3,7 +3,7 @@
  * into the editor. Nothing to fill in or sort.
  */
 import { useEffect, useState } from 'react';
-import { Info, Pause, Pin, PinOff, Play, Sparkles, Trash2 } from 'lucide-react';
+import { Info, Pause, Pin, PinOff, Play, Trash2 } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, describeReason, relatedTo, type LibraryItem } from '../../../utils/mind';
 import { formatDuration } from '../../../utils/library';
 import BottomSheet, { primaryBtn } from '../BottomSheet';
@@ -42,7 +42,6 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
 
   const it = item;
   const related = it && mind ? relatedTo(mind.index, it.bit.id, 6).filter(r => byId.has(r.id)).slice(0, 4) : [];
-  const book = it && mind ? mind.songbookOf.get(it.bit.id) : undefined;
   const isSessionItem = !!it?.session && it.bit.id === it.session.id;
   const url = it ? playUrl(it) : undefined;
   const playing = !!it && audio.playingId === it.bit.id;
@@ -85,12 +84,6 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
             </p>
           ) : null}
 
-          {book ? (
-            <p className="mt-4 flex items-center gap-1.5 text-[13px] text-[var(--lq-muted)]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> LYRIQ put this in <span className="font-medium text-[var(--lq-ink)]">{book.name}</span>
-            </p>
-          ) : null}
-
           {related.length ? (
             <div className="mt-4">
               <p className="text-[11px] font-semibold tracking-[0.12em] text-[var(--lq-muted)] uppercase">Goes with</p>
@@ -117,16 +110,16 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
 
           {isSessionItem ? (
             <div className="mt-3 flex items-center justify-center gap-1 text-[13px] text-[var(--lq-muted)]">
-              <button type="button" onClick={() => onTogglePin(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+              <button type="button" onClick={() => onTogglePin(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                 {it.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                 {it.pinned ? 'Unpin' : 'Pin'}
               </button>
               {it.session!.isIdea ? (
-                <button type="button" onClick={() => onTurnIntoSong(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+                <button type="button" onClick={() => onTurnIntoSong(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   Turn into song
                 </button>
               ) : (
-                <button type="button" onClick={() => onSongInfo(it.session!.id)} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+                <button type="button" onClick={() => onSongInfo(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   <Info className="h-3.5 w-3.5" /> Song info
                 </button>
               )}
@@ -136,7 +129,7 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
                   if (!confirmDelete) return setConfirmDelete(true);
                   onDelete(it.session!.id);
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3 text-[#ff453a] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-[#ff453a] cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {confirmDelete ? 'Tap again to let go' : 'Let go'}

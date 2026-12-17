@@ -122,17 +122,37 @@ Treat it as upstream code: fix things there first, then re-sync, rather than div
     - **Add** (`AddFab`) keeps Lyrics / Beats / Record and adds **Quick line** (`KeepSheet`), which saves a
       line as an idea without opening the editor. Imported or dropped beats now land on the home as cards
       (they no longer start a song right away); "Write over this beat" on the card does.
-    - **Get started** (`GetStarted.tsx`): a new home shows one card that walks through Add, Everything,
-      Songbooks and opening a card (`lyriq.home.getStarted.v1`). Onboarding now ends on the home; its coach
-      tip shows the first time the editor opens.
+    - **First run:** a brand-new home is bare (Everything title, a "Start with a line…" row that opens Quick
+      line, and a mic beside it). The welcome wheel is the only intro; the old Get started card and its 4-step
+      walkthrough (`GetStarted.tsx`) were removed in #18.
     - The engine runs after first paint (`useMind`), songbook ids/names are kept in
       `lyriq.mind.songbooks.v1`, and meaning vectors are added when the server has an embedding key.
     - Song info (`SongInfoSheet`) and Pin (`isFavorite`) are unchanged; `utils/library.ts` is still used.
 16. **LYRIQ Mind engine (ours).** `utils/mind/`: auto tags, related bits with reasons, auto songbooks
     (clusters) with names, stable ids across runs, new-bit placement, shuffle. Pure and offline; the home (#15) runs it. `utils/rhyme.ts` now exports `getRhymeKey` for it. See `utils/mind/README.md`; tests and the accuracy
     floors are in `__tests__/mind.test.ts`.
+17. **Mobile polish pass (ours, from an Impeccable audit).** Not upstream yet, port these back or re-apply on re-sync:
+    toast no longer double-translates (`index.css` `lq-toast-in`); bounce curves replaced by the ease-out one;
+    `prefers-reduced-motion` keeps a short fade (`lq-fade`) for arriving things instead of killing all motion;
+    44px hit areas on the take chip (`MasterPlaybackDock`), Home filter chips and search (`MindHome`), item-sheet actions,
+    Settings close and the timed-lyrics Insert pill; 12px timestamps and sync hints; Home filter chips are a
+    `group` with `aria-pressed` (not a `tablist`); Get started card also opens with Space.
 
 ## Re-syncing
 
 Copy upstream `src/{components,hooks,services,utils,lib}`, `App.tsx`, `types.ts`, `index.css` over
 this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vitest run src/lyriq`.
+18. **Calmer first run + hidden Songbooks (ours, from an Impeccable shape pass).** Not upstream, re-apply on re-sync:
+    - `MindHome.tsx`: removed the Get started card/walkthrough and the sparkle icon; the Everything/Songbooks bottom
+      tabs and the songbook chip row are gone, the Add button stands alone. Songbooks (the engine, the "Goes with"
+      links and `SongbooksWeb` are untouched) now open from a Menu row that shows only at `SONGBOOKS_MIN` (12) items or
+      more, as a view with a back button; the view is not persisted. Cards no longer show a songbook name.
+    - `ItemSheet.tsx`: dropped the "LYRIQ put this in {songbook}" row (it named a hidden concept).
+    - `MasterPlaybackDock.tsx`: the blank editor's two round buttons now have visible 12px labels ("Add beat", "Record").
+    - Left alone on purpose: themes, fonts, Settings, gradient initial cover tiles.
+    - `MindHome.tsx`: tapping a song card opens the editor directly (no "Open song" sheet in between). Takes, beats and
+      lines still open their card. Pin and Song info for songs are not reachable from Home for now.
+19. **Record from Home really records (ours).** `App.tsx` `handleQuickRecord` (Add > Record, and the mic on an empty
+    home): wakes the mixer and mic inside the tap (iOS needs the gesture), opens the blank idea without the keyboard,
+    and an effect starts the count-in once that song is active. `MindHome` takes `onQuickRecord` instead of
+    `onQuickIdea` (removed with `handleQuickIdea`).
