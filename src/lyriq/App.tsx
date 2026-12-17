@@ -38,7 +38,8 @@ import {
   resolveLocalBeatArrangement,
   validateBeatFile,
 } from './services/beatImport';
-import { evictVocalBuffer } from './utils/mixer';
+import { evictVocalBuffer, unlockMixer } from './utils/mixer';
+import { UniversalVoiceRecorder } from './utils/audio';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
 import {
@@ -1447,13 +1448,30 @@ export default function App() {
     handleCreateNewSession();
   };
 
-  // Home screen: a quick idea opens a blank, one-off session. Once it has a line or a take
-  // it shows up in Ideas; an untouched one stays hidden and is reused next time.
-  const handleQuickIdea = () => {
+  // Home "Record" (Add menu, or the mic on an empty home): open the same blank idea, but quietly
+  // (no keyboard) and start the count-in as soon as it is on screen. The mixer and mic are woken
+  // here, inside the tap, because iOS only allows that during a gesture.
+  const [autoRecordId, setAutoRecordId] = useState<string | null>(null);
+  const handleQuickRecord = () => {
+    if (isBusyRecording()) return showNotice('Stop recording before starting a new one.');
+    unlockMixer();
+    UniversalVoiceRecorder.warmUp();
     const blankIdea = liveSessions.find(s => s.isIdea && !isSessionStarted(s));
-    if (blankIdea) return handleSelectSession(blankIdea.id);
-    handleCreateNewSession({ idea: true });
+    let id: string | null;
+    if (blankIdea) {
+      id = blankIdea.id;
+      if (id !== activeSessionId) switchToSession(blankIdea);
+      setViewMode('studio');
+    } else {
+      id = createSong({ idea: true, quiet: true });
+    }
+    if (id) setAutoRecordId(id);
   };
+  useEffect(() => {
+    if (!autoRecordId || activeSessionId !== autoRecordId || viewMode !== 'studio') return;
+    setAutoRecordId(null);
+    void handleToggleRecord();
+  }, [autoRecordId, activeSessionId, viewMode, handleToggleRecord]);
 
   // Home "Quick line": the line lands on the home as an idea card, without opening the editor.
   const handleKeepText = (text: string): string | null => {
@@ -2129,7 +2147,7 @@ export default function App() {
             beats={beats}
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
-            onQuickIdea={handleQuickIdea}
+            onQuickRecord={handleQuickRecord}
             onKeepText={handleKeepText}
             onStartSongWithBeat={handleCreateSongWithBeat}
             onImportBeatFiles={handleImportBeatFilesToLibrary}

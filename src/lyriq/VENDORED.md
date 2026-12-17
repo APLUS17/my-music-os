@@ -152,3 +152,7 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
     - Left alone on purpose: themes, fonts, Settings, gradient initial cover tiles.
     - `MindHome.tsx`: tapping a song card opens the editor directly (no "Open song" sheet in between). Takes, beats and
       lines still open their card. Pin and Song info for songs are not reachable from Home for now.
+19. **Record from Home really records (ours).** `App.tsx` `handleQuickRecord` (Add > Record, and the mic on an empty
+    home): wakes the mixer and mic inside the tap (iOS needs the gesture), opens the blank idea without the keyboard,
+    and an effect starts the count-in once that song is active. `MindHome` takes `onQuickRecord` instead of
+    `onQuickIdea` (removed with `handleQuickIdea`).

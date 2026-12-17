@@ -39,7 +39,8 @@ export interface MindHomeProps {
   beats: ImportedBeat[];
   onOpenSession: (id: string) => void;
   onCreateSong: () => void;
-  onQuickIdea: () => void;
+  /** Opens a blank idea and starts recording at once. */
+  onQuickRecord: () => void;
   onKeepText: (text: string) => string | null;
   onStartSongWithBeat: (beat: ImportedBeat) => void;
   onImportBeatFiles: (files: FileList | File[]) => Promise<string[] | void>;
@@ -64,7 +65,7 @@ function useIsMobile(): boolean {
 
 export default function MindHome(props: MindHomeProps) {
   const {
-    sessions, beats, onOpenSession, onCreateSong, onQuickIdea, onKeepText, onStartSongWithBeat,
+    sessions, beats, onOpenSession, onCreateSong, onQuickRecord, onKeepText, onStartSongWithBeat,
     onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
   } = props;
 
@@ -242,7 +243,7 @@ export default function MindHome(props: MindHomeProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => leaveFor(onQuickIdea)}
+                    onClick={() => leaveFor(onQuickRecord)}
                     aria-label="Record an idea"
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--lq-surface)] text-[var(--lq-ink)] transition-transform active:scale-95 cursor-pointer"
                   >
@@ -317,7 +318,7 @@ export default function MindHome(props: MindHomeProps) {
         <AddFab
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
-          onRecord={() => leaveFor(onQuickIdea)}
+          onRecord={() => leaveFor(onQuickRecord)}
           onQuickLine={() => setKeepOpen(true)}
         />
       ) : null}
