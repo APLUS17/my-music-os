@@ -159,3 +159,5 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
 20. **4-count and playhead fix (ours).** `hooks/useVoiceRecorder.ts`: the record pre-roll is always one bar (4 beats), it was
     2 bars (8 beats) at 115 BPM and up. `MasterPlaybackDock.tsx`: the expanded playhead line and knob share one x clamped inside
     the canvas, and the `rounded-xl overflow-hidden` wrapper around the canvas is gone (it clipped the knob at 0:00).
+21. **Straight in from Home (ours).** `MindHome.tsx` `open`: a song card, a beat card and a take that belongs to a song go
+    straight to the editor (beat starts a song over it); lines and loose recordings still open the card sheet.

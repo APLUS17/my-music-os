@@ -145,10 +145,19 @@ export default function MindHome(props: MindHomeProps) {
     if (it.sessionId) onOpenSession(it.sessionId);
   }, [byId, audio, onOpenSession, onStartSongWithBeat]);
 
-  /** A song opens straight into the editor (no sheet in between); everything else opens its card. */
+  /**
+   * Choosing a song, starting one over a beat, or opening a song's take goes straight into the
+   * editor (no sheet in between). Lines and loose recordings still open their card, since that is
+   * where you listen to them, pin them or turn them into a song.
+   */
   const open = useCallback((id: string) => {
     const it = byId.get(id);
-    if (it?.bit.kind === 'song') write(id);
+    const straightIn = !!it && (
+      it.bit.kind === 'song' ||
+      it.bit.kind === 'beat' ||
+      (it.bit.kind === 'take' && !!it.session && !it.session.isIdea)
+    );
+    if (straightIn) write(id);
     else setOpenId(id);
   }, [byId, write]);
 
