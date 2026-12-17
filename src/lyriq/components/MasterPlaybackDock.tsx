@@ -597,28 +597,34 @@ function MasterPlaybackDock({
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(playheadX, 1);
-      ctx.lineTo(playheadX, height - 1);
+      const miniX = Math.min(Math.max(playheadX, 2), width - 2); // keep the 2px line inside the canvas edge
+      ctx.moveTo(miniX, 1);
+      ctx.lineTo(miniX, height - 1);
       ctx.stroke();
       ctx.restore();
       return;
     }
 
+    // The line and its knob share one x, kept clear of the canvas edges so neither is clipped at
+    // 0:00 or at the end (before, only the knob was clamped, so it slid off the line and the line
+    // was cut in half).
+    const KNOB_R = 6;
+    const headX = Math.min(Math.max(playheadX, KNOB_R + 2), width - KNOB_R - 2);
     ctx.shadowColor = ink(0.5);
     ctx.shadowBlur = 4;
     ctx.strokeStyle = ink(1);
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(playheadX, 0);
-    ctx.lineTo(playheadX, height);
+    ctx.moveTo(headX, KNOB_R);
+    ctx.lineTo(headX, height);
     ctx.stroke();
 
-    // Playhead knob at the top of the lanes
-    ctx.shadowBlur = 6;
+    // Playhead knob at the top of the lanes, centred on the line
+    ctx.shadowBlur = 3;
     ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
     ctx.fillStyle = ink(1);
     ctx.beginPath();
-    ctx.arc(Math.min(Math.max(playheadX, 6), width - 6), 6, 6, 0, Math.PI * 2);
+    ctx.arc(headX, KNOB_R + 1, KNOB_R, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -1436,7 +1442,7 @@ function MasterPlaybackDock({
                     {dragBoundaryFeedback.snapped ? ' • Bar' : ''}
                   </div>
                 )}
-                <div className="relative w-full h-full rounded-xl overflow-hidden touch-none">
+                <div className="relative w-full h-full touch-none">
                   {renderCanvas('w-full h-full block touch-none')}
                 </div>
               </div>

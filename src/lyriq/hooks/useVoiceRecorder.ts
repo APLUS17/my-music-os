@@ -544,10 +544,10 @@ export function useVoiceRecorder({
       takeInProgressRef.current = true;
       pauseVocal();
 
-      // Exact 1- or 2-bar pre-roll at the song tempo (no arbitrary second clamping so beat stays locked).
+      // Exact 1-bar (4-count) pre-roll at the song tempo (no arbitrary second clamping so beat stays locked).
       const effectiveBpm = bpmRef.current >= 40 && bpmRef.current <= 240 ? bpmRef.current : 120;
       const singleBarSec = barDurationSec(effectiveBpm);
-      const preRollBars = effectiveBpm >= 115 ? 2 : 1;
+      const preRollBars = 1;
       const preRollSec = preRollBars * singleBarSec;
       const beatMs = (60 / effectiveBpm) * 1000;
       const totalPreRollMs = Math.round(preRollSec * 1000);
