@@ -22,6 +22,7 @@ import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '..
 import { hasChosenMonitoring, markMonitoringChosen, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
 import type { SectionTiming } from '../utils/timeline';
+import { beginRescue, clearRescue, pushRescueChunk } from '../utils/recordingRescue';
 import { timeTakeLyrics, type VocalMap } from '../utils/lyricAlign';
 import { blobUrlRegistry, takeBlobKey } from '../utils/storage';
 
@@ -326,6 +327,7 @@ export function useVoiceRecorder({
       const result = await recorder.stop();
 
       if (result.durationSec < 0.3) {
+        clearRescue();
         showNotice('That recording was too short, so nothing was saved.');
         return;
       }
@@ -368,6 +370,7 @@ export function useVoiceRecorder({
         warnings: result.warnings.length ? result.warnings : undefined,
       };
       addTakeToSection(target.sectionId, take);
+      clearRescue();
       void preloadVocalBuffer(take.id, take.audioBlob, take.audioUrl);
 
       // Park the playhead at the start of the new take, so the next Play
@@ -461,8 +464,13 @@ export function useVoiceRecorder({
 
       const recorder = new UniversalVoiceRecorder();
       recorderRef.current = recorder;
+      {
+        const t = recordingTargetRef.current;
+        if (t) beginRescue({ sectionId: t.sectionId, startSec: t.startSec });
+      }
       await recorder.start({
         headphones: settingsRef.current.headphones,
+        onChunk: pushRescueChunk,
         onFirstChunk: () => {
           const b = globalBeatAudioRef.current;
           const beatPlaying = Boolean(b && !b.paused);
@@ -484,6 +492,7 @@ export function useVoiceRecorder({
       isRecordingRef.current = true;
     } catch (err) {
       console.error('Failed to start recording:', err);
+      clearRescue();
       recorderRef.current = null;
       recordingTargetRef.current = null;
       setRecordingSectionId(null);

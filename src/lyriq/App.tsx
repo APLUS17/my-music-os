@@ -39,7 +39,8 @@ import {
   validateBeatFile,
 } from './services/beatImport';
 import { evictVocalBuffer, unlockMixer } from './utils/mixer';
-import { UniversalVoiceRecorder } from './utils/audio';
+import { UniversalVoiceRecorder, encodeWAV, calcWaveformSync } from './utils/audio';
+import { clearRescue, readRescue } from './utils/recordingRescue';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
 import {
@@ -585,6 +586,52 @@ export default function App() {
       )
     );
   }, []);
+
+  // A take that was still being recorded when the page died (crash, reload, phone locked up)
+  // leaves its audio in a small rescue store. Offer it back once, as an ordinary take.
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    readRescue().then(found => {
+      if (cancelled) return;
+      if (!found) { clearRescue(); return; }
+      const { meta, pcm } = found;
+      const takeId = `take-${Date.now()}`;
+      const blob = encodeWAV(pcm, meta.sampleRate);
+      const take: Take = {
+        id: takeId,
+        name: 'Recovered',
+        duration: pcm.length / meta.sampleRate,
+        audioUrl: blobUrlRegistry.acquire(takeBlobKey(takeId), blob),
+        audioBlob: blob,
+        waveform: calcWaveformSync(pcm, 48),
+        hasRecorded: true,
+        transcript: '',
+        transcriptionStatus: 'idle',
+        timestamp: new Date(meta.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        createdAt: meta.startedAt,
+        startBeatOffsetSec: meta.startSec,
+      };
+      if (sectionsRef.current.some(s => s.id === meta.sectionId)) {
+        addTakeToSection(meta.sectionId, take);
+      } else {
+        if (!sessions.some(sess => sess.sections.some(sec => sec.id === meta.sectionId))) {
+          // The song it belonged to is gone; nothing to attach it to.
+          blobUrlRegistry.release(takeBlobKey(takeId));
+          clearRescue();
+          return;
+        }
+        setSessions(prev => prev.map(sess => sess.sections.some(sec => sec.id === meta.sectionId)
+          ? { ...sess, sections: sess.sections.map(sec => sec.id === meta.sectionId ? { ...sec, voiceNotes: [...(sec.voiceNotes || []), take] } : sec) }
+          : sess));
+      }
+      clearRescue();
+      showNotice('Your last take was interrupted. We saved what was recorded.');
+    });
+    return () => { cancelled = true; };
+    // Runs once, right after saved songs have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
 
   // One-time "Headphones in?" question before the first take over a beat (see useVoiceRecorder).
   const [monitoringPrompt, setMonitoringPrompt] = useState<((headphones: boolean) => void) | null>(null);
