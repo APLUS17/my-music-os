@@ -12,15 +12,16 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Menu, Mic, Settings2, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
-import { ITEM_TYPES, TYPE_COLORS, TYPE_NAMES, itemsFromLibrary, type ItemType, type LibraryItem } from '../../../utils/mind';
+import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
-import ItemCard, { SERIF, itemTitle } from './ItemCard';
+import ItemCard, { SERIF } from './ItemCard';
+import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
 import KeepSheet from './KeepSheet';
 import SongbooksWeb from './SongbooksWeb';
@@ -41,13 +42,17 @@ export interface MindHomeProps {
   onCreateSong: () => void;
   /** Opens a blank idea and starts recording at once. */
   onQuickRecord: () => void;
+  /** Recording from Home never leaves Home: the Add pill turns into a stop bar. */
+  recordState?: 'idle' | 'countdown' | 'recording';
+  countdownVal?: number | null;
+  onStopRecord?: () => void;
   onKeepText: (text: string) => string | null;
   onStartSongWithBeat: (beat: ImportedBeat) => void;
   onImportBeatFiles: (files: FileList | File[]) => Promise<string[] | void>;
   isImportingBeat?: boolean;
   onTogglePin: (id: string) => void;
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
-  onTurnIntoSong: (id: string) => void;
+  onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
 }
 
@@ -65,13 +70,12 @@ function useIsMobile(): boolean {
 
 export default function MindHome(props: MindHomeProps) {
   const {
-    sessions, beats, onOpenSession, onCreateSong, onQuickRecord, onKeepText, onStartSongWithBeat,
+    sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
     onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
-  const [query, setQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<ItemType | null>(null);
+  const [tab, setTab] = useState<HomeTab>('all');
   const [openId, setOpenId] = useState<string | null>(null);
   const [keepOpen, setKeepOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -88,31 +92,21 @@ export default function MindHome(props: MindHomeProps) {
   const isMobile = useIsMobile();
   const audio = useCardAudio();
 
-  const items = useMemo(() => {
-    const all = itemsFromLibrary(sessions, beats);
-    return all.sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.bit.createdAt - a.bit.createdAt);
-  }, [sessions, beats]);
+  const items = useMemo(() => itemsFromLibrary(sessions, beats), [sessions, beats]);
   const bits = useMemo(() => items.map(i => i.bit), [items]);
   const byId = useMemo(() => new Map(items.map(i => [i.bit.id, i])), [items]);
   const mind = useMind(bits);
 
-  const typeCounts = useMemo(() => {
-    const c = Object.fromEntries(ITEM_TYPES.map(t => [t, 0])) as Record<ItemType, number>;
-    for (const it of items) c[it.type] += 1;
-    return c;
-  }, [items]);
+  const tabCounts = useMemo(() => ({
+    all: items.length,
+    ideas: items.filter(it => inTab(it, 'ideas')).length,
+    songs: items.filter(it => inTab(it, 'songs')).length,
+  }), [items]);
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter(it => {
-      if (typeFilter && it.type !== typeFilter) return false;
-      if (!q) return true;
-      const tags = mind?.autoTags.get(it.bit.id)?.join(' ') ?? '';
-      return `${itemTitle(it)}\n${it.bit.text}\n${tags}\n${it.bit.key ?? ''}`.toLowerCase().includes(q);
-    });
-  }, [items, query, typeFilter, mind]);
+  const shown = useMemo(() => items.filter(it => inTab(it, tab)), [items, tab]);
+  const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
 
-  useEffect(() => setLimit(PAGE), [query, typeFilter]);
+  useEffect(() => setLimit(PAGE), [tab]);
 
   // Render the grid in pages so a big library stays quick on phones.
   useEffect(() => {
@@ -135,31 +129,23 @@ export default function MindHome(props: MindHomeProps) {
   const infoSong = sessions.find(s => s.id === infoId) ?? null;
 
   const play = useCallback((it: LibraryItem) => audio.toggle(it.bit.id, playUrl(it)), [audio]);
-  /** Into the editor: a song or idea opens itself, a take opens its song, a beat starts a song. */
+  /**
+   * Into the editor: a song opens itself, a take opens its song, a beat starts a song. Opening an
+   * idea is the moment it becomes a song (quietly, no toast).
+   */
   const write = useCallback((id: string) => {
     const it = byId.get(id);
     if (!it) return;
     audio.stop();
     setOpenId(null);
-    if (it.bit.kind === 'beat' && it.beat) return onStartSongWithBeat(it.beat);
-    if (it.sessionId) onOpenSession(it.sessionId);
-  }, [byId, audio, onOpenSession, onStartSongWithBeat]);
+    if (it.bit.kind === 'beat' && !it.session && it.beat) return onStartSongWithBeat(it.beat);
+    if (!it.sessionId) return;
+    if (it.session?.isIdea) onTurnIntoSong(it.sessionId, { quiet: true });
+    onOpenSession(it.sessionId);
+  }, [byId, audio, onOpenSession, onStartSongWithBeat, onTurnIntoSong]);
 
-  /**
-   * Choosing a song, starting one over a beat, or opening a song's take goes straight into the
-   * editor (no sheet in between). Lines and loose recordings still open their card, since that is
-   * where you listen to them, pin them or turn them into a song.
-   */
-  const open = useCallback((id: string) => {
-    const it = byId.get(id);
-    const straightIn = !!it && (
-      it.bit.kind === 'song' ||
-      it.bit.kind === 'beat' ||
-      (it.bit.kind === 'take' && !!it.session && !it.session.isIdea)
-    );
-    if (straightIn) write(id);
-    else setOpenId(id);
-  }, [byId, write]);
+  /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
+  const open = write;
 
   const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
 
@@ -168,8 +154,7 @@ export default function MindHome(props: MindHomeProps) {
     setKeepOpen(false);
     if (!id) return;
     setView('everything');
-    setTypeFilter(null);
-    setQuery('');
+    setTab('all');
     setHighlightId(id);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -179,8 +164,7 @@ export default function MindHome(props: MindHomeProps) {
     const ids = await onImportBeatFiles(files);
     if (!ids || !ids.length) return;
     setView('everything');
-    setTypeFilter(null);
-    setQuery('');
+    setTab('all');
     setHighlightId(`beat:${ids[0]}`);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -212,9 +196,10 @@ export default function MindHome(props: MindHomeProps) {
   };
 
   const isBrandNew = items.length === 0;
-  const chipBase = 'hit-44 inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] transition-colors cursor-pointer';
-  const chipOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
-  const chipOff = 'bg-[var(--lq-surface)] text-[var(--lq-ink)] hover:bg-[rgb(var(--lq-ink-rgb)/0.1)]';
+  const isRecordingNow = recordState !== 'idle';
+  const tabBase = 'hit-44 inline-flex min-h-[34px] items-center rounded-full px-3.5 text-[14px] transition-colors cursor-pointer';
+  const tabOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
+  const tabOff = 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]';
 
   return (
     <div
@@ -262,40 +247,37 @@ export default function MindHome(props: MindHomeProps) {
               </div>
             ) : (
               <>
-                <input
-                  type="search"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder="Search my songbook…"
-                  aria-label="Search everything"
-                  className="mt-2 min-h-[44px] w-full bg-transparent text-[26px] font-light text-[var(--lq-ink)] italic outline-none placeholder:text-[rgb(var(--lq-ink-rgb)/0.35)] md:text-[32px]"
-                  style={{ fontFamily: SERIF }}
-                />
-                <div className="-mx-4 mt-[7px] flex gap-1.5 overflow-x-auto px-4 py-[5px]" role="group" aria-label="Filter by type">
-                  <button type="button" onClick={() => setTypeFilter(null)} aria-pressed={typeFilter === null} className={`${chipBase} ${typeFilter === null ? chipOn : chipOff}`}>
-                    All <span className="opacity-60">{items.length}</span>
-                  </button>
-                  {ITEM_TYPES.filter(t => typeCounts[t] > 0).map(t => (
-                    <button key={t} type="button" onClick={() => setTypeFilter(f => (f === t ? null : t))} aria-pressed={typeFilter === t} className={`${chipBase} ${typeFilter === t ? chipOn : chipOff}`}>
-                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: TYPE_COLORS[t] }} aria-hidden="true" />
-                      {TYPE_NAMES[t]} <span className="opacity-60">{typeCounts[t]}</span>
+                <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
+                  {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
+                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
+                      {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
                     </button>
                   ))}
                 </div>
                 {shown.length === 0 ? (
-                  <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>Nothing here matches.</p>
+                  <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
+                    {tab === 'songs' ? 'Open an idea and it becomes a song.' : 'Nothing here yet.'}
+                  </p>
                 ) : (
-                  <div className="mt-4 columns-2 gap-2.5 md:columns-3 lg:columns-4" data-testid="grid">
-                    {shown.slice(0, limit).map(it => (
-                      <ItemCard
-                        key={it.bit.id}
-                        item={it}
-                        playing={audio.playingId === it.bit.id}
-                        progress={audio.playingId === it.bit.id ? audio.progress : 0}
-                        highlight={highlightId === it.bit.id}
-                        onOpen={open}
-                        onPlay={play}
-                      />
+                  <div data-testid="grid">
+                    {groups.map(g => (
+                      <section key={g.key} aria-label={g.label} data-testid="time-group">
+                        <h2 className="mt-5 mb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">{g.label}</h2>
+                        <div className="columns-2 gap-2.5 md:columns-3 lg:columns-4">
+                          {g.items.map(it => (
+                            <ItemCard
+                              key={it.bit.id}
+                              item={it}
+                              playing={audio.playingId === it.bit.id}
+                              progress={audio.playingId === it.bit.id ? audio.progress : 0}
+                              highlight={highlightId === it.bit.id}
+                              onOpen={open}
+                              onPlay={play}
+                              onMore={setOpenId}
+                            />
+                          ))}
+                        </div>
+                      </section>
                     ))}
                   </div>
                 )}
@@ -323,7 +305,24 @@ export default function MindHome(props: MindHomeProps) {
         </div>
       )}
 
-      {view === 'everything' ? (
+      {view === 'everything' && isRecordingNow ? (
+        <button
+          type="button"
+          onClick={onStopRecord}
+          aria-label={recordState === 'countdown' ? 'Cancel count-in' : 'Stop recording'}
+          data-testid="record-bar"
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex min-h-[52px] -translate-x-1/2 items-center gap-3 rounded-full bg-[#ff453a] pr-5 pl-4 text-[15px] font-semibold text-white shadow-2xl active:scale-95 cursor-pointer"
+        >
+          {recordState === 'countdown' ? (
+            <span className="w-4 text-center text-[17px] tabular-nums">{countdownVal ?? ''}</span>
+          ) : (
+            <Square className="h-4 w-4 fill-current" aria-hidden="true" />
+          )}
+          {recordState === 'countdown' ? 'Get ready' : 'Stop'}
+        </button>
+      ) : null}
+
+      {view === 'everything' && !isRecordingNow ? (
         <AddFab
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}

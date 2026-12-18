@@ -99,6 +99,8 @@ interface NewSongOptions {
   replaceUntouchedBlanks?: boolean;
   /** Lands in the Ideas inbox instead of Songs. */
   idea?: boolean;
+  /** Make it the active session but stay on the Home grid (record-from-Home). */
+  stayOnHome?: boolean;
 }
 
 function newBlankSection(placeholder = 'Start writing your lyrics...'): SongSection {
@@ -1431,7 +1433,7 @@ export default function App() {
     setSessions(prev => [newSession, ...prev]);
     switchToSession(newSession);
     if (opts.replaceUntouchedBlanks) dropUntouchedBlankSongs(newSession.id);
-    setViewMode('studio');
+    if (!opts.stayOnHome) setViewMode('studio');
     if (!opts.quiet) requestFocusSection(blank.id, 'start');
     return newSession.id;
   };
@@ -1461,17 +1463,16 @@ export default function App() {
     if (blankIdea) {
       id = blankIdea.id;
       if (id !== activeSessionId) switchToSession(blankIdea);
-      setViewMode('studio');
     } else {
-      id = createSong({ idea: true, quiet: true });
+      id = createSong({ idea: true, quiet: true, stayOnHome: true });
     }
     if (id) setAutoRecordId(id);
   };
   useEffect(() => {
-    if (!autoRecordId || activeSessionId !== autoRecordId || viewMode !== 'studio') return;
+    if (!autoRecordId || activeSessionId !== autoRecordId) return;
     setAutoRecordId(null);
     void handleToggleRecord();
-  }, [autoRecordId, activeSessionId, viewMode, handleToggleRecord]);
+  }, [autoRecordId, activeSessionId, handleToggleRecord]);
 
   // Home "Quick line": the line lands on the home as an idea card, without opening the editor.
   const handleKeepText = (text: string): string | null => {
@@ -1485,10 +1486,10 @@ export default function App() {
     return idea.id;
   };
 
-  const handleTurnIntoSong = (id: string) => {
+  const handleTurnIntoSong = (id: string, opts?: { quiet?: boolean }) => {
     const idea = liveSessions.find(s => s.id === id);
     setSessions(prev => prev.map(s => (s.id === id ? { ...s, isIdea: false } : s)));
-    showNotice(`"${idea?.title || 'Untitled Track'}" is now a song.`);
+    if (!opts?.quiet) showNotice(`"${idea?.title || 'Untitled Track'}" is now a song.`);
   };
 
   const handleTogglePin = (id: string) => {
@@ -2148,6 +2149,9 @@ export default function App() {
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
             onQuickRecord={handleQuickRecord}
+            recordState={isCountingDown ? 'countdown' : isRecording ? 'recording' : 'idle'}
+            countdownVal={countdownVal}
+            onStopRecord={onDockToggleRecord}
             onKeepText={handleKeepText}
             onStartSongWithBeat={handleCreateSongWithBeat}
             onImportBeatFiles={handleImportBeatFilesToLibrary}

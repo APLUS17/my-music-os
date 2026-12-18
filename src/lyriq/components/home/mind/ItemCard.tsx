@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { Music2, Pause, Pin, Play } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, type LibraryItem } from '../../../utils/mind';
 import { formatDuration } from '../../../utils/library';
@@ -60,6 +60,8 @@ interface Props {
   highlight?: boolean;
   onOpen: (id: string) => void;
   onPlay: (it: LibraryItem) => void;
+  /** Long-press / right-click: the card's own menu (pin, delete). */
+  onMore?: (id: string) => void;
 }
 
 /** The card's keyboard and screen-reader way in (cards hold their own play buttons, so the card itself can't be a button). */
@@ -75,27 +77,94 @@ function Caption({ item, songbookName }: { item: LibraryItem; songbookName?: str
   return (
     <span className="mt-2.5 flex items-center gap-1.5 text-[11px] text-[var(--lq-muted)]">
       <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: TYPE_COLORS[item.type] }} />
-      <span className="truncate">{songbookName ?? TYPE_SHORT[item.type]}</span>
-      <span aria-hidden="true">·</span>
+      {songbookName === '' ? null : <><span className="truncate">{songbookName ?? TYPE_SHORT[item.type]}</span><span aria-hidden="true">·</span></>}
       <span className="shrink-0">{agoShort(item.bit.createdAt)}</span>
       {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
     </span>
   );
 }
 
-function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpen, onPlay }: Props) {
+/** Long-press (touch) or right-click opens the card's menu; a normal tap still opens the card. */
+function useMore(onMore: ((id: string) => void) | undefined, id: string) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const clear = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null; } };
+  if (!onMore) return {};
+  return {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse') return;
+      fired.current = false;
+      clear();
+      timer.current = window.setTimeout(() => { fired.current = true; onMore(id); }, 480);
+    },
+    onPointerUp: clear,
+    onPointerLeave: clear,
+    onPointerMove: clear,
+    onPointerCancel: clear,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); onMore(id); },
+    onClickCapture: (e: React.MouseEvent) => { if (fired.current) { fired.current = false; e.stopPropagation(); e.preventDefault(); } },
+  };
+}
+
+/** A take or idea with no words yet: just the shape of what was said, how long, and when. */
+function Waveform({ item, playing, progress, tone }: { item: LibraryItem; playing: boolean; progress: number; tone: string }) {
+  const bars = barsFor(item);
+  return (
+    <span className="flex h-12 w-full items-center gap-[2px]" aria-hidden="true">
+      {bars.map((h, i) => (
+        <span
+          key={i}
+          className="flex-1 rounded-full"
+          style={{ height: `${Math.round(h * 100)}%`, background: playing && i / bars.length <= progress ? tone : 'rgb(var(--lq-ink-rgb) / 0.22)' }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpen, onPlay, onMore }: Props) {
   const b = item.bit;
   const title = itemTitle(item);
   const base =
     'relative mb-2.5 block w-full break-inside-avoid rounded-[10px] text-left transition-[box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lq-accent)]';
   const ring = highlight ? ' ring-2 ring-[var(--lq-accent)]' : '';
   const open = () => onOpen(b.id);
+  const more = useMore(onMore, b.id);
+
+  // A loose beat: no title, the groove is the card. BPM big, bars below.
+  if (b.kind === 'beat' && !item.session) {
+    const bpm = b.bpm ? Math.round(b.bpm) : null;
+    return (
+      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="beat">
+        <OpenButton title={title} onOpen={open} />
+        <span className="flex items-start justify-between gap-2">
+          <span>
+            <span className="block text-[34px] leading-none font-light tabular-nums text-[var(--lq-ink)]">{bpm ?? '—'}</span>
+            <span className="mt-1 block text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">BPM{b.key ? ` · ${b.key}` : ''}</span>
+          </span>
+          {item.beat?.audioUrl ? (
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); onPlay(item); }}
+              aria-label={playing ? 'Pause beat' : 'Play beat'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] cursor-pointer"
+            >
+              {playing ? <Pause className="h-4 w-4 fill-current" /> : <Play className="ml-0.5 h-4 w-4 fill-current" />}
+            </button>
+          ) : null}
+        </span>
+        <span className="mt-3 block"><Waveform item={item} playing={playing} progress={progress} tone={TYPE_COLORS.songs} /></span>
+        <span className="mt-2 block truncate text-[12px] text-[var(--lq-muted)]">{title}</span>
+        <Caption item={item} songbookName="Beat" />
+      </div>
+    );
+  }
 
   if (item.type === 'songs') {
     const accent = item.session ? accentFor(item.session.id, item.session.coverAccent) : accentFor(b.id);
     const meta = [b.kind === 'beat' ? 'Beat' : item.beat ? 'Beat' : null, b.bpm ? `${Math.round(b.bpm)} BPM` : null, b.key ?? null].filter(Boolean).join(' · ');
     return (
-      <div onClick={open} className={`${base}${ring} overflow-hidden bg-[var(--lq-surface)]`} data-testid="card">
+      <div onClick={open} {...more} className={`${base}${ring} overflow-hidden bg-[var(--lq-surface)]`} data-testid="card">
         <OpenButton title={title} onOpen={open} />
         <span className="relative flex aspect-square w-full items-center justify-center text-5xl font-semibold text-[rgb(245_245_247/0.85)]" style={{ background: coverGradient(accent) }}>
           <span aria-hidden="true">{b.kind === 'beat' ? <Music2 className="h-10 w-10" /> : initialOf(title)}</span>
@@ -123,7 +192,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     const bars = barsFor(item);
     const heard = b.text.trim();
     return (
-      <div onClick={open} className={`${base}${ring} bg-[var(--lq-surface)] p-3`} data-testid="card">
+      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3`} data-testid="card" data-card="take">
         <OpenButton title={title} onOpen={open} />
         <span className="flex items-center gap-2.5">
           <button
@@ -153,17 +222,15 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
           <span className="mt-2.5 block text-[15px] leading-snug text-[var(--lq-ink)] italic line-clamp-4" style={{ fontFamily: SERIF }}>
             “{heard}”
           </span>
-        ) : (
-          <span className="mt-2 block truncate text-[13px] text-[var(--lq-muted)]">{title}</span>
-        )}
-        <Caption item={item} songbookName={songbookName} />
+        ) : null}
+        <Caption item={item} songbookName={songbookName ?? ''} />
       </div>
     );
   }
 
   if (item.type === 'ideas') {
     return (
-      <div onClick={open} className={`${base}${ring} bg-[var(--lq-ink)] p-3.5 text-[var(--lq-bg)]`} data-testid="card">
+      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-ink)] p-3.5 text-[var(--lq-bg)]`} data-testid="card">
         <OpenButton title={title} onOpen={open} />
         <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase opacity-60">Idea</span>
         <span className="mt-1.5 block text-[17px] leading-snug line-clamp-6" style={{ fontFamily: SERIF }}>{b.text || title}</span>
@@ -174,7 +241,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
 
   // Lyrics
   return (
-    <div onClick={open} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card">
+    <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="lyrics">
       <OpenButton title={title} onOpen={open} />
       <span className="block whitespace-pre-line text-[16px] leading-[1.4] text-[var(--lq-ink)] line-clamp-[8]" style={{ fontFamily: SERIF }}>
         {b.text || title}
