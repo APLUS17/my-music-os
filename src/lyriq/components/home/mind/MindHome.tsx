@@ -54,6 +54,7 @@ export interface MindHomeProps {
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
   onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
+  onShareSession?: (id: string) => void;
 }
 
 function useIsMobile(): boolean {
@@ -71,7 +72,7 @@ function useIsMobile(): boolean {
 export default function MindHome(props: MindHomeProps) {
   const {
     sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
-    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
+    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession, onShareSession,
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
@@ -344,6 +345,7 @@ export default function MindHome(props: MindHomeProps) {
         onTogglePin={onTogglePin}
         onSongInfo={id => { setOpenId(null); setInfoId(id); }}
         onTurnIntoSong={id => { onTurnIntoSong(id); }}
+        onShare={onShareSession}
         onDelete={id => { audio.stop(); setOpenId(null); onDeleteSession(id); }}
       />
 

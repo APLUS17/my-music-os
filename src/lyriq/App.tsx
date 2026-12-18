@@ -39,6 +39,7 @@ import {
   validateBeatFile,
 } from './services/beatImport';
 import { evictVocalBuffer, unlockMixer } from './utils/mixer';
+import { shareSong } from './utils/shareSong';
 import { UniversalVoiceRecorder } from './utils/audio';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
@@ -703,6 +704,7 @@ export default function App() {
     const take = sec?.voiceNotes?.find(t => t.id === takeId);
     if (!sec || !take) return;
     const remaining = sec.voiceNotes.length - 1;
+    const takeIndex = sec.voiceNotes.findIndex(t => t.id === takeId);
 
     abortTakeTranscription(takeId);
     deferredTakesRef.current.delete(takeId);
@@ -724,6 +726,27 @@ export default function App() {
     setActiveTakeIndices(prev => ({ ...prev, [sectionId]: Math.max(0, Math.min(prev[sectionId] ?? 0, remaining - 1)) }));
     evictVocalBuffer(takeId);
     globalVocalAudioRef.current?.pause();
+
+    showNotice(`Deleted ${take.name || 'take'}.`, 'info', {
+      label: 'Undo',
+      onClick: () => {
+        const target = sectionsRef.current.find(s => s.id === sectionId);
+        if (!target || target.voiceNotes?.some(t => t.id === takeId)) return;
+        const revived: Take = take.audioBlob
+          ? { ...take, audioUrl: blobUrlRegistry.acquire(takeBlobKey(takeId), take.audioBlob) }
+          : take;
+        const at = Math.max(0, Math.min(takeIndex, target.voiceNotes.length));
+        setSections(prev =>
+          prev.map(s => {
+            if (s.id !== sectionId) return s;
+            const next = [...(s.voiceNotes || [])];
+            next.splice(at, 0, revived);
+            return { ...s, voiceNotes: next };
+          })
+        );
+        setActiveTakeIndices(prev => ({ ...prev, [sectionId]: at }));
+      },
+    });
   };
 
   // --- History ---
@@ -1542,6 +1565,14 @@ export default function App() {
     showNotice(`Restored "${doomed.title || 'Untitled Track'}".`);
   });
 
+  const handleShareSession = useStableCallback(async (id: string) => {
+    const session = liveSessions.find(s => s.id === id);
+    if (!session) return;
+    const result = await shareSong(session);
+    if (result === 'copied') showNotice('Lyrics copied.');
+    else if (result === 'failed') showNotice('Could not share this song from here.', 'error');
+  });
+
   const handleDeleteSession = (id: string) => {
     if (id === activeSessionId && isBusyRecording()) return showNotice('Stop recording before deleting this song.');
 
@@ -2160,6 +2191,7 @@ export default function App() {
             onUpdateSongInfo={handleUpdateSongInfo}
             onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
+            onShareSession={handleShareSession}
           />
         ) : (
           // Saved songs are still loading: show nothing rather than a flash of the empty state.
