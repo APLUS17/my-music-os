@@ -439,7 +439,7 @@ export default function App() {
         console.warn('Autosave failed:', err);
         if (!saveFailureShownRef.current) {
           saveFailureShownRef.current = true;
-          showNotice('Could not save to this browser (storage may be full or blocked). Your work will be lost on reload.', 'error');
+          showNotice('Could not save to this device (storage may be full or blocked). Free up space on this device. Changes since the last save may be lost.', 'error');
         }
       });
     }, 800);

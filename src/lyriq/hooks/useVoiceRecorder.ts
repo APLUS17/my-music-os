@@ -17,7 +17,7 @@ import {
 } from '../types';
 import { UniversalVoiceRecorder, computeRecordingAnchorSec, resolveAutoLatencySec } from '../utils/audio';
 import { transcribeTakeBatch } from '../services/transcription';
-import { checkAiHealth } from '../services/ai';
+import { checkAiHealth, formatAiError } from '../services/ai';
 import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '../utils/mixer';
 import { hasChosenMonitoring, markMonitoringChosen, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
@@ -280,6 +280,7 @@ export function useVoiceRecorder({
           if (controller.signal.aborted) return;
           console.warn('Batch transcription failed:', err);
           patchTake(sectionId, take.id, { transcriptionStatus: 'failed' });
+          showNotice(`Take saved. ${formatAiError(err, 'transcription')} You can retry from the take menu.`);
         })
         .finally(() => {
           if (transcribeAbortsRef.current.get(take.id) === controller) {
@@ -293,7 +294,7 @@ export function useVoiceRecorder({
           });
         });
     },
-    [patchTake, sectionsRef]
+    [patchTake, sectionsRef, showNotice]
   );
 
   const handleRetryTakeTranscription = useCallback(
