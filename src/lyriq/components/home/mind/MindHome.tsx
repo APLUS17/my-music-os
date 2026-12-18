@@ -19,6 +19,7 @@ import LookSettingsSheet from '../../LookSettingsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
+import { GetStartedCard, WALK_STEPS, isGetStartedDone, markGetStartedDone, readGetStartedStep, saveGetStartedStep } from './GetStarted';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -75,6 +76,8 @@ export default function MindHome(props: MindHomeProps) {
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
   const [tab, setTab] = useState<HomeTab>('all');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [guideDone, setGuideDone] = useState(isGetStartedDone);
+  const [guideStep, setGuideStep] = useState(readGetStartedStep);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
@@ -142,6 +145,13 @@ export default function MindHome(props: MindHomeProps) {
 
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
+
+  const nextGuide = () => {
+    if (guideStep >= WALK_STEPS.length - 1) { markGetStartedDone(); setGuideDone(true); return; }
+    saveGetStartedStep(guideStep + 1);
+    setGuideStep(guideStep + 1);
+  };
+  const guideTarget = guideDone ? null : WALK_STEPS[Math.min(guideStep, WALK_STEPS.length - 1)].target;
 
   const leaveFor = (fn: () => void) => { audio.stop(); fn(); };
 
@@ -212,9 +222,11 @@ export default function MindHome(props: MindHomeProps) {
             {isBrandNew ? (
               <div data-testid="empty-home">
                 <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
+                {!guideDone ? <GetStartedCard step={guideStep} onNext={nextGuide} /> : null}
               </div>
             ) : (
               <>
+                {!guideDone ? <GetStartedCard step={guideStep} onNext={nextGuide} /> : null}
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
                   {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
@@ -291,7 +303,7 @@ export default function MindHome(props: MindHomeProps) {
       ) : null}
 
       {view === 'everything' && !isRecordingNow ? (
-        <AddFab onRecord={() => leaveFor(onQuickRecord)} onWrite={() => leaveFor(onCreateSong)} />
+        <AddFab highlight={guideTarget} onRecord={() => leaveFor(onQuickRecord)} onWrite={() => leaveFor(onCreateSong)} />
       ) : null}
 
       <ItemSheet
