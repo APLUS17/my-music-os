@@ -212,9 +212,6 @@ export default function MindHome(props: MindHomeProps) {
             {isBrandNew ? (
               <div data-testid="empty-home">
                 <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
-                <p className="mt-8 text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)]" style={{ fontFamily: SERIF }}>
-                  Drop a beat or hum an idea.
-                </p>
               </div>
             ) : (
               <>
