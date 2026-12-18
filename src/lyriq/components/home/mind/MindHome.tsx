@@ -12,7 +12,7 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Download, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
@@ -54,6 +54,8 @@ export interface MindHomeProps {
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
   onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (file: File) => void;
 }
 
 function useIsMobile(): boolean {
@@ -72,6 +74,7 @@ export default function MindHome(props: MindHomeProps) {
   const {
     sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
     onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
+    onExportBackup, onImportBackup,
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
@@ -86,6 +89,7 @@ export default function MindHome(props: MindHomeProps) {
   const [limit, setLimit] = useState(PAGE);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const dragDepthRef = useRef(0);
@@ -359,6 +363,18 @@ export default function MindHome(props: MindHomeProps) {
             {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
             Import beat
           </button>
+          {onExportBackup ? (
+            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
+              <Download className="h-4 w-4 text-[var(--lq-muted)]" />
+              Back up everything
+            </button>
+          ) : null}
+          {onImportBackup ? (
+            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); backupInputRef.current?.click(); }}>
+              <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
+              Restore from backup
+            </button>
+          ) : null}
           <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); setLookOpen(true); }}>
             <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
             Settings
@@ -383,6 +399,12 @@ export default function MindHome(props: MindHomeProps) {
         onClose={() => setBeatsOpen(false)}
         onPick={beat => { setBeatsOpen(false); onStartSongWithBeat(beat); }}
         onImport={() => { setBeatsOpen(false); beatInputRef.current?.click(); }}
+      />
+      <input
+        ref={backupInputRef}
+        type="file"
+        className="hidden"
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f && onImportBackup) onImportBackup(f); }}
       />
       <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 

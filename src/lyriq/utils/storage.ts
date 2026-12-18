@@ -22,7 +22,7 @@ type StoredSession = Omit<SongSession, 'sections' | 'importedBeat'> & {
   importedBeat: StoredBeat | null;
 };
 
-interface StoredWorkspace {
+export interface StoredWorkspace {
   version: number;
   activeSessionId: string;
   sessions: StoredSession[];
@@ -32,7 +32,7 @@ interface StoredWorkspace {
 
 const WIPE_AUDIO_MARKER_KEY = 'lyriq_wiped_audio_beat_user_req_v1';
 
-interface LoadedWorkspace {
+export interface LoadedWorkspace {
   workspace: StoredWorkspace;
   blobs: Map<string, Blob>;
 }
@@ -262,12 +262,12 @@ export function rehydrateSessions({ workspace, blobs }: LoadedWorkspace): {
   return { sessions, activeSessionId: active, beats: Array.from(beatsMap.values()) };
 }
 
-/** Writes all songs and standalone beats. Audio blobs are only written when new; orphaned blobs are removed. */
-export async function saveWorkspace(
+/** Converts live songs and beats into their stored shape, collecting every audio blob they reference. */
+export function toStoredWorkspace(
   sessions: SongSession[],
   activeSessionId: string,
   beats: ImportedBeat[] = []
-): Promise<void> {
+): { workspace: StoredWorkspace; referenced: Map<string, Blob> } {
   const referenced = new Map<string, Blob>();
 
   const toStoredBeat = (beat: ImportedBeat): StoredBeat => {
@@ -294,7 +294,23 @@ export async function saveWorkspace(
     };
   });
 
-  const storedBeats: StoredBeat[] = beats.map(toStoredBeat);
+  const workspace: StoredWorkspace = {
+    version: SCHEMA_VERSION,
+    activeSessionId,
+    sessions: stored,
+    beats: beats.map(toStoredBeat),
+    savedAt: Date.now(),
+  };
+  return { workspace, referenced };
+}
+
+/** Writes all songs and standalone beats. Audio blobs are only written when new; orphaned blobs are removed. */
+export async function saveWorkspace(
+  sessions: SongSession[],
+  activeSessionId: string,
+  beats: ImportedBeat[] = []
+): Promise<void> {
+  const { workspace, referenced } = toStoredWorkspace(sessions, activeSessionId, beats);
 
   const db = await openDb();
   try {
@@ -315,13 +331,6 @@ export async function saveWorkspace(
         persistedBlobKeys.delete(key);
       }
     }
-    const workspace: StoredWorkspace = {
-      version: SCHEMA_VERSION,
-      activeSessionId,
-      sessions: stored,
-      beats: storedBeats,
-      savedAt: Date.now(),
-    };
     tx.objectStore(META_STORE).put(workspace, WORKSPACE_KEY);
     await done(tx);
     written.forEach(k => persistedBlobKeys.add(k));
