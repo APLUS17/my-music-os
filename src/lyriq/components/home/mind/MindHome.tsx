@@ -12,18 +12,16 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
-import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
-import KeepSheet from './KeepSheet';
 import SongbooksWeb from './SongbooksWeb';
 import { useCardAudio } from './useCardAudio';
 import { useMind } from './useMind';
@@ -77,10 +75,8 @@ export default function MindHome(props: MindHomeProps) {
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
   const [tab, setTab] = useState<HomeTab>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [keepOpen, setKeepOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
-  const [beatsOpen, setBeatsOpen] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -147,17 +143,7 @@ export default function MindHome(props: MindHomeProps) {
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
 
-  const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
-
-  const keep = (text: string) => {
-    const id = onKeepText(text);
-    setKeepOpen(false);
-    if (!id) return;
-    setView('everything');
-    setTab('all');
-    setHighlightId(id);
-    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const leaveFor = (fn: () => void) => { audio.stop(); fn(); };
 
   /** Imported beats show up as cards at the top of Everything. */
   const importBeats = async (files: FileList | File[]) => {
@@ -226,24 +212,9 @@ export default function MindHome(props: MindHomeProps) {
             {isBrandNew ? (
               <div data-testid="empty-home">
                 <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
-                <div className="mt-8 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setKeepOpen(true)}
-                    className="flex min-h-[56px] min-w-0 flex-1 items-center border-b border-[var(--lq-keyline)] text-left text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer"
-                    style={{ fontFamily: SERIF }}
-                  >
-                    Start with a line…
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => leaveFor(onQuickRecord)}
-                    aria-label="Record an idea"
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--lq-surface)] text-[var(--lq-ink)] transition-transform active:scale-95 cursor-pointer"
-                  >
-                    <Mic className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
+                <p className="mt-8 text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)]" style={{ fontFamily: SERIF }}>
+                  Drop a beat or hum an idea.
+                </p>
               </div>
             ) : (
               <>
@@ -323,15 +294,8 @@ export default function MindHome(props: MindHomeProps) {
       ) : null}
 
       {view === 'everything' && !isRecordingNow ? (
-        <AddFab
-          onLyrics={() => leaveFor(onCreateSong)}
-          onBeats={() => setBeatsOpen(true)}
-          onRecord={() => leaveFor(onQuickRecord)}
-          onQuickLine={() => setKeepOpen(true)}
-        />
+        <AddFab onRecord={() => leaveFor(onQuickRecord)} onWrite={() => leaveFor(onCreateSong)} />
       ) : null}
-
-      <KeepSheet open={keepOpen} onClose={() => setKeepOpen(false)} onKeep={keep} />
 
       <ItemSheet
         item={openItem}
@@ -376,14 +340,6 @@ export default function MindHome(props: MindHomeProps) {
       </BottomSheet>
 
       <SongInfoSheet song={infoSong} onClose={() => setInfoId(null)} onSave={onUpdateSongInfo} />
-      <BeatsSheet
-        open={beatsOpen}
-        beats={beats}
-        isImporting={isImportingBeat}
-        onClose={() => setBeatsOpen(false)}
-        onPick={beat => { setBeatsOpen(false); onStartSongWithBeat(beat); }}
-        onImport={() => { setBeatsOpen(false); beatInputRef.current?.click(); }}
-      />
       <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 
       {isDraggingFile && (
