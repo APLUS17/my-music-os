@@ -39,9 +39,12 @@ import {
   validateBeatFile,
 } from './services/beatImport';
 import { evictVocalBuffer, unlockMixer } from './utils/mixer';
-import { UniversalVoiceRecorder } from './utils/audio';
+import { shareSong } from './utils/shareSong';
+import { UniversalVoiceRecorder, encodeWAV, calcWaveformSync } from './utils/audio';
+import { clearRescue, readRescue } from './utils/recordingRescue';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
+import { backupFileName, buildBackup, mergeBackup, parseBackup } from './utils/backup';
 import {
   beatBlobKey,
   blobUrlRegistry,
@@ -439,7 +442,7 @@ export default function App() {
         console.warn('Autosave failed:', err);
         if (!saveFailureShownRef.current) {
           saveFailureShownRef.current = true;
-          showNotice('Could not save to this browser (storage may be full or blocked). Your work will be lost on reload.', 'error');
+          showNotice('Could not save to this device (storage may be full or blocked). Free up space on this device. Changes since the last save may be lost.', 'error');
         }
       });
     }, 800);
@@ -586,6 +589,52 @@ export default function App() {
     );
   }, []);
 
+  // A take that was still being recorded when the page died (crash, reload, phone locked up)
+  // leaves its audio in a small rescue store. Offer it back once, as an ordinary take.
+  useEffect(() => {
+    if (!hydrated) return;
+    let cancelled = false;
+    readRescue().then(found => {
+      if (cancelled) return;
+      if (!found) { clearRescue(); return; }
+      const { meta, pcm } = found;
+      const takeId = `take-${Date.now()}`;
+      const blob = encodeWAV(pcm, meta.sampleRate);
+      const take: Take = {
+        id: takeId,
+        name: 'Recovered',
+        duration: pcm.length / meta.sampleRate,
+        audioUrl: blobUrlRegistry.acquire(takeBlobKey(takeId), blob),
+        audioBlob: blob,
+        waveform: calcWaveformSync(pcm, 48),
+        hasRecorded: true,
+        transcript: '',
+        transcriptionStatus: 'idle',
+        timestamp: new Date(meta.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        createdAt: meta.startedAt,
+        startBeatOffsetSec: meta.startSec,
+      };
+      if (sectionsRef.current.some(s => s.id === meta.sectionId)) {
+        addTakeToSection(meta.sectionId, take);
+      } else {
+        if (!sessions.some(sess => sess.sections.some(sec => sec.id === meta.sectionId))) {
+          // The song it belonged to is gone; nothing to attach it to.
+          blobUrlRegistry.release(takeBlobKey(takeId));
+          clearRescue();
+          return;
+        }
+        setSessions(prev => prev.map(sess => sess.sections.some(sec => sec.id === meta.sectionId)
+          ? { ...sess, sections: sess.sections.map(sec => sec.id === meta.sectionId ? { ...sec, voiceNotes: [...(sec.voiceNotes || []), take] } : sec) }
+          : sess));
+      }
+      clearRescue();
+      showNotice('Your last take was interrupted. We saved what was recorded.');
+    });
+    return () => { cancelled = true; };
+    // Runs once, right after saved songs have loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
   // One-time "Headphones in?" question before the first take over a beat (see useVoiceRecorder).
   const [monitoringPrompt, setMonitoringPrompt] = useState<((headphones: boolean) => void) | null>(null);
   const chooseMonitoring = useCallback(
@@ -703,6 +752,7 @@ export default function App() {
     const take = sec?.voiceNotes?.find(t => t.id === takeId);
     if (!sec || !take) return;
     const remaining = sec.voiceNotes.length - 1;
+    const takeIndex = sec.voiceNotes.findIndex(t => t.id === takeId);
 
     abortTakeTranscription(takeId);
     deferredTakesRef.current.delete(takeId);
@@ -724,6 +774,27 @@ export default function App() {
     setActiveTakeIndices(prev => ({ ...prev, [sectionId]: Math.max(0, Math.min(prev[sectionId] ?? 0, remaining - 1)) }));
     evictVocalBuffer(takeId);
     globalVocalAudioRef.current?.pause();
+
+    showNotice(`Deleted ${take.name || 'take'}.`, 'info', {
+      label: 'Undo',
+      onClick: () => {
+        const target = sectionsRef.current.find(s => s.id === sectionId);
+        if (!target || target.voiceNotes?.some(t => t.id === takeId)) return;
+        const revived: Take = take.audioBlob
+          ? { ...take, audioUrl: blobUrlRegistry.acquire(takeBlobKey(takeId), take.audioBlob) }
+          : take;
+        const at = Math.max(0, Math.min(takeIndex, target.voiceNotes.length));
+        setSections(prev =>
+          prev.map(s => {
+            if (s.id !== sectionId) return s;
+            const next = [...(s.voiceNotes || [])];
+            next.splice(at, 0, revived);
+            return { ...s, voiceNotes: next };
+          })
+        );
+        setActiveTakeIndices(prev => ({ ...prev, [sectionId]: at }));
+      },
+    });
   };
 
   // --- History ---
@@ -1542,6 +1613,57 @@ export default function App() {
     showNotice(`Restored "${doomed.title || 'Untitled Track'}".`);
   });
 
+  const handleShareSession = useStableCallback(async (id: string) => {
+    const session = liveSessions.find(s => s.id === id);
+    if (!session) return;
+    const result = await shareSong(session);
+    if (result === 'copied') showNotice('Lyrics copied.');
+    else if (result === 'failed') showNotice('Could not share this song from here.', 'error');
+  });
+
+  const handleExportBackup = useStableCallback(async () => {
+    try {
+      const blob = buildBackup(liveSessions, activeSessionId, beats);
+      const name = backupFileName();
+      const file = new File([blob], name, { type: 'application/octet-stream' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'LYRIQ backup' });
+          return;
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      showNotice('Backup saved to your downloads.');
+    } catch (err) {
+      console.warn('Backup failed:', err);
+      showNotice('Could not make a backup. Try again, or free up some space.', 'error');
+    }
+  });
+
+  const handleImportBackup = useStableCallback(async (file: File) => {
+    try {
+      const loaded = await parseBackup(file);
+      const merged = mergeBackup(loaded, liveSessions, beats);
+      if (merged.addedSongs === 0 && merged.beats.length === beats.length) {
+        return showNotice('Everything in that backup is already here.');
+      }
+      setSessions(merged.sessions);
+      setBeats(merged.beats);
+      showNotice(merged.addedSongs === 1 ? 'Restored 1 song.' : `Restored ${merged.addedSongs} songs.`);
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : 'Could not read that backup.', 'error');
+    }
+  });
+
   const handleDeleteSession = (id: string) => {
     if (id === activeSessionId && isBusyRecording()) return showNotice('Stop recording before deleting this song.');
 
@@ -2160,6 +2282,9 @@ export default function App() {
             onUpdateSongInfo={handleUpdateSongInfo}
             onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
+            onShareSession={handleShareSession}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
           />
         ) : (
           // Saved songs are still loading: show nothing rather than a flash of the empty state.

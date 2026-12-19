@@ -3,7 +3,7 @@
  * into the editor. Nothing to fill in or sort.
  */
 import { useEffect, useState } from 'react';
-import { Info, Pause, Pin, PinOff, Play, Trash2 } from 'lucide-react';
+import { Info, Pause, Pin, PinOff, Play, Share2, Trash2 } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, describeReason, relatedTo, type LibraryItem } from '../../../utils/mind';
 import { formatDuration } from '../../../utils/library';
 import BottomSheet, { primaryBtn } from '../BottomSheet';
@@ -23,6 +23,7 @@ interface Props {
   onSongInfo: (sessionId: string) => void;
   onTurnIntoSong: (sessionId: string) => void;
   onDelete: (sessionId: string) => void;
+  onShare?: (sessionId: string) => void;
 }
 
 export function writeLabel(it: LibraryItem): string {
@@ -36,7 +37,7 @@ export function playUrl(it: LibraryItem): string | undefined {
   return it.take?.audioUrl ?? it.beat?.audioUrl;
 }
 
-export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem, onWrite, onTogglePin, onSongInfo, onTurnIntoSong, onDelete }: Props) {
+export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem, onWrite, onTogglePin, onSongInfo, onTurnIntoSong, onDelete, onShare }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => setConfirmDelete(false), [item?.bit.id]);
 
@@ -123,6 +124,11 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
                   <Info className="h-3.5 w-3.5" /> Song info
                 </button>
               )}
+              {onShare ? (
+                <button type="button" onClick={() => onShare(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
+                  <Share2 className="h-3.5 w-3.5" /> Share
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => {

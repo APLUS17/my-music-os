@@ -13,7 +13,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Headphones, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
@@ -21,6 +21,7 @@ import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
+import { GetStartedCard, WALK_STEPS, WalkthroughPanel, isGetStartedDone, markGetStartedDone } from './GetStarted';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -55,6 +56,9 @@ export interface MindHomeProps {
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
   onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
+  onShareSession?: (id: string) => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (file: File) => void;
 }
 
 function useIsMobile(): boolean {
@@ -72,7 +76,8 @@ function useIsMobile(): boolean {
 export default function MindHome(props: MindHomeProps) {
   const {
     sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
-    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession,
+    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession, onShareSession,
+    onExportBackup, onImportBackup,
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
@@ -80,6 +85,8 @@ export default function MindHome(props: MindHomeProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [keepOpen, setKeepOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [guideDone, setGuideDone] = useState(isGetStartedDone);
+  const [walkIndex, setWalkIndex] = useState<number | null>(null);
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
@@ -87,6 +94,7 @@ export default function MindHome(props: MindHomeProps) {
   const [limit, setLimit] = useState(PAGE);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const beatInputRef = useRef<HTMLInputElement | null>(null);
+  const backupInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const dragDepthRef = useRef(0);
@@ -147,6 +155,15 @@ export default function MindHome(props: MindHomeProps) {
 
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
+
+  const walkStep = walkIndex !== null ? WALK_STEPS[walkIndex] : null;
+  const endWalk = () => { setWalkIndex(null); markGetStartedDone(); setGuideDone(true); };
+  const goToStep = (i: number) => {
+    setWalkIndex(i);
+    setOpenId(null);
+    setMenuOpen(false);
+    if (WALK_STEPS[i].target === 'card') scrollRef.current?.scrollTo({ top: 0 });
+  };
 
   const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
 
@@ -216,7 +233,7 @@ export default function MindHome(props: MindHomeProps) {
       <header className="flex shrink-0 items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-1">
         <span className="text-[15px] font-semibold tracking-[0.18em]" style={{ fontFamily: 'var(--font-display)' }}>LYRIQ</span>
         <span className="flex-1" />
-        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer">
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer${walkStep?.target === 'menu' ? ' ring-2 ring-[var(--lq-accent)]' : ''}`}>
           <Menu className="h-5 w-5" />
         </button>
       </header>
@@ -226,28 +243,12 @@ export default function MindHome(props: MindHomeProps) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               <div data-testid="empty-home">
-                <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
-                <div className="mt-8 flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setKeepOpen(true)}
-                    className="flex min-h-[56px] min-w-0 flex-1 items-center border-b border-[var(--lq-keyline)] text-left text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)] transition-colors hover:text-[var(--lq-ink)] cursor-pointer"
-                    style={{ fontFamily: SERIF }}
-                  >
-                    Start with a line…
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => leaveFor(onQuickRecord)}
-                    aria-label="Record an idea"
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--lq-surface)] text-[var(--lq-ink)] transition-transform active:scale-95 cursor-pointer"
-                  >
-                    <Mic className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
+                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.22)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
+                {!guideDone ? <GetStartedCard onStart={() => goToStep(0)} /> : null}
               </div>
             ) : (
               <>
+                {!guideDone ? <GetStartedCard onStart={() => goToStep(0)} /> : null}
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
                   {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
@@ -271,7 +272,7 @@ export default function MindHome(props: MindHomeProps) {
                               item={it}
                               playing={audio.playingId === it.bit.id}
                               progress={audio.playingId === it.bit.id ? audio.progress : 0}
-                              highlight={highlightId === it.bit.id}
+                              highlight={highlightId === it.bit.id || (walkStep?.target === 'card' && it.bit.id === shown[0]?.bit.id)}
                               onOpen={open}
                               onPlay={play}
                               onMore={setOpenId}
@@ -325,10 +326,21 @@ export default function MindHome(props: MindHomeProps) {
 
       {view === 'everything' && !isRecordingNow ? (
         <AddFab
+          pulse={walkStep?.target === 'add'}
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
           onRecord={() => leaveFor(onQuickRecord)}
           onQuickLine={() => setKeepOpen(true)}
+        />
+      ) : null}
+
+      {walkStep && walkIndex !== null ? (
+        <WalkthroughPanel
+          step={walkStep}
+          index={walkIndex}
+          total={WALK_STEPS.length}
+          onNext={() => (walkIndex < WALK_STEPS.length - 1 ? goToStep(walkIndex + 1) : endWalk())}
+          onClose={endWalk}
         />
       ) : null}
 
@@ -345,6 +357,7 @@ export default function MindHome(props: MindHomeProps) {
         onTogglePin={onTogglePin}
         onSongInfo={id => { setOpenId(null); setInfoId(id); }}
         onTurnIntoSong={id => { onTurnIntoSong(id); }}
+        onShare={onShareSession}
         onDelete={id => { audio.stop(); setOpenId(null); onDeleteSession(id); }}
       />
 
@@ -364,6 +377,18 @@ export default function MindHome(props: MindHomeProps) {
             {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
             Import beat
           </button>
+          {onExportBackup ? (
+            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
+              <Download className="h-4 w-4 text-[var(--lq-muted)]" />
+              Back up everything
+            </button>
+          ) : null}
+          {onImportBackup ? (
+            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); backupInputRef.current?.click(); }}>
+              <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
+              Restore from backup
+            </button>
+          ) : null}
           <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); setLookOpen(true); }}>
             <Settings2 className="h-4 w-4 text-[var(--lq-muted)]" />
             Settings
@@ -377,6 +402,8 @@ export default function MindHome(props: MindHomeProps) {
               <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Send feedback</a>
             </>
           ) : null}
+          {' '}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Privacy and terms</a>
         </p>
       </BottomSheet>
 
@@ -388,6 +415,12 @@ export default function MindHome(props: MindHomeProps) {
         onClose={() => setBeatsOpen(false)}
         onPick={beat => { setBeatsOpen(false); onStartSongWithBeat(beat); }}
         onImport={() => { setBeatsOpen(false); beatInputRef.current?.click(); }}
+      />
+      <input
+        ref={backupInputRef}
+        type="file"
+        className="hidden"
+        onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f && onImportBackup) onImportBackup(f); }}
       />
       <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
 

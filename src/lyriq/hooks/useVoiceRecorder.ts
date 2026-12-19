@@ -17,11 +17,12 @@ import {
 } from '../types';
 import { UniversalVoiceRecorder, computeRecordingAnchorSec, resolveAutoLatencySec } from '../utils/audio';
 import { transcribeTakeBatch } from '../services/transcription';
-import { checkAiHealth } from '../services/ai';
+import { checkAiHealth, formatAiError } from '../services/ai';
 import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '../utils/mixer';
 import { hasChosenMonitoring, markMonitoringChosen, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
 import type { SectionTiming } from '../utils/timeline';
+import { beginRescue, clearRescue, pushRescueChunk } from '../utils/recordingRescue';
 import { timeTakeLyrics, type VocalMap } from '../utils/lyricAlign';
 import { blobUrlRegistry, takeBlobKey } from '../utils/storage';
 
@@ -280,6 +281,7 @@ export function useVoiceRecorder({
           if (controller.signal.aborted) return;
           console.warn('Batch transcription failed:', err);
           patchTake(sectionId, take.id, { transcriptionStatus: 'failed' });
+          showNotice(`Take saved. ${formatAiError(err, 'transcription')} You can retry from the take menu.`);
         })
         .finally(() => {
           if (transcribeAbortsRef.current.get(take.id) === controller) {
@@ -293,7 +295,7 @@ export function useVoiceRecorder({
           });
         });
     },
-    [patchTake, sectionsRef]
+    [patchTake, sectionsRef, showNotice]
   );
 
   const handleRetryTakeTranscription = useCallback(
@@ -326,6 +328,7 @@ export function useVoiceRecorder({
       const result = await recorder.stop();
 
       if (result.durationSec < 0.3) {
+        clearRescue();
         showNotice('That recording was too short, so nothing was saved.');
         return;
       }
@@ -368,6 +371,7 @@ export function useVoiceRecorder({
         warnings: result.warnings.length ? result.warnings : undefined,
       };
       addTakeToSection(target.sectionId, take);
+      clearRescue();
       void preloadVocalBuffer(take.id, take.audioBlob, take.audioUrl);
 
       // Park the playhead at the start of the new take, so the next Play
@@ -461,8 +465,13 @@ export function useVoiceRecorder({
 
       const recorder = new UniversalVoiceRecorder();
       recorderRef.current = recorder;
+      {
+        const t = recordingTargetRef.current;
+        if (t) beginRescue({ sectionId: t.sectionId, startSec: t.startSec });
+      }
       await recorder.start({
         headphones: settingsRef.current.headphones,
+        onChunk: pushRescueChunk,
         onFirstChunk: () => {
           const b = globalBeatAudioRef.current;
           const beatPlaying = Boolean(b && !b.paused);
@@ -484,6 +493,7 @@ export function useVoiceRecorder({
       isRecordingRef.current = true;
     } catch (err) {
       console.error('Failed to start recording:', err);
+      clearRescue();
       recorderRef.current = null;
       recordingTargetRef.current = null;
       setRecordingSectionId(null);

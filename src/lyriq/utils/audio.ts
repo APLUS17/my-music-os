@@ -696,6 +696,8 @@ export interface MicOptions {
 export interface StartOptions {
   /** Fires once, when the first captured audio reaches the app. */
   onFirstChunk?: () => void;
+  /** Fires for every captured chunk (used to keep a crash-safety copy of the take). */
+  onChunk?: (chunk: Float32Array, sampleRate: number) => void;
   /** Fires if the recording hits MAX_RECORDING_SEC; the caller should stop it. */
   onLimit?: () => void;
   /** Fires if the OS or browser ends the mic mid-take (call, Bluetooth unplug, permission revoked). The audio so far is kept; the caller should save the take. */
@@ -929,6 +931,7 @@ export class UniversalVoiceRecorder {
     }
     this.chunks.push(chunk);
     this.totalSamples += chunk.length;
+    try { this.opts.onChunk?.(chunk, this.sampleRate); } catch { /* never disturb capture */ }
 
     if (this.totalSamples / this.sampleRate >= MAX_RECORDING_SEC && !this.limitFired) {
       this.limitFired = true;
