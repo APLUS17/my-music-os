@@ -1,7 +1,7 @@
 import { memo, useRef } from 'react';
 import { MoreHorizontal, Music2, Pause, Pin, Play } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, type LibraryItem } from '../../../utils/mind';
-import { formatDuration } from '../../../utils/library';
+import { formatDuration, isIdeaSession } from '../../../utils/library';
 import { accentFor, coverGradient, initialOf } from '../cover';
 
 export const SERIF = 'var(--font-reading, "Newsreader", "Iowan Old Style", Georgia, ui-serif, serif)';
@@ -26,7 +26,7 @@ export function itemTitle(it: LibraryItem): string {
   if (b.title?.trim() && b.title !== 'Untitled Track') return b.title.trim();
   const first = b.text.split('\n').map(l => l.trim()).find(Boolean);
   if (first) return first.length > 60 ? `${first.slice(0, 57)}…` : first;
-  if (b.kind === 'take') return it.session && !it.session.isIdea ? `Take in ${it.session.title || 'a song'}` : 'Voice idea';
+  if (b.kind === 'take') return it.session && !isIdeaSession(it.session) ? `Take in ${it.session.title || 'a song'}` : 'Voice idea';
   return 'Untitled';
 }
 

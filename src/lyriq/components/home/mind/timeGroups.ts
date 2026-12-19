@@ -1,4 +1,5 @@
 import type { LibraryItem } from '../../../utils/mind';
+import { isIdeaSession } from '../../../utils/library';
 
 export type HomeTab = 'all' | 'ideas' | 'songs';
 
@@ -11,7 +12,7 @@ export interface TimeGroup {
 /** Songs tab: finished songs and the takes inside them. Everything else (ideas, loose takes, beats, lines) is an Idea. */
 export function isSongItem(it: LibraryItem): boolean {
   if (it.bit.kind === 'song') return true;
-  return it.bit.kind === 'take' && !!it.session && !it.session.isIdea;
+  return it.bit.kind === 'take' && !!it.session && !isIdeaSession(it.session);
 }
 
 export function inTab(it: LibraryItem, tab: HomeTab): boolean {

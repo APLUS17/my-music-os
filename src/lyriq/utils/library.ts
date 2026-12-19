@@ -51,6 +51,27 @@ export function isSessionStarted(session: SongSession): boolean {
   );
 }
 
+/** A name the user chose. Not the placeholder, and not the name an imported beat gave the song. */
+function hasOwnTitle(session: SongSession): boolean {
+  const title = session.title?.trim();
+  if (!session.isCustomTitle || !title || title === 'Untitled Track') return false;
+  return !(session.importedBeat && title === session.importedBeat.name);
+}
+
+/**
+ * An idea is a state, not a type. Something stays an idea until it has a name of its own or a
+ * second kind of content (lyrics, a recorded take, a beat). Then it is a song.
+ * A lone line, a lone hum or a beat with nothing on it is an idea.
+ */
+export function isIdeaSession(session: SongSession): boolean {
+  if (hasOwnTitle(session)) return false;
+  const kinds =
+    Number(session.sections.some((s) => !!s.text && s.text.trim().length > 0)) +
+    Number(takeCount(session) > 0) +
+    Number(!!session.importedBeat);
+  return kinds < 2;
+}
+
 function newestFirst(a: SongSession, b: SongSession): number {
   return sessionTime(b) - sessionTime(a);
 }
@@ -58,19 +79,19 @@ function newestFirst(a: SongSession, b: SongSession): number {
 /** Songs: started, not an idea. Pinned first, then most recent. */
 export function songsOf(sessions: SongSession[]): SongSession[] {
   return sessions
-    .filter((s) => !s.isIdea && isSessionStarted(s))
+    .filter((s) => !isIdeaSession(s) && isSessionStarted(s))
     .sort((a, b) => Number(!!b.isFavorite) - Number(!!a.isFavorite) || newestFirst(a, b));
 }
 
 /** Ideas waiting in the inbox. Empty drafts stay hidden. Most recent first. */
 export function ideasOf(sessions: SongSession[]): SongSession[] {
-  return sessions.filter((s) => s.isIdea && isSessionStarted(s)).sort(newestFirst);
+  return sessions.filter((s) => isIdeaSession(s) && isSessionStarted(s)).sort(newestFirst);
 }
 
 /** The song to offer under "Recent": the most recently touched one, ignoring pins. */
 export function recentSong(sessions: SongSession[]): SongSession | undefined {
   return sessions
-    .filter((s) => !s.isIdea && isSessionStarted(s))
+    .filter((s) => !isIdeaSession(s) && isSessionStarted(s))
     .sort(newestFirst)[0];
 }
 

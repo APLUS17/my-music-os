@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Info, Pause, Pin, PinOff, Play, Share2, Trash2 } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, describeReason, relatedTo, type LibraryItem } from '../../../utils/mind';
-import { formatDuration } from '../../../utils/library';
+import { formatDuration, isIdeaSession } from '../../../utils/library';
 import BottomSheet, { primaryBtn } from '../BottomSheet';
 import { SERIF, agoShort, barsFor, itemTitle } from './ItemCard';
 import type { MindState } from './useMind';
@@ -21,7 +21,6 @@ interface Props {
   onWrite: (id: string) => void;
   onTogglePin: (sessionId: string) => void;
   onSongInfo: (sessionId: string) => void;
-  onTurnIntoSong: (sessionId: string) => void;
   onDelete: (sessionId: string) => void;
   onShare?: (sessionId: string) => void;
 }
@@ -29,7 +28,7 @@ interface Props {
 export function writeLabel(it: LibraryItem): string {
   if (it.bit.kind === 'song') return 'Open song';
   if (it.bit.kind === 'beat') return 'Write over this beat';
-  if (it.bit.kind === 'take' && it.session && !it.session.isIdea) return 'Open its song';
+  if (it.bit.kind === 'take' && it.session && !isIdeaSession(it.session)) return 'Open its song';
   return 'Write with this';
 }
 
@@ -37,7 +36,7 @@ export function playUrl(it: LibraryItem): string | undefined {
   return it.take?.audioUrl ?? it.beat?.audioUrl;
 }
 
-export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem, onWrite, onTogglePin, onSongInfo, onTurnIntoSong, onDelete, onShare }: Props) {
+export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem, onWrite, onTogglePin, onSongInfo, onDelete, onShare }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => setConfirmDelete(false), [item?.bit.id]);
 
@@ -115,15 +114,9 @@ export default function ItemSheet({ item, mind, byId, audio, onClose, onOpenItem
                 {it.pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
                 {it.pinned ? 'Unpin' : 'Pin'}
               </button>
-              {it.session!.isIdea ? (
-                <button type="button" onClick={() => onTurnIntoSong(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
-                  Turn into song
-                </button>
-              ) : (
                 <button type="button" onClick={() => onSongInfo(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   <Info className="h-3.5 w-3.5" /> Song info
                 </button>
-              )}
               {onShare ? (
                 <button type="button" onClick={() => onShare(it.session!.id)} className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 hover:text-[var(--lq-ink)] cursor-pointer">
                   <Share2 className="h-3.5 w-3.5" /> Share

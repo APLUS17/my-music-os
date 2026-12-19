@@ -4,7 +4,7 @@
  * so a hum recorded inside "Porchlight" sits next to Porchlight in the web.
  */
 import type { SongSession } from '../../types';
-import { isSessionStarted, sessionTime, takeCount } from '../library';
+import { isIdeaSession, isSessionStarted, sessionTime, takeCount } from '../library';
 import type { Bit } from './types';
 
 function lyricsOf(s: SongSession): string {
@@ -21,7 +21,7 @@ export function bitsFromSessions(sessions: SongSession[]): Bit[] {
         const key = s.importedBeat?.key;
         const lyrics = lyricsOf(s);
 
-        if (s.isIdea) {
+        if (isIdeaSession(s)) {
             const transcripts = s.sections.flatMap(x => (x.voiceNotes ?? []).map(t => t.transcript?.trim() ?? '')).filter(Boolean);
             const firstTake = s.sections.flatMap(x => x.voiceNotes ?? [])[0];
             bits.push({

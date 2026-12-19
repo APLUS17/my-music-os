@@ -52,7 +52,6 @@ export interface MindHomeProps {
   isImportingBeat?: boolean;
   onTogglePin: (id: string) => void;
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
-  onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
   onShareSession?: (id: string) => void;
   onExportBackup?: () => void;
@@ -74,7 +73,7 @@ function useIsMobile(): boolean {
 export default function MindHome(props: MindHomeProps) {
   const {
     sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
-    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession, onShareSession,
+    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onDeleteSession, onShareSession,
     onExportBackup, onImportBackup,
   } = props;
 
@@ -144,9 +143,8 @@ export default function MindHome(props: MindHomeProps) {
     setOpenId(null);
     if (it.bit.kind === 'beat' && !it.session && it.beat) return onStartSongWithBeat(it.beat);
     if (!it.sessionId) return;
-    if (it.session?.isIdea) onTurnIntoSong(it.sessionId, { quiet: true });
     onOpenSession(it.sessionId);
-  }, [byId, audio, onOpenSession, onStartSongWithBeat, onTurnIntoSong]);
+  }, [byId, audio, onOpenSession, onStartSongWithBeat]);
 
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
@@ -316,7 +314,6 @@ export default function MindHome(props: MindHomeProps) {
         onWrite={write}
         onTogglePin={onTogglePin}
         onSongInfo={id => { setOpenId(null); setInfoId(id); }}
-        onTurnIntoSong={id => { onTurnIntoSong(id); }}
         onShare={onShareSession}
         onDelete={id => { audio.stop(); setOpenId(null); onDeleteSession(id); }}
       />
