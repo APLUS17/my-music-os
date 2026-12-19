@@ -1926,6 +1926,51 @@ export default function App() {
     setViewMode('library');
   }, [showNotice, stopPlayback]);
 
+  // --- Native-style navigation between Home and the editor ---
+  // The editor is a "pushed" screen: the system Back (Android, desktop, Safari) returns to Home, and a
+  // swipe from the left edge does the same (an installed iOS app has no system back gesture).
+  useEffect(() => {
+    if (viewMode === 'studio') {
+      if (window.history.state?.lqView !== 'studio') window.history.pushState({ lqView: 'studio' }, '');
+    } else if (window.history.state?.lqView === 'studio') {
+      window.history.back();
+    }
+  }, [viewMode]);
+  useEffect(() => {
+    const onPop = () => {
+      if (viewModeRef.current !== 'studio') return;
+      if (isBusyRecording()) {
+        window.history.pushState({ lqView: 'studio' }, '');
+        return showNotice('Stop recording before leaving this song.');
+      }
+      handleOpenLibrary();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [handleOpenLibrary, showNotice]);
+  useEffect(() => {
+    if (viewMode !== 'studio') return;
+    let start: { x: number; y: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      start = e.touches.length === 1 && t.clientX <= 20 ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = Math.abs(t.clientY - start.y);
+      start = null;
+      if (dx > 70 && dy < dx / 2) handleOpenLibrary();
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [viewMode, handleOpenLibrary]);
+
   // --- AI Line Continuation ---
   const handleGenerateNextLines = useCallback(async (requestedSectionId?: string) => {
     if (isGeneratingLyrics) return;
