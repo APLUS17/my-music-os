@@ -42,6 +42,7 @@ import { evictVocalBuffer, unlockMixer } from './utils/mixer';
 import { UniversalVoiceRecorder } from './utils/audio';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
+import { backupFileName, buildBackup, mergeBackup, parseBackup } from './utils/backup';
 import {
   beatBlobKey,
   blobUrlRegistry,
@@ -1542,6 +1543,49 @@ export default function App() {
     showNotice(`Restored "${doomed.title || 'Untitled Track'}".`);
   });
 
+  const handleExportBackup = useStableCallback(async () => {
+    try {
+      const blob = buildBackup(liveSessions, activeSessionId, beats);
+      const name = backupFileName();
+      const file = new File([blob], name, { type: 'application/octet-stream' });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'LYRIQ backup' });
+          return;
+        } catch (err) {
+          if ((err as Error)?.name === 'AbortError') return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      showNotice('Backup saved to your downloads.');
+    } catch (err) {
+      console.warn('Backup failed:', err);
+      showNotice('Could not make a backup. Try again, or free up some space.', 'error');
+    }
+  });
+
+  const handleImportBackup = useStableCallback(async (file: File) => {
+    try {
+      const loaded = await parseBackup(file);
+      const merged = mergeBackup(loaded, liveSessions, beats);
+      if (merged.addedSongs === 0 && merged.beats.length === beats.length) {
+        return showNotice('Everything in that backup is already here.');
+      }
+      setSessions(merged.sessions);
+      setBeats(merged.beats);
+      showNotice(merged.addedSongs === 1 ? 'Restored 1 song.' : `Restored ${merged.addedSongs} songs.`);
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : 'Could not read that backup.', 'error');
+    }
+  });
+
   const handleDeleteSession = (id: string) => {
     if (id === activeSessionId && isBusyRecording()) return showNotice('Stop recording before deleting this song.');
 
@@ -2160,6 +2204,8 @@ export default function App() {
             onUpdateSongInfo={handleUpdateSongInfo}
             onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
           />
         ) : (
           // Saved songs are still loading: show nothing rather than a flash of the empty state.
