@@ -1,0 +1,86 @@
+import type { ImportedBeat, SongSession } from '../types';
+import { toStoredWorkspace, rehydrateSessions, type LoadedWorkspace, type StoredWorkspace } from './storage';
+
+/**
+ * One-file backup of every song, take and beat.
+ *
+ * Layout: 8-byte magic "LYRIQBK1", 4-byte big-endian header length, a JSON header
+ * (workspace + list of audio blobs), then the audio blobs back to back.
+ * No dependencies, so it works offline and stays easy to inspect.
+ */
+
+const MAGIC = 'LYRIQBK1';
+const FORMAT = 'lyriq-backup';
+
+interface BackupHeader {
+  format: typeof FORMAT;
+  version: 1;
+  exportedAt: number;
+  workspace: StoredWorkspace;
+  blobs: Array<{ key: string; type: string; size: number }>;
+}
+
+export function backupFileName(date = new Date()): string {
+  return `lyriq-backup-${date.toISOString().slice(0, 10)}.lyriqbackup`;
+}
+
+export function buildBackup(sessions: SongSession[], activeSessionId: string, beats: ImportedBeat[]): Blob {
+  const { workspace, referenced } = toStoredWorkspace(sessions, activeSessionId, beats);
+  const entries = Array.from(referenced.entries());
+  const header: BackupHeader = {
+    format: FORMAT,
+    version: 1,
+    exportedAt: Date.now(),
+    workspace,
+    blobs: entries.map(([key, blob]) => ({ key, type: blob.type, size: blob.size })),
+  };
+  const headerBytes = new TextEncoder().encode(JSON.stringify(header));
+  const lenBytes = new Uint8Array(4);
+  new DataView(lenBytes.buffer).setUint32(0, headerBytes.length);
+  return new Blob([MAGIC, lenBytes, headerBytes, ...entries.map(([, b]) => b)], { type: 'application/octet-stream' });
+}
+
+/** Reads a backup file. Throws an Error with a plain message when the file is not a LYRIQ backup. */
+export async function parseBackup(file: Blob): Promise<LoadedWorkspace> {
+  const bad = () => new Error('That file is not a LYRIQ backup.');
+  const head = new Uint8Array(await file.slice(0, MAGIC.length + 4).arrayBuffer());
+  if (head.length < MAGIC.length + 4 || new TextDecoder().decode(head.slice(0, MAGIC.length)) !== MAGIC) throw bad();
+  const headerLen = new DataView(head.buffer).getUint32(MAGIC.length);
+  const headerStart = MAGIC.length + 4;
+  if (headerStart + headerLen > file.size) throw bad();
+
+  let header: BackupHeader;
+  try {
+    header = JSON.parse(await file.slice(headerStart, headerStart + headerLen).text());
+  } catch {
+    throw bad();
+  }
+  if (header.format !== FORMAT || header.version !== 1 || !header.workspace || !Array.isArray(header.workspace.sessions)) throw bad();
+
+  const blobs = new Map<string, Blob>();
+  let offset = headerStart + headerLen;
+  for (const b of header.blobs ?? []) {
+    if (offset + b.size > file.size) throw new Error('This backup is cut short. Try exporting it again.');
+    blobs.set(b.key, file.slice(offset, offset + b.size, b.type));
+    offset += b.size;
+  }
+  return { workspace: header.workspace, blobs };
+}
+
+/** Adds the songs and beats of a backup to what is already here. Anything with the same id is kept as it is. */
+export function mergeBackup(
+  loaded: LoadedWorkspace,
+  existingSessions: SongSession[],
+  existingBeats: ImportedBeat[]
+): { sessions: SongSession[]; beats: ImportedBeat[]; addedSongs: number } {
+  const restored = rehydrateSessions(loaded);
+  const haveSession = new Set(existingSessions.map(s => s.id));
+  const haveBeat = new Set(existingBeats.map(b => b.id));
+  const newSessions = restored.sessions.filter(s => !haveSession.has(s.id));
+  const newBeats = restored.beats.filter(b => !haveBeat.has(b.id));
+  return {
+    sessions: [...existingSessions, ...newSessions],
+    beats: [...existingBeats, ...newBeats],
+    addedSongs: newSessions.length,
+  };
+}
