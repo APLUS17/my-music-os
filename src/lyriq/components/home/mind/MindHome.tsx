@@ -395,6 +395,8 @@ export default function MindHome(props: MindHomeProps) {
               <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Send feedback</a>
             </>
           ) : null}
+          {' '}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Privacy and terms</a>
         </p>
       </BottomSheet>
 
