@@ -21,11 +21,9 @@ import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
-import { GetStartedCard, WALK_STEPS, WalkthroughPanel, isGetStartedDone, markGetStartedDone } from './GetStarted';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
-import KeepSheet from './KeepSheet';
 import SongbooksWeb from './SongbooksWeb';
 import { useCardAudio } from './useCardAudio';
 import { useMind } from './useMind';
@@ -83,10 +81,7 @@ export default function MindHome(props: MindHomeProps) {
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
   const [tab, setTab] = useState<HomeTab>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [keepOpen, setKeepOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [guideDone, setGuideDone] = useState(isGetStartedDone);
-  const [walkIndex, setWalkIndex] = useState<number | null>(null);
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
@@ -156,26 +151,7 @@ export default function MindHome(props: MindHomeProps) {
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
 
-  const walkStep = walkIndex !== null ? WALK_STEPS[walkIndex] : null;
-  const endWalk = () => { setWalkIndex(null); markGetStartedDone(); setGuideDone(true); };
-  const goToStep = (i: number) => {
-    setWalkIndex(i);
-    setOpenId(null);
-    setMenuOpen(false);
-    if (WALK_STEPS[i].target === 'card') scrollRef.current?.scrollTo({ top: 0 });
-  };
-
-  const leaveFor = (fn: () => void) => { audio.stop(); setKeepOpen(false); fn(); };
-
-  const keep = (text: string) => {
-    const id = onKeepText(text);
-    setKeepOpen(false);
-    if (!id) return;
-    setView('everything');
-    setTab('all');
-    setHighlightId(id);
-    scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const leaveFor = (fn: () => void) => { audio.stop(); fn(); };
 
   /** Imported beats show up as cards at the top of Everything. */
   const importBeats = async (files: FileList | File[]) => {
@@ -221,7 +197,7 @@ export default function MindHome(props: MindHomeProps) {
 
   return (
     <div
-      className="relative flex h-svh w-full flex-col overflow-hidden bg-[var(--lq-bg)] text-[var(--lq-ink)]"
+      className="lq-slide-back relative flex h-svh w-full flex-col overflow-hidden bg-[var(--lq-bg)] text-[var(--lq-ink)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -233,7 +209,7 @@ export default function MindHome(props: MindHomeProps) {
       <header className="flex shrink-0 items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-1">
         <span className="text-[15px] font-semibold tracking-[0.18em]" style={{ fontFamily: 'var(--font-display)' }}>LYRIQ</span>
         <span className="flex-1" />
-        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer${walkStep?.target === 'menu' ? ' ring-2 ring-[var(--lq-accent)]' : ''}`}>
+        <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer`}>
           <Menu className="h-5 w-5" />
         </button>
       </header>
@@ -244,11 +220,9 @@ export default function MindHome(props: MindHomeProps) {
             {isBrandNew ? (
               <div data-testid="empty-home">
                 <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.22)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
-                {!guideDone ? <GetStartedCard onStart={() => goToStep(0)} /> : null}
               </div>
             ) : (
               <>
-                {!guideDone ? <GetStartedCard onStart={() => goToStep(0)} /> : null}
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
                   {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
@@ -272,7 +246,7 @@ export default function MindHome(props: MindHomeProps) {
                               item={it}
                               playing={audio.playingId === it.bit.id}
                               progress={audio.playingId === it.bit.id ? audio.progress : 0}
-                              highlight={highlightId === it.bit.id || (walkStep?.target === 'card' && it.bit.id === shown[0]?.bit.id)}
+                              highlight={highlightId === it.bit.id}
                               onOpen={open}
                               onPlay={play}
                               onMore={setOpenId}
@@ -326,25 +300,11 @@ export default function MindHome(props: MindHomeProps) {
 
       {view === 'everything' && !isRecordingNow ? (
         <AddFab
-          pulse={walkStep?.target === 'add'}
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
           onRecord={() => leaveFor(onQuickRecord)}
-          onQuickLine={() => setKeepOpen(true)}
         />
       ) : null}
-
-      {walkStep && walkIndex !== null ? (
-        <WalkthroughPanel
-          step={walkStep}
-          index={walkIndex}
-          total={WALK_STEPS.length}
-          onNext={() => (walkIndex < WALK_STEPS.length - 1 ? goToStep(walkIndex + 1) : endWalk())}
-          onClose={endWalk}
-        />
-      ) : null}
-
-      <KeepSheet open={keepOpen} onClose={() => setKeepOpen(false)} onKeep={keep} />
 
       <ItemSheet
         item={openItem}
@@ -363,20 +323,10 @@ export default function MindHome(props: MindHomeProps) {
 
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
         <div className="py-1">
-          {items.length >= SONGBOOKS_MIN ? (
-            <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); setView('songbooks'); }}>
-              <Waypoints className="h-4 w-4 text-[var(--lq-muted)]" />
-              Songbooks
-            </button>
-          ) : null}
           <Link href="/player" className={sheetRow} onClick={() => setMenuOpen(false)}>
             <Headphones className="h-4 w-4 text-[var(--lq-muted)]" />
             Player
           </Link>
-          <button type="button" className={sheetRow} disabled={isImportingBeat} onClick={() => { setMenuOpen(false); beatInputRef.current?.click(); }}>
-            {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
-            Import beat
-          </button>
           {onExportBackup ? (
             <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
               <Download className="h-4 w-4 text-[var(--lq-muted)]" />
@@ -399,11 +349,11 @@ export default function MindHome(props: MindHomeProps) {
           {FEEDBACK_URL ? (
             <>
               {' '}
-              <a href={FEEDBACK_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Send feedback</a>
+              <a href={FEEDBACK_URL} className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Send feedback</a>
             </>
           ) : null}
           {' '}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Privacy and terms</a>
+          <a href="/privacy" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">Privacy and terms</a>
         </p>
       </BottomSheet>
 

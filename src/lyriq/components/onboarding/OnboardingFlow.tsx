@@ -7,10 +7,8 @@ import type { ImportedBeat } from '../../types';
 import { buildRhymeWordMap } from '../../utils/rhyme';
 import { validateBeatFile } from '../../services/beatImport';
 import {
-  GOAL_OPTIONS,
   STARTER_LINES,
   titleFromLine,
-  toggleGoal,
   type FirstIdea,
   type FirstIdeaBeat,
   type OnboardingGoal,
@@ -20,10 +18,10 @@ import OptionCard from './OptionCard';
 import SongWheel from './SongWheel';
 import SavedCard from './SavedCard';
 
-type StepId = 'welcome' | 'goal' | 'beat' | 'line' | 'saved';
-const STEPS: StepId[] = ['welcome', 'goal', 'beat', 'line', 'saved'];
-// Step 6 ("land in the editor") is the app itself plus one coach tip, so progress counts 6.
-const TOTAL = 6;
+type StepId = 'welcome' | 'beat' | 'line' | 'saved';
+const STEPS: StepId[] = ['welcome', 'beat', 'line', 'saved'];
+// Step 6 ("land in the editor") is the app itself plus one coach tip, so progress counts 5.
+const TOTAL = 5;
 
 export interface SaveIdeaResult {
   /** False when there was nothing to save (no beat, no line) or the beat could not be read. */
@@ -31,7 +29,7 @@ export interface SaveIdeaResult {
 }
 
 /**
- * First-run onboarding, steps 1 to 5: welcome, goal, beat, first line, saved + name.
+ * First-run onboarding, steps 1 to 4: welcome, beat, first line, saved + name.
  * The flow owns its answers only. Saving goes through `onSaveIdea` so App decides where
  * the first idea lands (the home's Ideas inbox).
  */
@@ -54,7 +52,7 @@ export default function OnboardingFlow({
     setDir(STEPS.indexOf(next) < STEPS.indexOf(step) ? 'back' : 'fwd');
     setStepRaw(next);
   };
-  const [goals, setGoals] = useState<OnboardingGoal[]>([]);
+  const goals: OnboardingGoal[] = []; // the goals question was cut; the coach tip falls back to the default
   const [beatChoice, setBeatChoice] = useState<FirstIdeaBeat | null>(null);
   const [line, setLine] = useState('');
   const [title, setTitle] = useState('');
@@ -179,36 +177,8 @@ export default function OnboardingFlow({
           heroFull
           dir={dir}
           primaryLabel="Get started"
-          onPrimary={() => setStep('goal')}
-        />
-      );
-      break;
-
-    case 'goal':
-      content = (
-        <OnboardingStep
-          stepKey="goal"
-          dir={dir}
-          progress={progress}
-          onBack={back}
-          onSkip={skip}
-          title="What brings you here?"
-          primaryLabel="Continue"
           onPrimary={() => setStep('beat')}
-          primaryDisabled={goals.length === 0}
-        >
-          <div className="flex flex-col gap-2.5" role="group" aria-label="Goals">
-            {GOAL_OPTIONS.map((opt, idx) => (
-              <OptionCard
-                key={opt.id}
-                index={idx}
-                label={opt.label}
-                selected={goals.includes(opt.id)}
-                onClick={() => setGoals(g => toggleGoal(g, opt.id))}
-              />
-            ))}
-          </div>
-        </OnboardingStep>
+        />
       );
       break;
 
