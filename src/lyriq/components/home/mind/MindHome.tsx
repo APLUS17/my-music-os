@@ -12,7 +12,8 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { ChevronLeft, Headphones, Menu, Mic, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
@@ -355,6 +356,10 @@ export default function MindHome(props: MindHomeProps) {
               Songbooks
             </button>
           ) : null}
+          <Link href="/player" className={sheetRow} onClick={() => setMenuOpen(false)}>
+            <Headphones className="h-4 w-4 text-[var(--lq-muted)]" />
+            Player
+          </Link>
           <button type="button" className={sheetRow} disabled={isImportingBeat} onClick={() => { setMenuOpen(false); beatInputRef.current?.click(); }}>
             {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
             Import beat
