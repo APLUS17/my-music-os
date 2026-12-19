@@ -237,7 +237,7 @@ export default function MindHome(props: MindHomeProps) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               <div data-testid="empty-home">
-                <h1 className="mt-3 text-[26px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>Everything</h1>
+                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.22)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
                 {!guideDone ? <GetStartedCard onStart={() => goToStep(0)} /> : null}
               </div>
             ) : (
