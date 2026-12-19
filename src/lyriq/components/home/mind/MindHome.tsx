@@ -327,10 +327,6 @@ export default function MindHome(props: MindHomeProps) {
             <Headphones className="h-4 w-4 text-[var(--lq-muted)]" />
             Player
           </Link>
-          <button type="button" className={sheetRow} disabled={isImportingBeat} onClick={() => { setMenuOpen(false); beatInputRef.current?.click(); }}>
-            {isImportingBeat ? <Loader2 className="h-4 w-4 animate-spin text-[var(--lq-muted)]" /> : <Upload className="h-4 w-4 text-[var(--lq-muted)]" />}
-            Import beat
-          </button>
           {onExportBackup ? (
             <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
               <Download className="h-4 w-4 text-[var(--lq-muted)]" />

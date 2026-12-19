@@ -7,19 +7,14 @@ import MasterPlaybackDock from './components/MasterPlaybackDock';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
-import CoachTip from './components/onboarding/CoachTip';
 import {
   hasRealSongs,
   isOnboardingDone,
   isReplayRequested,
   isUntouchedBlankSong,
-  markTipSeen,
   ONBOARDING_REPLAY_PARAM,
-  pickCoachTip,
-  readSeenTips,
   shouldShowOnboarding,
   writeOnboardingState,
-  type CoachTip as CoachTipData,
   type FirstIdea,
   type OnboardingGoal,
 } from './utils/onboarding';
@@ -229,7 +224,6 @@ export default function App() {
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
   const hasSavedSongsRef = useRef(false);
-  const [coachTip, setCoachTip] = useState<CoachTipData | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1906,15 +1900,8 @@ export default function App() {
       if (title !== current) handleRenameSession(id, title);
     }
     closeOnboarding(goals, false);
-    // The tour ends on the home, where the first idea is waiting as a card and the
-    // Get started card walks through the rest. The editor's one coach tip waits for the
-    // first time they open the editor (it only shows in the studio view).
+    // The tour ends on the home, where the first idea is waiting as a card.
     setViewMode('library');
-    const tip = pickCoachTip(goals, Boolean(importedBeat));
-    if (!readSeenTips().includes(tip.id)) {
-      markTipSeen(tip.id);
-      setCoachTip(tip);
-    }
   };
 
   // Skip lands on the projects home (its empty state on a first run), not in a blank editor.
@@ -2521,10 +2508,6 @@ export default function App() {
             </Suspense>
           )}
         </>
-      )}
-
-      {coachTip && onboardingOpen === false && viewMode === 'studio' && (
-        <CoachTip text={coachTip.text} onDismiss={() => setCoachTip(null)} />
       )}
 
       {onboardingOpen === null && (
