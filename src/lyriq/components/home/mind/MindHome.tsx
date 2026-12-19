@@ -13,12 +13,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Download, Headphones, Menu, PenLine, Settings2, Square, Upload } from 'lucide-react';
+import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import LookSettingsSheet from '../../LookSettingsSheet';
+import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
+import AddFab from '../AddFab';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -81,6 +83,7 @@ export default function MindHome(props: MindHomeProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
+  const [beatsOpen, setBeatsOpen] = useState(false);
   const [infoId, setInfoId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
@@ -296,27 +299,11 @@ export default function MindHome(props: MindHomeProps) {
       ) : null}
 
       {view === 'everything' && !isRecordingNow ? (
-        <div className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-3">
-          <button
-            type="button"
-            onClick={() => leaveFor(onCreateSong)}
-            aria-label="Write lyrics"
-            data-testid="write-button"
-            className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--lq-keyline)] bg-[var(--lq-elevated)] text-[var(--lq-ink)] shadow-2xl active:scale-95 cursor-pointer"
-          >
-            <PenLine className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => leaveFor(onQuickRecord)}
-            aria-label="Record"
-            data-testid="rec-button"
-            className="flex min-h-[56px] items-center gap-2.5 rounded-full bg-[#ff453a] pr-6 pl-5 text-[16px] font-semibold text-white shadow-2xl active:scale-95 cursor-pointer"
-          >
-            <span className="h-3 w-3 rounded-full bg-white" aria-hidden="true" />
-            Rec
-          </button>
-        </div>
+        <AddFab
+          onLyrics={() => leaveFor(onCreateSong)}
+          onBeats={() => setBeatsOpen(true)}
+          onRecord={() => leaveFor(onQuickRecord)}
+        />
       ) : null}
 
       <ItemSheet
@@ -371,6 +358,14 @@ export default function MindHome(props: MindHomeProps) {
       </BottomSheet>
 
       <SongInfoSheet song={infoSong} onClose={() => setInfoId(null)} onSave={onUpdateSongInfo} />
+      <BeatsSheet
+        open={beatsOpen}
+        beats={beats}
+        isImporting={isImportingBeat}
+        onClose={() => setBeatsOpen(false)}
+        onPick={beat => { setBeatsOpen(false); onStartSongWithBeat(beat); }}
+        onImport={() => { setBeatsOpen(false); beatInputRef.current?.click(); }}
+      />
       <input
         ref={backupInputRef}
         type="file"
