@@ -7,19 +7,14 @@ import MasterPlaybackDock from './components/MasterPlaybackDock';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
-import CoachTip from './components/onboarding/CoachTip';
 import {
   hasRealSongs,
   isOnboardingDone,
   isReplayRequested,
   isUntouchedBlankSong,
-  markTipSeen,
   ONBOARDING_REPLAY_PARAM,
-  pickCoachTip,
-  readSeenTips,
   shouldShowOnboarding,
   writeOnboardingState,
-  type CoachTip as CoachTipData,
   type FirstIdea,
   type OnboardingGoal,
 } from './utils/onboarding';
@@ -229,7 +224,6 @@ export default function App() {
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
   const hasSavedSongsRef = useRef(false);
-  const [coachTip, setCoachTip] = useState<CoachTipData | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1906,15 +1900,8 @@ export default function App() {
       if (title !== current) handleRenameSession(id, title);
     }
     closeOnboarding(goals, false);
-    // The tour ends on the home, where the first idea is waiting as a card and the
-    // Get started card walks through the rest. The editor's one coach tip waits for the
-    // first time they open the editor (it only shows in the studio view).
+    // The tour ends on the home, where the first idea is waiting as a card.
     setViewMode('library');
-    const tip = pickCoachTip(goals, Boolean(importedBeat));
-    if (!readSeenTips().includes(tip.id)) {
-      markTipSeen(tip.id);
-      setCoachTip(tip);
-    }
   };
 
   // Skip lands on the projects home (its empty state on a first run), not in a blank editor.
@@ -1938,6 +1925,51 @@ export default function App() {
     setIsReorderMode(false);
     setViewMode('library');
   }, [showNotice, stopPlayback]);
+
+  // --- Native-style navigation between Home and the editor ---
+  // The editor is a "pushed" screen: the system Back (Android, desktop, Safari) returns to Home, and a
+  // swipe from the left edge does the same (an installed iOS app has no system back gesture).
+  useEffect(() => {
+    if (viewMode === 'studio') {
+      if (window.history.state?.lqView !== 'studio') window.history.pushState({ lqView: 'studio' }, '');
+    } else if (window.history.state?.lqView === 'studio') {
+      window.history.back();
+    }
+  }, [viewMode]);
+  useEffect(() => {
+    const onPop = () => {
+      if (viewModeRef.current !== 'studio') return;
+      if (isBusyRecording()) {
+        window.history.pushState({ lqView: 'studio' }, '');
+        return showNotice('Stop recording before leaving this song.');
+      }
+      handleOpenLibrary();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [handleOpenLibrary, showNotice]);
+  useEffect(() => {
+    if (viewMode !== 'studio') return;
+    let start: { x: number; y: number } | null = null;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      start = e.touches.length === 1 && t.clientX <= 20 ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onEnd = (e: TouchEvent) => {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x;
+      const dy = Math.abs(t.clientY - start.y);
+      start = null;
+      if (dx > 70 && dy < dx / 2) handleOpenLibrary();
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [viewMode, handleOpenLibrary]);
 
   // --- AI Line Continuation ---
   const handleGenerateNextLines = useCallback(async (requestedSectionId?: string) => {
@@ -2521,10 +2553,6 @@ export default function App() {
             </Suspense>
           )}
         </>
-      )}
-
-      {coachTip && onboardingOpen === false && viewMode === 'studio' && (
-        <CoachTip text={coachTip.text} onDismiss={() => setCoachTip(null)} />
       )}
 
       {onboardingOpen === null && (

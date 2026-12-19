@@ -1,5 +1,5 @@
 import { memo, useRef } from 'react';
-import { Music2, Pause, Pin, Play } from 'lucide-react';
+import { MoreHorizontal, Music2, Pause, Pin, Play } from 'lucide-react';
 import { TYPE_COLORS, TYPE_SHORT, type LibraryItem } from '../../../utils/mind';
 import { formatDuration } from '../../../utils/library';
 import { accentFor, coverGradient, initialOf } from '../cover';
@@ -84,26 +84,19 @@ function Caption({ item, songbookName }: { item: LibraryItem; songbookName?: str
   );
 }
 
-/** Long-press (touch) or right-click opens the card's menu; a normal tap still opens the card. */
-function useMore(onMore: ((id: string) => void) | undefined, id: string) {
-  const timer = useRef<number | null>(null);
-  const fired = useRef(false);
-  const clear = () => { if (timer.current != null) { window.clearTimeout(timer.current); timer.current = null; } };
-  if (!onMore) return {};
-  return {
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType === 'mouse') return;
-      fired.current = false;
-      clear();
-      timer.current = window.setTimeout(() => { fired.current = true; onMore(id); }, 480);
-    },
-    onPointerUp: clear,
-    onPointerLeave: clear,
-    onPointerMove: clear,
-    onPointerCancel: clear,
-    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); onMore(id); },
-    onClickCapture: (e: React.MouseEvent) => { if (fired.current) { fired.current = false; e.stopPropagation(); e.preventDefault(); } },
-  };
+/** Always-visible "more" button: Share, Pin, Song info and Let go live behind it (no long-press, which a Home Screen app does not get). */
+function MoreButton({ onMore, id }: { onMore?: (id: string) => void; id: string }) {
+  if (!onMore) return null;
+  return (
+    <button
+      type="button"
+      aria-label="More"
+      onClick={e => { e.stopPropagation(); onMore(id); }}
+      className="absolute top-0 right-0 z-10 flex h-11 w-11 items-center justify-center rounded-full opacity-70 cursor-pointer"
+    >
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[rgb(0_0_0/0.35)] text-white backdrop-blur-md"><MoreHorizontal className="h-4 w-4" /></span>
+    </button>
+  );
 }
 
 /** A take or idea with no words yet: just the shape of what was said, how long, and when. */
@@ -129,14 +122,14 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     'relative mb-2.5 block w-full break-inside-avoid rounded-[10px] text-left transition-[box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lq-accent)]';
   const ring = highlight ? ' ring-2 ring-[var(--lq-accent)]' : '';
   const open = () => onOpen(b.id);
-  const more = useMore(onMore, b.id);
 
   // A loose beat: no title, the groove is the card. BPM big, bars below.
   if (b.kind === 'beat' && !item.session) {
     const bpm = b.bpm ? Math.round(b.bpm) : null;
     return (
-      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="beat">
+      <div onClick={open} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="beat">
         <OpenButton title={title} onOpen={open} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="flex items-start justify-between gap-2">
           <span>
             <span className="block text-[34px] leading-none font-light tabular-nums text-[var(--lq-ink)]">{bpm ?? '—'}</span>
@@ -164,8 +157,9 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     const accent = item.session ? accentFor(item.session.id, item.session.coverAccent) : accentFor(b.id);
     const meta = [b.kind === 'beat' ? 'Beat' : item.beat ? 'Beat' : null, b.bpm ? `${Math.round(b.bpm)} BPM` : null, b.key ?? null].filter(Boolean).join(' · ');
     return (
-      <div onClick={open} {...more} className={`${base}${ring} overflow-hidden bg-[var(--lq-surface)]`} data-testid="card">
+      <div onClick={open} className={`${base}${ring} overflow-hidden bg-[var(--lq-surface)]`} data-testid="card">
         <OpenButton title={title} onOpen={open} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="relative flex aspect-square w-full items-center justify-center text-5xl font-semibold text-[rgb(245_245_247/0.85)]" style={{ background: coverGradient(accent) }}>
           <span aria-hidden="true">{b.kind === 'beat' ? <Music2 className="h-10 w-10" /> : initialOf(title)}</span>
           {item.beat?.audioUrl ? (
@@ -192,8 +186,9 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     const bars = barsFor(item);
     const heard = b.text.trim();
     return (
-      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3`} data-testid="card" data-card="take">
+      <div onClick={open} className={`${base}${ring} bg-[var(--lq-surface)] p-3`} data-testid="card" data-card="take">
         <OpenButton title={title} onOpen={open} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="flex items-center gap-2.5">
           <button
             type="button"
@@ -230,8 +225,9 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
 
   if (item.type === 'ideas') {
     return (
-      <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-ink)] p-3.5 text-[var(--lq-bg)]`} data-testid="card">
+      <div onClick={open} className={`${base}${ring} bg-[var(--lq-ink)] p-3.5 text-[var(--lq-bg)]`} data-testid="card">
         <OpenButton title={title} onOpen={open} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="block text-[10px] font-semibold tracking-[0.14em] uppercase opacity-60">Idea</span>
         <span className="mt-1.5 block text-[17px] leading-snug line-clamp-6" style={{ fontFamily: SERIF }}>{b.text || title}</span>
         <span className="mt-2.5 block text-[11px] opacity-60">{songbookName ? `${songbookName} · ` : ''}{agoShort(b.createdAt)}</span>
@@ -241,8 +237,9 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
 
   // Lyrics
   return (
-    <div onClick={open} {...more} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="lyrics">
+    <div onClick={open} className={`${base}${ring} bg-[var(--lq-surface)] p-3.5`} data-testid="card" data-card="lyrics">
       <OpenButton title={title} onOpen={open} />
+        <MoreButton onMore={onMore} id={b.id} />
       <span className="block whitespace-pre-line text-[16px] leading-[1.4] text-[var(--lq-ink)] line-clamp-[8]" style={{ fontFamily: SERIF }}>
         {b.text || title}
       </span>
