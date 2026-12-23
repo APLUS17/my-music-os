@@ -7,6 +7,8 @@ interface BottomSheetProps {
   onClose: () => void;
   /** Accessible name and the heading shown at the top. */
   title: string;
+  /** Hide the × button; the handle, drag and backdrop tap still close it. */
+  hideClose?: boolean;
   children: ReactNode;
 }
 
@@ -15,6 +17,7 @@ export default function BottomSheet({
   open,
   onClose,
   title,
+  hideClose,
   children,
 }: BottomSheetProps) {
   // The sheet is dragged by its header only (handle or title row), so the list inside can scroll freely.
@@ -68,14 +71,14 @@ export default function BottomSheet({
               >
                 {title}
               </p>
-              <button
+              {hideClose ? null : <button
                 type="button"
                 onClick={onClose}
                 aria-label={`Close ${title}`}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
-              </button>
+              </button>}
             </div>
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>

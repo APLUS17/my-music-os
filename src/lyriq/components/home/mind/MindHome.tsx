@@ -306,11 +306,7 @@ export default function MindHome(props: MindHomeProps) {
 
       <ItemSheet
         item={openItem}
-        mind={mind}
-        byId={byId}
-        audio={audio}
         onClose={() => setOpenId(null)}
-        onOpenItem={open}
         onWrite={write}
         onTogglePin={onTogglePin}
         onSongInfo={id => { setOpenId(null); setInfoId(id); }}
