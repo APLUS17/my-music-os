@@ -111,7 +111,7 @@ export interface SongSession {
   updatedAtTimestamp?: number;
   createdAt?: number;
   isFavorite?: boolean;
-  /** A one-off idea (a take or a line) waiting in the Ideas inbox, not yet a song. */
+  /** Legacy. Whether something is an idea is derived (isIdeaSession in utils/library.ts); this is ignored. */
   isIdea?: boolean;
   stage?: SongStage;
   /** Free text: what this song is about (up to ABOUT_MAX_LENGTH characters). */

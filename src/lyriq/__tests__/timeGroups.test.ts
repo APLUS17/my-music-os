@@ -7,7 +7,7 @@ import type { LibraryItem } from '../utils/mind';
 const NOW = new Date(2026, 11, 17, 12).getTime(); // Thu Dec 17 2026
 const day = (d: number, m = 11, y = 2026) => new Date(y, m, d, 9).getTime();
 const mk = (id: string, createdAt: number, kind: 'song' | 'take' | 'beat' | 'line' = 'line', idea = false): LibraryItem =>
-  ({ bit: { id, kind, createdAt, text: '' }, type: 'ideas', session: kind === 'beat' ? undefined : ({ isIdea: idea } as never) } as unknown as LibraryItem);
+  ({ bit: { id, kind, createdAt, text: '' }, type: 'ideas', session: kind === 'beat' ? undefined : ((idea ? { title: 'Untitled Track', sections: [{ text: '', voiceNotes: [{ id: 't' }] }], importedBeat: null } : { title: 'Named', isCustomTitle: true, sections: [], importedBeat: null }) as never) } as unknown as LibraryItem);
 
 test('weeks start on Monday', () => {
   assert.equal(new Date(weekStart(NOW)).getDate(), 14);

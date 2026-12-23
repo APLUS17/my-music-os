@@ -1,20 +1,14 @@
 import { memo, useState, useRef, useEffect, type ChangeEvent } from 'react';
 import {
-  Plus,
   Trash2,
-  Check,
   Music,
   Play,
   Square,
   UploadCloud,
   X,
-  Pencil,
-  Disc3,
   ChevronLeft,
-  RefreshCw,
-  Settings
+  RefreshCw
 } from 'lucide-react';
-import LookSettingsSheet from './LookSettingsSheet';
 import { SongSession, ImportedBeat, BeatAnalysis } from '../types';
 import {
   createImmediateBeat,
@@ -80,11 +74,6 @@ export const BEAT_FILE_INPUT_ID = 'lyriq-beat-file-input';
 function Header({
   activeSessionTitle,
   onRenameSession,
-  sessions,
-  activeSessionId,
-  onSelectSession,
-  onCreateSession,
-  onDeleteSession,
   bpm,
   onChangeBpm,
   importedBeat,
@@ -104,13 +93,10 @@ function Header({
   onSetBeatTempo,
   hideBeatButton = false,
 }: HeaderProps) {
-  const [isSessionDropdownOpen, setIsSessionDropdownOpen] = useState(false);
-  const [isLookOpen, setIsLookOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [tempTitle, setTempTitle] = useState(activeSessionTitle);
   const [isBpmEditing, setIsBpmEditing] = useState(false);
   const [tempBpm, setTempBpm] = useState(String(bpm));
-  const sessionMenuRef = useRef<HTMLDivElement>(null);
 
   // Direct Beat Menu State
   const [isBeatMenuOpen, setIsBeatMenuOpen] = useState(false);
@@ -150,9 +136,6 @@ function Header({
   // Click outside listener for session dropdown & beat menu
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (sessionMenuRef.current && !sessionMenuRef.current.contains(e.target as Node)) {
-        setIsSessionDropdownOpen(false);
-      }
       if (beatMenuRef.current && !beatMenuRef.current.contains(e.target as Node)) {
         setIsBeatMenuOpen(false);
         stopPreviewAudio();
@@ -319,7 +302,7 @@ function Header({
 
       <div className="max-w-4xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
         {/* Left: Back Chevron + Song Title (iOS Notes navigation) */}
-        <div className="flex items-center gap-1 sm:gap-2 min-w-0" ref={sessionMenuRef}>
+        <div className="flex items-center gap-1 sm:gap-2 min-w-0">
           {onOpenLibrary && (
             <button
               id="btn-header-back-library"
@@ -334,172 +317,49 @@ function Header({
           )}
 
           {isRenaming ? (
-            <div className="flex items-center gap-1">
-              <input
-                type="text"
-                value={tempTitle}
-                onChange={(e) => setTempTitle(e.target.value)}
-                onBlur={handleTitleSubmit}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleTitleSubmit();
-                  if (e.key === 'Escape') {
-                    setIsRenaming(false);
-                    setTempTitle(activeSessionTitle);
-                  }
-                }}
-                autoFocus
-                className="text-base sm:text-sm px-2.5 py-1 rounded-lg border outline-none font-medium w-36 sm:w-56 font-serif bg-black/90 border-amber-400 text-white"
-                placeholder="Song title..."
-              />
-              <button
-                type="button"
-                onClick={handleTitleSubmit}
-                className="p-1.5 rounded-lg bg-amber-500 text-[var(--lq-on-accent)] hover:bg-amber-400 cursor-pointer transition"
-                title="Save title (Enter)"
-              >
-                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsRenaming(false);
+            <input
+              type="text"
+              value={tempTitle}
+              onChange={(e) => setTempTitle(e.target.value)}
+              onBlur={handleTitleSubmit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') {
                   setTempTitle(activeSessionTitle);
-                }}
-                className="p-1.5 rounded-lg border opacity-60 hover:opacity-100 transition cursor-pointer bg-white/5 border-white/10 text-zinc-300"
-                title="Cancel (Esc)"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
+                  setIsRenaming(false);
+                }
+              }}
+              onFocus={(e) => e.currentTarget.select()}
+              autoFocus
+              enterKeyHint="done"
+              maxLength={80}
+              aria-label="Song title"
+              data-lq="title"
+              className="min-h-[44px] min-w-0 w-[200px] sm:w-[320px] bg-transparent outline-none font-serif text-base sm:text-lg font-semibold tracking-tight text-zinc-100 placeholder:text-zinc-600 caret-amber-400"
+              placeholder="Song title"
+            />
           ) : (
-            <div className="relative min-w-0">
-              {/* Song Switcher Dropdown */}
-              <button
-                id="header-session-title-btn"
-                type="button"
-                onClick={() => setIsSessionDropdownOpen(!isSessionDropdownOpen)}
-                onDoubleClick={() => {
-                  setTempTitle(isUntitled ? '' : activeSessionTitle);
-                  setIsRenaming(true);
-                }}
-                className={`min-h-[44px] flex items-center transition-colors cursor-pointer text-left py-1.5 hover:opacity-90 ${
-                  isUntitled ? 'text-zinc-500' : 'text-zinc-100'
+            <button
+              id="header-session-title-btn"
+              type="button"
+              onClick={() => {
+                setTempTitle(isUntitled ? '' : activeSessionTitle);
+                setIsRenaming(true);
+              }}
+              className={`min-h-[44px] min-w-0 flex items-center transition-colors cursor-pointer text-left py-1.5 hover:opacity-90 ${
+                isUntitled ? 'text-zinc-500' : 'text-zinc-100'
+              }`}
+              title="Tap to rename"
+            >
+              <span
+                data-lq="title"
+                className={`max-w-[155px] sm:max-w-[280px] truncate font-serif text-base sm:text-lg tracking-tight transition-colors ${
+                  isUntitled ? 'font-normal' : 'font-semibold'
                 }`}
-                title="Switch songs or double-click to rename"
               >
-                <span
-                  data-lq="title"
-                  className={`max-w-[155px] sm:max-w-[280px] truncate font-serif text-base sm:text-lg tracking-tight transition-colors ${
-                    isUntitled ? 'font-normal' : 'font-semibold'
-                  }`}
-                >
-                  {activeSessionTitle || 'Untitled Track'}
-                </span>
-              </button>
-
-              {/* Session Management Popover */}
-              {isSessionDropdownOpen && (
-                <div className="absolute left-0 mt-1.5 w-64 rounded-xl shadow-2xl z-50 py-1.5 border backdrop-blur-xl animate-fadeIn bg-ios-sheet/95 border-white/10 text-white">
-                  <div className="px-3 py-1.5 flex items-center justify-between border-b border-zinc-500/10 mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">Your Songs</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onCreateSession();
-                        setIsSessionDropdownOpen(false);
-                      }}
-                      className="hit-44 flex items-center gap-1 text-[11px] font-bold text-amber-500 hover:text-amber-400 cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      <span>New Song</span>
-                    </button>
-                  </div>
-
-                  <div className="max-h-56 overflow-y-auto py-1">
-                    {sessions.map((sess) => (
-                      <div
-                        key={sess.id}
-                        className={`min-h-[52px] flex items-center justify-between px-3 py-2 text-xs transition cursor-pointer ${
-                          sess.id === activeSessionId
-                            ? 'bg-amber-500/15 text-amber-300 font-semibold'
-                            : 'hover:bg-white/5 text-gray-300'
-                        }`}
-                        onClick={() => {
-                          onSelectSession(sess.id);
-                          setIsSessionDropdownOpen(false);
-                        }}
-                      >
-                        <div className="flex flex-col truncate pr-2">
-                          <span className="truncate">{sess.title}</span>
-                          <span className="text-[10px] opacity-50 font-mono">{sess.sections?.length || 0} sections &bull; {sess.bpm} BPM</span>
-                        </div>
-
-                        <div className="flex items-center gap-1">
-                          {sess.id === activeSessionId && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setIsSessionDropdownOpen(false);
-                                setTempTitle(sess.title);
-                                setIsRenaming(true);
-                              }}
-                              className="w-11 h-11 -my-2 flex items-center justify-center hover:text-amber-400 opacity-50 hover:opacity-100 transition"
-                              title="Rename song"
-                            >
-                              <Pencil className="w-3 h-3" />
-                            </button>
-                          )}
-                          {sessions.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                // Close the menu so the Undo notice that follows is not hidden behind it.
-                                setIsSessionDropdownOpen(false);
-                                onDeleteSession(sess.id);
-                              }}
-                              className="w-11 h-11 -my-2 flex items-center justify-center hover:text-red-500 opacity-40 hover:opacity-100 transition"
-                              title="Delete song"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {onOpenLibrary && (
-                    <div className="px-2 pt-1.5 mt-1 border-t border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSessionDropdownOpen(false);
-                          onOpenLibrary();
-                        }}
-                        className="w-full min-h-[44px] py-1.5 px-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-medium text-zinc-200 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <Disc3 className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Open Full Library</span>
-                      </button>
-                    </div>
-                  )}
-                  <div className="px-2 pt-1.5 pb-0.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsSessionDropdownOpen(false);
-                        setIsLookOpen(true);
-                      }}
-                      className="w-full min-h-[44px] py-1.5 px-2.5 rounded-lg hover:bg-white/5 text-[11px] font-medium text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Settings className="w-3.5 h-3.5" />
-                      <span>Settings: theme and font</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+                {activeSessionTitle || 'Untitled Track'}
+              </span>
+            </button>
           )}
         </div>
 
@@ -789,7 +649,6 @@ function Header({
           </div>
         </div>
       )}
-      <LookSettingsSheet open={isLookOpen} onClose={() => setIsLookOpen(false)} />
     </header>
   );
 }

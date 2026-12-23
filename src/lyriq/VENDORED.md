@@ -161,3 +161,8 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
     the canvas, and the `rounded-xl overflow-hidden` wrapper around the canvas is gone (it clipped the knob at 0:00).
 21. **Straight in from Home (ours).** `MindHome.tsx` `open`: a song card, a beat card and a take that belongs to a song go
     straight to the editor (beat starts a song over it); lines and loose recordings still open the card sheet.
+
+20. **Ideas are a state, not a type (ours).** `isIdeaSession` in `utils/library.ts` decides it from the content: a session stays an
+    idea until it has a name of its own (not "Untitled Track", not the imported beat's name) or two kinds of content (lyrics, a
+    take, a beat). It then moves to Songs by itself. The old `isIdea` flag is ignored; "Turn into song" and the promote-on-open
+    are gone.

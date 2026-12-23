@@ -10,7 +10,7 @@
  * Inspo and Link have no storage yet, so they never appear (the home shows empty states).
  */
 import type { ImportedBeat, SongSession, Take } from '../../types';
-import { isSessionStarted, sessionTime } from '../library';
+import { isIdeaSession, isSessionStarted, sessionTime } from '../library';
 import { looksLikeConcept, typeOfBit, type ItemType } from './display';
 import type { Bit } from './types';
 
@@ -56,7 +56,7 @@ export function itemsFromLibrary(sessions: SongSession[], beats: ImportedBeat[] 
         const lyrics = lyricsOf(s);
         const takes = takesOf(s);
 
-        if (s.isIdea) {
+        if (isIdeaSession(s)) {
             const first = takes[0]?.take;
             const transcripts = takes.map(t => t.take.transcript?.trim() ?? '').filter(Boolean);
             const kind: Bit['kind'] = !lyrics && first ? 'take' : looksLikeConcept(lyrics) ? 'concept' : !lyrics && s.importedBeat ? 'beat' : 'line';

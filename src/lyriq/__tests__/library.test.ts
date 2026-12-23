@@ -10,6 +10,7 @@ import {
   ideaKind,
   ideaPreview,
   ideasOf,
+  isIdeaSession,
   recentSong,
   songMeta,
   songsOf,
@@ -45,13 +46,45 @@ function session(over: Partial<SongSession> & { id: string }): SongSession {
 
 const beat = { id: 'b', name: 'Night Drive', audioUrl: '', duration: 8, waveform: [] };
 
+const named = (id: string, over: Partial<SongSession> = {}) =>
+  session({ id, title: `Song ${id}`, isCustomTitle: true, sections: [section(`line ${id}`)], ...over });
+
+describe('isIdeaSession (an idea is a state, not a type)', () => {
+  it('a lone line, a lone hum, or a bare beat is an idea', () => {
+    expect(isIdeaSession(session({ id: 'line', sections: [section('walking home')] }))).toBe(true);
+    expect(isIdeaSession(session({ id: 'hum', sections: [section('', 1)] }))).toBe(true);
+    expect(isIdeaSession(session({ id: 'beat', importedBeat: beat }))).toBe(true);
+  });
+
+  it('a beat that only named the song is still just a beat', () => {
+    expect(isIdeaSession(session({ id: 'b', title: 'Night Drive', isCustomTitle: true, importedBeat: beat }))).toBe(true);
+  });
+
+  it('two kinds of content make a song', () => {
+    expect(isIdeaSession(session({ id: 'a', importedBeat: beat, sections: [section('', 1)] }))).toBe(false);
+    expect(isIdeaSession(session({ id: 'b', sections: [section('hello', 1)] }))).toBe(false);
+    expect(isIdeaSession(session({ id: 'c', importedBeat: beat, sections: [section('hello')] }))).toBe(false);
+  });
+
+  it('a title of its own makes a song, and the old isIdea flag is ignored', () => {
+    expect(isIdeaSession(named('t'))).toBe(false);
+    expect(isIdeaSession(named('t', { isIdea: true }))).toBe(false);
+    expect(isIdeaSession(session({ id: 'x', isIdea: false, sections: [section('one line')] }))).toBe(true);
+  });
+
+  it('adding the second piece promotes it, no tap needed', () => {
+    const hum = session({ id: 'h', sections: [section('', 1)] });
+    expect(isIdeaSession(hum)).toBe(true);
+    expect(isIdeaSession({ ...hum, sections: [section('now with words', 1)] })).toBe(false);
+  });
+});
+
 describe('songsOf / ideasOf', () => {
   it('hides untouched blank drafts and splits songs from ideas', () => {
     const list = [
       session({ id: 'blank' }),
-      session({ id: 'song', sections: [section('hello')], updatedAtTimestamp: 10 }),
-      session({ id: 'idea', isIdea: true, sections: [section('', 1)], updatedAtTimestamp: 20 }),
-      session({ id: 'blank-idea', isIdea: true }),
+      named('song', { updatedAtTimestamp: 10 }),
+      session({ id: 'idea', sections: [section('', 1)], updatedAtTimestamp: 20 }),
     ];
     expect(songsOf(list).map((s) => s.id)).toEqual(['song']);
     expect(ideasOf(list).map((s) => s.id)).toEqual(['idea']);
@@ -59,18 +92,18 @@ describe('songsOf / ideasOf', () => {
 
   it('puts pinned songs first, then newest', () => {
     const list = [
-      session({ id: 'old', sections: [section('a')], updatedAtTimestamp: 1 }),
-      session({ id: 'new', sections: [section('b')], updatedAtTimestamp: 9 }),
-      session({ id: 'pin', sections: [section('c')], updatedAtTimestamp: 2, isFavorite: true }),
+      named('old', { updatedAtTimestamp: 1 }),
+      named('new', { updatedAtTimestamp: 9 }),
+      named('pin', { updatedAtTimestamp: 2, isFavorite: true }),
     ];
     expect(songsOf(list).map((s) => s.id)).toEqual(['pin', 'new', 'old']);
   });
 
   it('recentSong ignores pins and ideas', () => {
     const list = [
-      session({ id: 'pin', sections: [section('c')], updatedAtTimestamp: 2, isFavorite: true }),
-      session({ id: 'new', sections: [section('b')], updatedAtTimestamp: 9 }),
-      session({ id: 'idea', isIdea: true, sections: [section('x')], updatedAtTimestamp: 99 }),
+      named('pin', { updatedAtTimestamp: 2, isFavorite: true }),
+      named('new', { updatedAtTimestamp: 9 }),
+      session({ id: 'idea', sections: [section('x')], updatedAtTimestamp: 99 }),
     ];
     expect(recentSong(list)?.id).toBe('new');
     expect(recentSong([session({ id: 'blank' })])).toBeUndefined();

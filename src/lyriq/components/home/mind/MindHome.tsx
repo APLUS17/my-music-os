@@ -21,6 +21,7 @@ import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
+import HomeNudge from './HomeNudge';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -52,7 +53,6 @@ export interface MindHomeProps {
   isImportingBeat?: boolean;
   onTogglePin: (id: string) => void;
   onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
-  onTurnIntoSong: (id: string, opts?: { quiet?: boolean }) => void;
   onDeleteSession: (id: string) => void;
   onShareSession?: (id: string) => void;
   onExportBackup?: () => void;
@@ -74,7 +74,7 @@ function useIsMobile(): boolean {
 export default function MindHome(props: MindHomeProps) {
   const {
     sessions, beats, onOpenSession, onCreateSong, onQuickRecord, recordState = 'idle', countdownVal = null, onStopRecord, onKeepText, onStartSongWithBeat,
-    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onTurnIntoSong, onDeleteSession, onShareSession,
+    onImportBeatFiles, isImportingBeat = false, onTogglePin, onUpdateSongInfo, onDeleteSession, onShareSession,
     onExportBackup, onImportBackup,
   } = props;
 
@@ -144,9 +144,8 @@ export default function MindHome(props: MindHomeProps) {
     setOpenId(null);
     if (it.bit.kind === 'beat' && !it.session && it.beat) return onStartSongWithBeat(it.beat);
     if (!it.sessionId) return;
-    if (it.session?.isIdea) onTurnIntoSong(it.sessionId, { quiet: true });
     onOpenSession(it.sessionId);
-  }, [byId, audio, onOpenSession, onStartSongWithBeat, onTurnIntoSong]);
+  }, [byId, audio, onOpenSession, onStartSongWithBeat]);
 
   /** Tapping any card goes straight into the editor. Long-press (right-click) opens the card's menu. */
   const open = write;
@@ -223,6 +222,7 @@ export default function MindHome(props: MindHomeProps) {
               </div>
             ) : (
               <>
+                <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
                   {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
@@ -308,15 +308,10 @@ export default function MindHome(props: MindHomeProps) {
 
       <ItemSheet
         item={openItem}
-        mind={mind}
-        byId={byId}
-        audio={audio}
         onClose={() => setOpenId(null)}
-        onOpenItem={open}
         onWrite={write}
         onTogglePin={onTogglePin}
         onSongInfo={id => { setOpenId(null); setInfoId(id); }}
-        onTurnIntoSong={id => { onTurnIntoSong(id); }}
         onShare={onShareSession}
         onDelete={id => { audio.stop(); setOpenId(null); onDeleteSession(id); }}
       />

@@ -40,6 +40,7 @@ import { clearRescue, readRescue } from './utils/recordingRescue';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
 import { backupFileName, buildBackup, mergeBackup, parseBackup } from './utils/backup';
+import { markBackedUp } from './utils/nudges';
 import {
   beatBlobKey,
   blobUrlRegistry,
@@ -95,8 +96,6 @@ interface NewSongOptions {
   quiet?: boolean;
   /** Remove songs nobody touched, like the fresh-browser "Untitled Track". */
   replaceUntouchedBlanks?: boolean;
-  /** Lands in the Ideas inbox instead of Songs. */
-  idea?: boolean;
   /** Make it the active session but stay on the Home grid (record-from-Home). */
   stayOnHome?: boolean;
 }
@@ -114,7 +113,7 @@ function newBlankSection(placeholder = 'Start writing your lyrics...'): SongSect
 }
 
 /** A fresh untouched song (or, with `idea`, an untouched idea for the Ideas inbox). */
-function makeBlankSession(opts: { idea?: boolean } = {}): SongSession {
+function makeBlankSession(): SongSession {
   const now = Date.now();
   return {
     id: `session-${now}`,
@@ -126,7 +125,6 @@ function makeBlankSession(opts: { idea?: boolean } = {}): SongSession {
     bpm: 120,
     sections: [newBlankSection()],
     importedBeat: null,
-    ...(opts.idea ? { isIdea: true } : {}),
   };
 }
 
@@ -1477,8 +1475,8 @@ export default function App() {
     }
   };
 
-  const handleCreateNewSession = (opts?: { idea?: boolean }) => {
-    createSong({ idea: opts?.idea === true });
+  const handleCreateNewSession = () => {
+    createSong();
   };
 
   /** A blank song (or idea), optionally with line 1 and a name (first-run onboarding). Returns its id. */
@@ -1487,7 +1485,7 @@ export default function App() {
       showNotice('Stop recording before starting a new song.');
       return null;
     }
-    const newSession = makeBlankSession({ idea: opts.idea === true });
+    const newSession = makeBlankSession();
     const blank = newSession.sections[0];
     if (opts.firstLine) blank.text = opts.firstLine;
     const customTitle = opts.title?.trim();
@@ -1510,10 +1508,27 @@ export default function App() {
 
   // Home screen: "New song" reuses an untouched blank draft instead of piling up duplicates.
   const handleHomeNewSong = () => {
-    const blankDraft = liveSessions.find(s => !s.isIdea && !isSessionStarted(s));
+    const blankDraft = liveSessions.find(s => !isSessionStarted(s));
     if (blankDraft) return handleSelectSession(blankDraft.id);
     handleCreateNewSession();
   };
+
+  // Deep link: `/?new=1` (the Home Screen widget) lands straight in the editor on a blank song.
+  // Waits for saved songs to load and the first-run intro to be out of the way, runs once, then
+  // drops the param so a refresh does not start another song.
+  const newSongLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || onboardingOpen !== false || newSongLinkHandledRef.current) return;
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('new') !== '1') return;
+    newSongLinkHandledRef.current = true;
+    url.searchParams.delete('new');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    handleHomeNewSong();
+    // handleHomeNewSong is recreated each render; this effect is one-shot by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, onboardingOpen]);
 
   // Home "Record" (Add menu, or the mic on an empty home): open the same blank idea, but quietly
   // (no keyboard) and start the count-in as soon as it is on screen. The mixer and mic are woken
@@ -1523,13 +1538,13 @@ export default function App() {
     if (isBusyRecording()) return showNotice('Stop recording before starting a new one.');
     unlockMixer();
     UniversalVoiceRecorder.warmUp();
-    const blankIdea = liveSessions.find(s => s.isIdea && !isSessionStarted(s));
+    const blankIdea = liveSessions.find(s => !isSessionStarted(s));
     let id: string | null;
     if (blankIdea) {
       id = blankIdea.id;
       if (id !== activeSessionId) switchToSession(blankIdea);
     } else {
-      id = createSong({ idea: true, quiet: true, stayOnHome: true });
+      id = createSong({ quiet: true, stayOnHome: true });
     }
     if (id) setAutoRecordId(id);
   };
@@ -1543,18 +1558,12 @@ export default function App() {
   const handleKeepText = (text: string): string | null => {
     const clean = text.trim();
     if (!clean) return null;
-    const idea = makeBlankSession({ idea: true });
+    const idea = makeBlankSession();
     idea.id = `session-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     idea.sections[0].text = clean;
     idea.title = (clean.split('\n').map(l => l.trim()).find(Boolean) ?? clean).slice(0, 60);
     setSessions(prev => [idea, ...prev]);
     return idea.id;
-  };
-
-  const handleTurnIntoSong = (id: string, opts?: { quiet?: boolean }) => {
-    const idea = liveSessions.find(s => s.id === id);
-    setSessions(prev => prev.map(s => (s.id === id ? { ...s, isIdea: false } : s)));
-    if (!opts?.quiet) showNotice(`"${idea?.title || 'Untitled Track'}" is now a song.`);
   };
 
   const handleTogglePin = (id: string) => {
@@ -1623,6 +1632,7 @@ export default function App() {
       if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: 'LYRIQ backup' });
+          markBackedUp();
           return;
         } catch (err) {
           if ((err as Error)?.name === 'AbortError') return;
@@ -1636,6 +1646,7 @@ export default function App() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      markBackedUp();
       showNotice('Backup saved to your downloads.');
     } catch (err) {
       console.warn('Backup failed:', err);
@@ -1822,8 +1833,7 @@ export default function App() {
       arrangementSource: initialArrangementSource,
       sections: initialSections,
       importedBeat: readyBeat,
-      ...(opts.idea ? { isIdea: true } : {}),
-    };
+      };
     if (immediateArrangement && !beat.arrangement) {
       cacheBeatMetadata(beat.id, { arrangement: immediateArrangement });
     }
@@ -1852,7 +1862,6 @@ export default function App() {
       title: undefined,
       quiet: true,
       replaceUntouchedBlanks: true,
-      idea: true,
     };
     let id: string | null = null;
     if (idea.beat.kind === 'starter') {
@@ -2312,7 +2321,6 @@ export default function App() {
             isImportingBeat={isImportingLibraryBeat}
             onTogglePin={handleTogglePin}
             onUpdateSongInfo={handleUpdateSongInfo}
-            onTurnIntoSong={handleTurnIntoSong}
             onDeleteSession={handleDeleteSession}
             onShareSession={handleShareSession}
             onExportBackup={handleExportBackup}
