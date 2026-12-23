@@ -1512,6 +1512,23 @@ export default function App() {
     handleCreateNewSession();
   };
 
+  // Deep link: `/?new=1` (the Home Screen widget) lands straight in the editor on a blank song.
+  // Waits for saved songs to load and the first-run intro to be out of the way, runs once, then
+  // drops the param so a refresh does not start another song.
+  const newSongLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (!hydrated || onboardingOpen !== false || newSongLinkHandledRef.current) return;
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('new') !== '1') return;
+    newSongLinkHandledRef.current = true;
+    url.searchParams.delete('new');
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    handleHomeNewSong();
+    // handleHomeNewSong is recreated each render; this effect is one-shot by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, onboardingOpen]);
+
   // Home "Record" (Add menu, or the mic on an empty home): open the same blank idea, but quietly
   // (no keyboard) and start the count-in as soon as it is on screen. The mixer and mic are woken
   // here, inside the tap, because iOS only allows that during a gesture.
