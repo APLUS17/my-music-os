@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { classicDisabled } from '@/lib/server/apiGuard';
 
 // Seed data to return if Notion integration is not configured
 const SEED_WORKSTREAMS = [
@@ -33,6 +34,9 @@ const SEED_CHANGELOG = [
 ];
 
 export async function GET(req: NextRequest) {
+  // Only the hidden /mission-control page uses this; it can return Notion data, so keep it off with the classic app.
+  const off = classicDisabled();
+  if (off) return off;
   const notionApiKey = process.env.NOTION_API_KEY;
   const dbWorkstreamsId = process.env.NOTION_DB_WORKSTREAMS_ID;
   const dbRoadmapId = process.env.NOTION_DB_ROADMAP_ID;
