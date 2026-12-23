@@ -21,6 +21,7 @@ import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
+import HomeNudge from './HomeNudge';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -221,6 +222,7 @@ export default function MindHome(props: MindHomeProps) {
               </div>
             ) : (
               <>
+                <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
                 <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
                   {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
                     <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>

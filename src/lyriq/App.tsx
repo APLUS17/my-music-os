@@ -40,6 +40,7 @@ import { clearRescue, readRescue } from './utils/recordingRescue';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
 import { backupFileName, buildBackup, mergeBackup, parseBackup } from './utils/backup';
+import { markBackedUp } from './utils/nudges';
 import {
   beatBlobKey,
   blobUrlRegistry,
@@ -1631,6 +1632,7 @@ export default function App() {
       if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: 'LYRIQ backup' });
+          markBackedUp();
           return;
         } catch (err) {
           if ((err as Error)?.name === 'AbortError') return;
@@ -1644,6 +1646,7 @@ export default function App() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      markBackedUp();
       showNotice('Backup saved to your downloads.');
     } catch (err) {
       console.warn('Backup failed:', err);

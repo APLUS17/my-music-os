@@ -26,6 +26,9 @@ export default function PrivacyPage() {
         When a take is transcribed to time your lyrics, the take&apos;s audio and the lyrics you wrote for that section are sent to our transcription provider (Groq)
         and the result comes back. LYRIQ does not store it on its own servers. Beats you import are analysed on your device and are not uploaded.
       </p>
+      <p className={p}>
+        Your browser also loads fonts from Google Fonts, and the 3D player at /player loads its models from cdn.mint.gg. Those requests show your IP address to those hosts. No song data goes with them.
+      </p>
       <p className={p}>If you join the waitlist or send feedback, only what you type there is sent.</p>
 
       <h2 className={h2}>Your work is yours</h2>
