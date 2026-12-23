@@ -54,6 +54,27 @@ export function markMonitoringChosen(): void {
   }
 }
 
+const HEADPHONE_LABEL = /headphone|headset|airpods|earbud|earphone|buds|bluetooth|wired/i;
+
+/** True when the mic or output labels suggest the beat is not coming out of the phone speaker. */
+export function labelsLookLikeHeadphones(labels: string[]): boolean {
+  return labels.some(l => HEADPHONE_LABEL.test(l));
+}
+
+/**
+ * Best guess at the audio route, without asking. Device labels are only exposed once the mic was
+ * allowed, so on the very first take this returns false (speaker: echo cancellation on, which is
+ * safe either way). The singer can pin a choice in Sync settings.
+ */
+export async function detectHeadphones(): Promise<boolean> {
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    return labelsLookLikeHeadphones(devices.filter(d => d.kind === 'audioinput' || d.kind === 'audiooutput').map(d => d.label));
+  } catch {
+    return false;
+  }
+}
+
 function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }
@@ -107,6 +128,8 @@ export function useSyncSettings(): [SyncSettings, (patch: Partial<SyncSettings>)
   }, [settings]);
 
   const update = useCallback((patch: Partial<SyncSettings>) => {
+    // Picking Headphones or Speaker in Sync settings pins the choice; until then it is detected per take.
+    if (typeof patch.headphones === 'boolean') markMonitoringChosen();
     setSettings(prev => sanitizeSyncSettings({ ...prev, ...patch }));
   }, []);
 
