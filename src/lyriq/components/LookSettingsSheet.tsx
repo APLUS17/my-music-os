@@ -84,7 +84,7 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
                   aria-pressed={on}
                   title={t.source}
                   className={`min-h-[44px] px-3 rounded-xl border text-left text-sm font-medium flex items-center gap-2.5 transition-colors cursor-pointer ${
-                    on ? 'border-amber-400 bg-amber-500/15 text-foreground' : 'border-white/10 text-zinc-300 hover:bg-white/5'
+                    on ? 'border-[rgb(var(--lq-accent-rgb))] bg-[rgb(var(--lq-accent-rgb)/0.15)] text-foreground' : 'border-white/10 text-zinc-300 hover:bg-white/5'
                   }`}
                 >
                   <span className="h-4 w-4 shrink-0 rounded-full border border-white/25" style={{ background: t.bg }} />
@@ -157,7 +157,7 @@ function FontRow({
       onClick={onPick}
       aria-pressed={on}
       className={`w-full min-h-[56px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-        on ? 'bg-amber-500/10' : 'hover:bg-white/5'
+        on ? 'bg-[rgb(var(--lq-accent-rgb)/0.1)]' : 'hover:bg-white/5'
       }`}
     >
       <span className="min-w-0">
@@ -171,7 +171,7 @@ function FontRow({
           {labelFont ? `Verse 1 · 1:24 · ${hint}` : hint}
         </span>
       </span>
-      {on && <Check className="h-4 w-4 shrink-0 text-amber-400" />}
+      {on && <Check className="h-4 w-4 shrink-0 text-[rgb(var(--lq-accent-rgb))]" />}
     </button>
   );
 }
