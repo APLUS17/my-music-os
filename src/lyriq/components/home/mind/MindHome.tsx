@@ -13,15 +13,18 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
+import { useHomePrefs } from '../../../utils/homePrefs';
 import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
 import HomeNudge from './HomeNudge';
+import PilesView from './PilesView';
+import { buildPiles } from './piles';
 import ItemCard, { SERIF } from './ItemCard';
 import { groupByTime, inTab, type HomeTab } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -80,6 +83,9 @@ export default function MindHome(props: MindHomeProps) {
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
   const [tab, setTab] = useState<HomeTab>('all');
+  const [pillsOpen, setPillsOpen] = useState(false);
+  const [pileId, setPileId] = useState<string | null>(null);
+  const [prefs, setPrefs] = useHomePrefs();
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -107,10 +113,15 @@ export default function MindHome(props: MindHomeProps) {
     songs: items.filter(it => inTab(it, 'songs')).length,
   }), [items]);
 
-  const shown = useMemo(() => items.filter(it => inTab(it, tab)), [items, tab]);
+  // A plain grid has no pills, so it always shows everything.
+  const activeTab: HomeTab = prefs.plainGrid ? 'all' : tab;
+  const shown = useMemo(() => items.filter(it => inTab(it, activeTab)), [items, activeTab]);
+  const piles = useMemo(() => buildPiles(items, mind?.songbooks), [items, mind]);
+  const openPile = pileId ? piles.find(p => p.id === pileId) ?? null : null;
   const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
 
   useEffect(() => setLimit(PAGE), [tab]);
+  useEffect(() => { if (pileId && !piles.some(p => p.id === pileId)) setPileId(null); }, [pileId, piles]);
 
   // Render the grid in pages so a big library stays quick on phones.
   useEffect(() => {
@@ -206,7 +217,16 @@ export default function MindHome(props: MindHomeProps) {
       <input ref={beatInputRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" onChange={handleBeatFileChange} className="hidden" data-testid="beat-file-input" />
 
       <header className="flex shrink-0 items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-1">
-        <span className="text-[15px] font-semibold tracking-[0.18em]" style={{ fontFamily: 'var(--font-display)' }}>LYRIQ</span>
+        <button
+          type="button"
+          onClick={() => { setPileId(null); setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' }); }}
+          aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
+          data-testid="layout-toggle"
+          className="lq-no-press -ml-2 flex min-h-[44px] items-center rounded-full px-2 text-[15px] font-semibold tracking-[0.18em] cursor-pointer"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          LYRIQ
+        </button>
         <span className="flex-1" />
         <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer`}>
           <Menu className="h-5 w-5" />
@@ -223,22 +243,55 @@ export default function MindHome(props: MindHomeProps) {
             ) : (
               <>
                 <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
-                <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
-                  {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
-                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
-                      {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
+                {prefs.layout === 'grid' && !prefs.plainGrid ? (
+                  <div className="mt-2 flex items-center gap-1" role="tablist" aria-label="Show">
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === 'all'}
+                      aria-expanded={pillsOpen}
+                      onClick={() => { if (pillsOpen) setTab('all'); setPillsOpen(o => !o); }}
+                      className={`${tabBase} gap-1 ${tab === 'all' ? tabOn : tabOff}`}
+                    >
+                      All<span className="ml-0.5 opacity-60">{tabCounts.all}</span>
+                      <ChevronDown className={`h-3.5 w-3.5 opacity-70 transition-transform ${pillsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </button>
-                  ))}
-                </div>
-                {shown.length === 0 ? (
+                    {pillsOpen
+                      ? ([['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
+                          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(tab === k ? 'all' : k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
+                            {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
+                          </button>
+                        ))
+                      : null}
+                  </div>
+                ) : null}
+                {openPile ? (
+                  <section data-testid="pile-open" aria-label={openPile.label}>
+                    <div className="mt-1 flex items-center gap-1">
+                      <button type="button" onClick={() => setPileId(null)} aria-label="Back to piles" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] cursor-pointer">
+                        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      <h2 className="text-[22px] font-light italic" style={{ fontFamily: SERIF }}>{openPile.label}</h2>
+                      <span className="text-[13px] tabular-nums text-[var(--lq-muted)]">{openPile.items.length}</span>
+                    </div>
+                    <div className="mt-2 columns-2 gap-2.5 md:columns-3 lg:columns-4">
+                      {openPile.items.map(it => (
+                        <ItemCard key={it.bit.id} item={it} playing={audio.playingId === it.bit.id} progress={audio.playingId === it.bit.id ? audio.progress : 0} highlight={false} onOpen={open} onPlay={play} onMore={setOpenId} />
+                      ))}
+                    </div>
+                  </section>
+                ) : prefs.layout === 'piles' ? (
+                  <PilesView piles={piles} onOpen={setPileId} />
+                ) : null}
+                {prefs.layout === 'piles' ? null : shown.length === 0 ? (
                   <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
-                    {tab === 'songs' ? 'Open an idea and it becomes a song.' : 'Nothing here yet.'}
+                    {activeTab === 'songs' ? 'Open an idea and it becomes a song.' : 'Nothing here yet.'}
                   </p>
                 ) : (
                   <div data-testid="grid">
                     {groups.map(g => (
                       <section key={g.key} aria-label={g.label} data-testid="time-group">
-                        <h2 className="mt-5 mb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">{g.label}</h2>
+                        {prefs.plainGrid ? <div className="h-2.5" /> : <h2 className="mt-5 mb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">{g.label}</h2>}
                         <div className="columns-2 gap-2.5 md:columns-3 lg:columns-4">
                           {g.items.map(it => (
                             <ItemCard
