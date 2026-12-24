@@ -18,7 +18,8 @@ export interface NudgeEnv {
 }
 
 export function pickNudge(e: NudgeEnv): NudgeKind | null {
-  if (e.songCount < 1) return null;
+  // Wait for a second item, so the first thing someone makes is not crowded by a nudge.
+  if (e.songCount < 2) return null;
   const quiet = (k: NudgeKind, days: number) => e.dismissed[k] != null && e.now - (e.dismissed[k] as number) < days * DAY;
   if (e.isIosBrowser && !e.isInstalled && !quiet('install', 14)) return 'install';
   const stale = e.lastBackupAt == null || e.now - e.lastBackupAt > 14 * DAY;

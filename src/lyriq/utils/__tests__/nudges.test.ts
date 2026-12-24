@@ -15,5 +15,5 @@ describe('pickNudge', () => {
     expect(pickNudge({ ...base, dismissed: { backup: base.now - 2 * DAY } })).toBeNull();
     expect(pickNudge({ ...base, dismissed: { backup: base.now - 8 * DAY } })).toBe('backup');
   });
-  it('does not nag about backup for a single song', () => expect(pickNudge({ ...base, songCount: 1 })).toBeNull());
+  it('stays quiet for the first item, even on iPhone Safari', () => expect(pickNudge({ ...base, songCount: 1, isIosBrowser: true })).toBeNull());
 });
