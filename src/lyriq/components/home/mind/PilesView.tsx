@@ -1,7 +1,6 @@
 /**
  * Home as card piles. Each pile is a few cards stacked and slightly turned; tap one and it opens
- * into the grid of its cards. Piles made by type or time sit on a tinted shade, piles made by
- * meaning on the plain card shade. The only text on a pile is its name and how many it holds.
+ * into the grid of its cards. The only text on a pile is its name and how many it holds.
  */
 import type { Pile } from './piles';
 import { accentFor, coverGradient } from '../cover';
@@ -23,11 +22,8 @@ export default function PilesView({ piles, onOpen }: Props) {
     <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 lg:grid-cols-4" data-testid="piles">
       {piles.map(p => {
         const h = hash(p.id);
-        const natural = p.tone === 'natural';
-        const face = natural
-          ? 'bg-[rgb(var(--lq-accent-rgb)/0.26)] border-[rgb(var(--lq-accent-rgb)/0.6)]'
-          : 'bg-[var(--lq-surface)] border-[var(--lq-keyline)]';
-        const back = natural ? 'bg-[rgb(var(--lq-accent-rgb)/0.14)]' : 'bg-[var(--lq-elevated)]';
+        const face = 'bg-[rgb(var(--lq-accent-rgb)/0.22)] border-[rgb(var(--lq-accent-rgb)/0.5)]';
+        const back = 'bg-[rgb(var(--lq-accent-rgb)/0.12)]';
         const tilt = ((h % 7) - 3) * 0.9;
         const height = 128 + (h % 4) * 14 + Math.min(p.items.length, 6) * 3;
         const top = p.items[0];
@@ -39,7 +35,6 @@ export default function PilesView({ piles, onOpen }: Props) {
             onClick={() => onOpen(p.id)}
             aria-label={`${p.label}, ${p.items.length}`}
             data-testid="pile"
-            data-tone={p.tone}
             className="lq-no-press group relative block w-full text-left cursor-pointer"
             style={{ height }}
           >

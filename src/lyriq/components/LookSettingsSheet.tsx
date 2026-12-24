@@ -14,7 +14,6 @@ import {
   setTheme,
 } from '../themes';
 import { ONBOARDING_REPLAY_PARAM } from '../utils/onboarding';
-import { useHomePrefs } from '../utils/homePrefs';
 
 /**
  * Library > Settings: pick the app's theme (design system) and, separately, the UI font pair.
@@ -23,7 +22,6 @@ import { useHomePrefs } from '../utils/homePrefs';
 export default function LookSettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [theme, setThemeState] = useState<string>(() => currentTheme());
   const [font, setFontState] = useState<string>(() => currentFontPair());
-  const [home, setHome] = useHomePrefs();
 
   useEffect(() => {
     const onTheme = (e: Event) => setThemeState((e as CustomEvent<string>).detail);
@@ -119,26 +117,6 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
             ))}
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Changes buttons, menus, titles and labels. Lyrics keep the theme&apos;s text font.</p>
-        </section>
-
-        <section className="mt-6">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Home</div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={home.plainGrid}
-            onClick={() => setHome({ plainGrid: !home.plainGrid })}
-            data-testid="plain-grid-toggle"
-            className="w-full min-h-[56px] px-4 rounded-2xl border border-white/10 text-left hover:bg-white/5 flex items-center justify-between gap-3 cursor-pointer"
-          >
-            <span>
-              <span className="block text-[15px] font-medium text-foreground">Just cards</span>
-              <span className="block text-xs text-muted-foreground">Hides week titles and the All, Ideas, Beats, Songs pills</span>
-            </span>
-            <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${home.plainGrid ? 'bg-amber-400' : 'bg-white/15'}`}>
-              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${home.plainGrid ? 'left-[22px]' : 'left-0.5'}`} />
-            </span>
-          </button>
         </section>
 
         <section className="mt-6">

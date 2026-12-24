@@ -1,20 +1,14 @@
-/**
- * Two small Home choices, remembered on this device:
- *  - layout: the card grid (default) or card piles. Tapping the LYRIQ title flips it.
- *  - plainGrid: hides the "This week / Last week" titles and the All / Ideas / Songs pills,
- *    so Home is one free grid of cards. Set in Settings.
- */
+/** One small Home choice, remembered on this device: the card grid (default) or card piles. Tapping the LYRIQ title flips it. */
 import { useCallback, useEffect, useState } from 'react';
 
 export type HomeLayout = 'grid' | 'piles';
 export interface HomePrefs {
   layout: HomeLayout;
-  plainGrid: boolean;
 }
 
 export const HOME_PREFS_KEY = 'lyriq.home.prefs.v1';
 const EVENT = 'lyriq-home-prefs';
-export const DEFAULT_HOME_PREFS: HomePrefs = { layout: 'grid', plainGrid: false };
+export const DEFAULT_HOME_PREFS: HomePrefs = { layout: 'grid' };
 
 export function readHomePrefs(): HomePrefs {
   try {
@@ -23,7 +17,6 @@ export function readHomePrefs(): HomePrefs {
     const p = JSON.parse(raw) as Partial<HomePrefs>;
     return {
       layout: p.layout === 'piles' ? 'piles' : 'grid',
-      plainGrid: p.plainGrid === true,
     };
   } catch {
     return DEFAULT_HOME_PREFS;

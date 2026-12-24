@@ -15,7 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useDragControls } from 'framer-motion';
 import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
-import { ChevronDown, ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import { useHomePrefs } from '../../../utils/homePrefs';
@@ -28,7 +28,7 @@ import HomeNudge from './HomeNudge';
 import PilesView from './PilesView';
 import { buildPiles } from './piles';
 import ItemCard, { SERIF } from './ItemCard';
-import { groupByTime, inTab, type HomeTab } from './timeGroups';
+import { groupByTime } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
 import SongbooksWeb from './SongbooksWeb';
 import { useCardAudio } from './useCardAudio';
@@ -84,8 +84,6 @@ export default function MindHome(props: MindHomeProps) {
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
-  const [tab, setTab] = useState<HomeTab>('all');
-  const [pillsOpen, setPillsOpen] = useState(false);
   const [pileId, setPileId] = useState<string | null>(null);
   const [prefs, setPrefs] = useHomePrefs();
   const pileDrag = useDragControls();
@@ -110,21 +108,11 @@ export default function MindHome(props: MindHomeProps) {
   const byId = useMemo(() => new Map(items.map(i => [i.bit.id, i])), [items]);
   const mind = useMind(bits);
 
-  const tabCounts = useMemo(() => ({
-    all: items.length,
-    ideas: items.filter(it => inTab(it, 'ideas')).length,
-    beats: items.filter(it => inTab(it, 'beats')).length,
-    songs: items.filter(it => inTab(it, 'songs')).length,
-  }), [items]);
-
-  // A plain grid has no pills, so it always shows everything.
-  const activeTab: HomeTab = prefs.plainGrid ? 'all' : tab;
-  const shown = useMemo(() => items.filter(it => inTab(it, activeTab)), [items, activeTab]);
-  const piles = useMemo(() => buildPiles(items, mind?.songbooks), [items, mind]);
+  const shown = items;
+  const piles = useMemo(() => buildPiles(items), [items]);
   const openPile = pileId ? piles.find(p => p.id === pileId) ?? null : null;
   const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
 
-  useEffect(() => setLimit(PAGE), [tab]);
   useEffect(() => { if (pileId && !piles.some(p => p.id === pileId)) setPileId(null); }, [pileId, piles]);
 
   // Render the grid in pages so a big library stays quick on phones.
@@ -172,7 +160,6 @@ export default function MindHome(props: MindHomeProps) {
     const ids = await onImportBeatFiles(files);
     if (!ids || !ids.length) return;
     setView('everything');
-    setTab('all');
     setHighlightId(`beat:${ids[0]}`);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -205,9 +192,6 @@ export default function MindHome(props: MindHomeProps) {
 
   const isBrandNew = items.length === 0;
   const isRecordingNow = recordState !== 'idle';
-  const tabBase = 'hit-44 inline-flex min-h-[34px] items-center rounded-full px-3.5 text-[14px] transition-colors cursor-pointer';
-  const tabOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
-  const tabOff = 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]';
 
   return (
     <div
@@ -247,28 +231,6 @@ export default function MindHome(props: MindHomeProps) {
             ) : (
               <>
                 <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
-                {prefs.layout === 'grid' && !prefs.plainGrid ? (
-                  <div className="mt-2 flex items-center gap-1" role="tablist" aria-label="Show">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={tab === 'all'}
-                      aria-expanded={pillsOpen}
-                      onClick={() => { if (pillsOpen) setTab('all'); setPillsOpen(o => !o); }}
-                      className={`${tabBase} gap-1 ${tab === 'all' ? tabOn : tabOff}`}
-                    >
-                      All<span className="ml-0.5 opacity-60">{tabCounts.all}</span>
-                      <ChevronDown className={`h-3.5 w-3.5 opacity-70 transition-transform ${pillsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                    </button>
-                    {pillsOpen
-                      ? ([['ideas', 'Ideas'], ['beats', 'Beats'], ['songs', 'Songs']] as const).map(([k, label]) => (
-                          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(tab === k ? 'all' : k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
-                            {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
-                          </button>
-                        ))
-                      : null}
-                  </div>
-                ) : null}
                 {openPile ? (
                   <motion.section
                     key={openPile.id}
@@ -308,13 +270,13 @@ export default function MindHome(props: MindHomeProps) {
                 ) : null}
                 {prefs.layout === 'piles' ? null : shown.length === 0 ? (
                   <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
-                    {activeTab === 'songs' ? 'Open an idea and it becomes a song.' : 'Nothing here yet.'}
+                    Nothing here yet.
                   </p>
                 ) : (
                   <div data-testid="grid">
                     {groups.map(g => (
                       <section key={g.key} aria-label={g.label} data-testid="time-group">
-                        {prefs.plainGrid ? <div className="h-2.5" /> : <h2 className="mt-5 mb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">{g.label}</h2>}
+                        <h2 className="mt-5 mb-2.5 text-[12px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">{g.label}</h2>
                         <div className="columns-2 gap-2.5 md:columns-3 lg:columns-4">
                           {g.items.map(it => (
                             <ItemCard
