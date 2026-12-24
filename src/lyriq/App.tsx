@@ -6,6 +6,8 @@ import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
+import AccessGate from './components/AccessGate';
+import { grantAccess, hasAccess, needsAccessGate } from './utils/access';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
 import { readHomePrefs } from './utils/homePrefs';
 import {
@@ -220,6 +222,8 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
     isOnboardingDone() && !onboardingReplay ? false : null
   );
+  // Welcome + email step: shown once to a new visitor before the app. People who already had songs are never asked.
+  const [accessOpen, setAccessOpen] = useState(false);
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
   const hasSavedSongsRef = useRef(false);
@@ -286,11 +290,24 @@ export default function App() {
   }, [showNotice]);
 
   useEffect(() => {
-    if (!hydrated || onboardingOpen !== null) return;
+    if (!hydrated) return;
+    if (hasSavedSongsRef.current) grantAccess('existing');
+  }, [hydrated]);
+
+  // New visitors see the welcome + email screens before the app (and before onboarding).
+  const [accessChecked, setAccessChecked] = useState(false);
+  useEffect(() => {
+    if (!hydrated || accessChecked) return;
+    setAccessChecked(true);
+    if (needsAccessGate({ granted: hasAccess(), hasSongs: hasSavedSongsRef.current })) setAccessOpen(true);
+  }, [hydrated, accessChecked]);
+
+  useEffect(() => {
+    if (!hydrated || !accessChecked || accessOpen || onboardingOpen !== null) return;
     setOnboardingOpen(
       shouldShowOnboarding({ done: isOnboardingDone(), hasSongs: hasSavedSongsRef.current, replay: onboardingReplay })
     );
-  }, [hydrated, onboardingOpen, onboardingReplay]);
+  }, [hydrated, accessChecked, accessOpen, onboardingOpen, onboardingReplay]);
 
 
   // --- Writing assistance, focus & reorder mode ---
@@ -2518,6 +2535,7 @@ export default function App() {
         </>
       )}
 
+      {accessOpen === true && <AccessGate onEnter={() => setAccessOpen(false)} />}
       {onboardingOpen === null && (
         // Waiting to learn whether this is a first run: cover the editor so it never flashes.
         <div className="fixed inset-0 z-[90] bg-ios-bg" aria-hidden />
