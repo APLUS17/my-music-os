@@ -12,10 +12,9 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import { motion, useDragControls } from 'framer-motion';
 import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
-import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { ChevronLeft, Download, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import { useHomePrefs } from '../../../utils/homePrefs';
@@ -226,7 +225,7 @@ export default function MindHome(props: MindHomeProps) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               <div data-testid="empty-home">
-                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.22)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
+                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
               </div>
             ) : (
               <>
@@ -356,10 +355,6 @@ export default function MindHome(props: MindHomeProps) {
 
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
         <div className="py-1">
-          <Link href="/player" className={sheetRow} onClick={() => setMenuOpen(false)}>
-            <Headphones className="h-4 w-4 text-[var(--lq-muted)]" />
-            Player
-          </Link>
           {onExportBackup ? (
             <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
               <Download className="h-4 w-4 text-[var(--lq-muted)]" />
