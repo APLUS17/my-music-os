@@ -25,9 +25,9 @@ export default function PilesView({ piles, onOpen }: Props) {
         const h = hash(p.id);
         const natural = p.tone === 'natural';
         const face = natural
-          ? 'bg-[rgb(var(--lq-accent-rgb)/0.14)] border-[rgb(var(--lq-accent-rgb)/0.38)]'
+          ? 'bg-[rgb(var(--lq-accent-rgb)/0.26)] border-[rgb(var(--lq-accent-rgb)/0.6)]'
           : 'bg-[var(--lq-surface)] border-[var(--lq-keyline)]';
-        const back = natural ? 'bg-[rgb(var(--lq-accent-rgb)/0.07)]' : 'bg-[var(--lq-elevated)]';
+        const back = natural ? 'bg-[rgb(var(--lq-accent-rgb)/0.14)]' : 'bg-[var(--lq-elevated)]';
         const tilt = ((h % 7) - 3) * 0.9;
         const height = 128 + (h % 4) * 14 + Math.min(p.items.length, 6) * 3;
         const top = p.items[0];

@@ -20,7 +20,7 @@ export const NEWEST_COUNT = 12;
 
 const newestFirst = (a: LibraryItem, b: LibraryItem) => b.bit.createdAt - a.bit.createdAt;
 
-/** Empty piles are left out, so a new library shows only what it has. */
+/** Newest always shows. Other piles need two cards, so one card never looks like a stack. */
 export function buildPiles(items: LibraryItem[], songbooks: Songbook[] = []): Pile[] {
   const sorted = [...items].sort(newestFirst);
   const byId = new Map(sorted.map(i => [i.bit.id, i]));
@@ -28,11 +28,11 @@ export function buildPiles(items: LibraryItem[], songbooks: Songbook[] = []): Pi
     { id: 'newest', label: 'Newest', tone: 'natural', items: sorted.slice(0, NEWEST_COUNT) },
     { id: 'voice', label: 'Voice takes', tone: 'natural', items: sorted.filter(i => i.bit.kind === 'take') },
     { id: 'beats', label: 'Beats', tone: 'natural', items: sorted.filter(i => i.bit.kind === 'beat') },
-    { id: 'songs', label: 'Songs', tone: 'grouped', items: sorted.filter(isSongItem) },
+    { id: 'songs', label: 'Finished songs', tone: 'grouped', items: sorted.filter(isSongItem) },
   ];
   for (const sb of songbooks) {
     const members = sb.bitIds.map(id => byId.get(id)).filter((i): i is LibraryItem => !!i).sort(newestFirst);
     if (members.length >= 2) piles.push({ id: `sb:${sb.id}`, label: sb.name, tone: 'grouped', items: members });
   }
-  return piles.filter(p => p.items.length > 0);
+  return piles.filter(p => (p.id === 'newest' ? p.items.length > 0 : p.items.length >= 2));
 }
