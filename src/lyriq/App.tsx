@@ -222,8 +222,8 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
     isOnboardingDone() && !onboardingReplay ? false : null
   );
-  // Email gate for brand-new visitors. null = not decided yet; people with songs or a past pass are never asked.
-  const [accessOpen, setAccessOpen] = useState<boolean | null>(() => (hasAccess() ? false : null));
+  // Email step: asked once, right after a new visitor saves their first idea. People who already had songs are never asked.
+  const [accessOpen, setAccessOpen] = useState(false);
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
   const hasSavedSongsRef = useRef(false);
@@ -290,11 +290,14 @@ export default function App() {
   }, [showNotice]);
 
   useEffect(() => {
-    if (!hydrated || accessOpen !== null) return;
-    const hasSongs = hasSavedSongsRef.current;
-    if (hasSongs) grantAccess('existing');
-    setAccessOpen(needsAccessGate({ granted: hasAccess(), hasSongs }));
-  }, [hydrated, accessOpen]);
+    if (!hydrated) return;
+    if (hasSavedSongsRef.current) grantAccess('existing');
+  }, [hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || accessOpen || onboardingOpen !== false) return;
+    if (needsAccessGate({ granted: hasAccess(), hasSongs: hasRealSongs(sessions) })) setAccessOpen(true);
+  }, [hydrated, accessOpen, onboardingOpen, sessions]);
 
   useEffect(() => {
     if (!hydrated || onboardingOpen !== null) return;
@@ -2530,7 +2533,7 @@ export default function App() {
       )}
 
       {accessOpen === true && <AccessGate onEnter={() => setAccessOpen(false)} />}
-      {(onboardingOpen === null || accessOpen === null) && (
+      {onboardingOpen === null && (
         // Waiting to learn whether this is a first run: cover the editor so it never flashes.
         <div className="fixed inset-0 z-[90] bg-ios-bg" aria-hidden />
       )}

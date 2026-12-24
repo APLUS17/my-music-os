@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { isValidEmail, needsAccessGate } from '../access';
 
 describe('access gate', () => {
-  it('asks only brand-new visitors', () => {
-    expect(needsAccessGate({ granted: false, hasSongs: false })).toBe(true);
-    expect(needsAccessGate({ granted: true, hasSongs: false })).toBe(false);
-    expect(needsAccessGate({ granted: false, hasSongs: true })).toBe(false);
+  it('asks once, after the first song is saved', () => {
+    expect(needsAccessGate({ granted: false, hasSongs: true })).toBe(true);
+    expect(needsAccessGate({ granted: false, hasSongs: false })).toBe(false);
+    expect(needsAccessGate({ granted: true, hasSongs: true })).toBe(false);
   });
   it('validates emails loosely', () => {
     expect(isValidEmail(' a@b.co ')).toBe(true);

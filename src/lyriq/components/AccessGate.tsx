@@ -27,9 +27,9 @@ export default function AccessGate({ onEnter }: { onEnter: () => void }) {
     <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center bg-ios-bg px-6 text-ios-text" role="dialog" aria-modal="true" aria-labelledby="access-title">
       <form onSubmit={submit} className="w-full max-w-sm">
         <p className="text-[15px] font-semibold tracking-[0.18em]">LYRIQ</p>
-        <h1 id="access-title" className="mt-6 text-[28px] font-semibold leading-tight tracking-tight">Songs, not memos.</h1>
+        <h1 id="access-title" className="mt-6 text-[28px] font-semibold leading-tight tracking-tight">Nice start. Want to hear about LYRIQ?</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-ios-secondary">
-          LYRIQ is in beta. Add your email to get in. Your songs stay on this device, and we only use your email to tell you about LYRIQ.
+          Your first idea is saved on this device. LYRIQ is in beta, so add your email to keep going. We only use it to tell you about LYRIQ.
         </p>
         <input
           type="email"
@@ -44,7 +44,7 @@ export default function AccessGate({ onEnter }: { onEnter: () => void }) {
         />
         {error ? <p role="alert" className="mt-2 text-[13px] text-[#ff453a]">{error}</p> : null}
         <button type="submit" disabled={busy} className="mt-3 min-h-[52px] w-full rounded-2xl bg-ios-text text-[17px] font-semibold text-ios-bg disabled:opacity-60 cursor-pointer">
-          {busy ? 'One moment' : 'Get access'}
+          {busy ? 'One moment' : 'Keep going'}
         </button>
         <p className="mt-4 text-center text-[12px] text-ios-secondary">
           <a href="/privacy" className="underline underline-offset-4">Privacy and terms</a>
