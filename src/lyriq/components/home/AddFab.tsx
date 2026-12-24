@@ -113,7 +113,7 @@ export default function AddFab({ onLyrics, onBeats, onRecord, onQuickLine, raise
           aria-expanded={open}
           aria-haspopup="menu"
           onClick={() => setOpen((v) => !v)}
-          className={`inline-flex ${docked ? 'min-h-[44px] px-5' : 'min-h-[52px] px-7'} items-center gap-2 rounded-full bg-[var(--lq-accent)] text-[15px] font-semibold text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer${pulse ? ' ring-4 ring-[var(--lq-accent)]/40 animate-pulse' : ''}`}
+          className={`inline-flex ${docked ? 'min-h-[44px] px-5' : 'min-h-[52px] px-7'} items-center gap-2 rounded-full bg-[var(--lq-accent-strong,var(--lq-accent))] text-[15px] font-semibold text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer${pulse ? ' ring-4 ring-[var(--lq-accent)]/40 animate-pulse' : ''}`}
         >
           {open ? <X className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
           {open ? 'Close' : 'Add'}
