@@ -13,6 +13,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { motion, useDragControls } from 'framer-motion';
+import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
 import { ChevronDown, ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
@@ -86,6 +88,7 @@ export default function MindHome(props: MindHomeProps) {
   const [pillsOpen, setPillsOpen] = useState(false);
   const [pileId, setPileId] = useState<string | null>(null);
   const [prefs, setPrefs] = useHomePrefs();
+  const pileDrag = useDragControls();
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -267,20 +270,39 @@ export default function MindHome(props: MindHomeProps) {
                   </div>
                 ) : null}
                 {openPile ? (
-                  <section data-testid="pile-open" aria-label={openPile.label}>
-                    <div className="mt-1 flex items-center gap-1">
-                      <button type="button" onClick={() => setPileId(null)} aria-label="Back to piles" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] cursor-pointer">
-                        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                      </button>
-                      <h2 className="text-[22px] font-light italic" style={{ fontFamily: SERIF }}>{openPile.label}</h2>
-                      <span className="text-[13px] tabular-nums text-[var(--lq-muted)]">{openPile.items.length}</span>
+                  <motion.section
+                    key={openPile.id}
+                    data-testid="pile-open"
+                    aria-label={openPile.label}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+                    drag="y"
+                    dragControls={pileDrag}
+                    dragListener={false}
+                    dragConstraints={{ top: 0, bottom: 0 }}
+                    dragElastic={{ top: 0, bottom: 0.6 }}
+                    onDragEnd={(_, info) => { if (shouldDismissSheet(info.offset.y, info.velocity.y)) setPileId(null); }}
+                  >
+                    <div
+                      className="touch-none"
+                      onPointerDown={e => { if (isSheetDragStartTarget(e.target)) pileDrag.start(e); }}
+                    >
+                      <div className="mx-auto mt-1 h-1 w-9 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" aria-hidden="true" />
+                      <div className="mt-1 flex items-center gap-1">
+                        <button type="button" onClick={() => setPileId(null)} aria-label="Back to piles" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] cursor-pointer">
+                          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <h2 className="text-[22px] font-light italic" style={{ fontFamily: SERIF }}>{openPile.label}</h2>
+                        <span className="text-[13px] tabular-nums text-[var(--lq-muted)]">{openPile.items.length}</span>
+                      </div>
                     </div>
                     <div className="mt-2 columns-2 gap-2.5 md:columns-3 lg:columns-4">
                       {openPile.items.map(it => (
                         <ItemCard key={it.bit.id} item={it} playing={audio.playingId === it.bit.id} progress={audio.playingId === it.bit.id ? audio.progress : 0} highlight={false} onOpen={open} onPlay={play} onMore={setOpenId} />
                       ))}
                     </div>
-                  </section>
+                  </motion.section>
                 ) : prefs.layout === 'piles' ? (
                   <PilesView piles={piles} onOpen={setPileId} />
                 ) : null}
