@@ -133,7 +133,7 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
           >
             <span>
               <span className="block text-[15px] font-medium text-foreground">Just cards</span>
-              <span className="block text-xs text-muted-foreground">Hides week titles and the All, Ideas, Songs pills</span>
+              <span className="block text-xs text-muted-foreground">Hides week titles and the All, Ideas, Beats, Songs pills</span>
             </span>
             <span aria-hidden="true" className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${home.plainGrid ? 'bg-amber-400' : 'bg-white/15'}`}>
               <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${home.plainGrid ? 'left-[22px]' : 'left-0.5'}`} />

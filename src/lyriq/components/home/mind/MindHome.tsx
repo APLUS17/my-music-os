@@ -110,6 +110,7 @@ export default function MindHome(props: MindHomeProps) {
   const tabCounts = useMemo(() => ({
     all: items.length,
     ideas: items.filter(it => inTab(it, 'ideas')).length,
+    beats: items.filter(it => inTab(it, 'beats')).length,
     songs: items.filter(it => inTab(it, 'songs')).length,
   }), [items]);
 
@@ -257,7 +258,7 @@ export default function MindHome(props: MindHomeProps) {
                       <ChevronDown className={`h-3.5 w-3.5 opacity-70 transition-transform ${pillsOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                     </button>
                     {pillsOpen
-                      ? ([['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
+                      ? ([['ideas', 'Ideas'], ['beats', 'Beats'], ['songs', 'Songs']] as const).map(([k, label]) => (
                           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(tab === k ? 'all' : k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
                             {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
                           </button>
