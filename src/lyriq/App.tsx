@@ -222,7 +222,7 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
     isOnboardingDone() && !onboardingReplay ? false : null
   );
-  // Email step: asked once, right after a new visitor saves their first idea. People who already had songs are never asked.
+  // Welcome + email step: shown once to a new visitor before the app. People who already had songs are never asked.
   const [accessOpen, setAccessOpen] = useState(false);
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
@@ -294,17 +294,20 @@ export default function App() {
     if (hasSavedSongsRef.current) grantAccess('existing');
   }, [hydrated]);
 
+  // New visitors see the welcome + email screens before the app (and before onboarding).
+  const [accessChecked, setAccessChecked] = useState(false);
   useEffect(() => {
-    if (!hydrated || accessOpen || onboardingOpen !== false) return;
-    if (needsAccessGate({ granted: hasAccess(), hasSongs: hasRealSongs(sessions) })) setAccessOpen(true);
-  }, [hydrated, accessOpen, onboardingOpen, sessions]);
+    if (!hydrated || accessChecked) return;
+    setAccessChecked(true);
+    if (needsAccessGate({ granted: hasAccess(), hasSongs: hasSavedSongsRef.current })) setAccessOpen(true);
+  }, [hydrated, accessChecked]);
 
   useEffect(() => {
-    if (!hydrated || onboardingOpen !== null) return;
+    if (!hydrated || !accessChecked || accessOpen || onboardingOpen !== null) return;
     setOnboardingOpen(
       shouldShowOnboarding({ done: isOnboardingDone(), hasSongs: hasSavedSongsRef.current, replay: onboardingReplay })
     );
-  }, [hydrated, onboardingOpen, onboardingReplay]);
+  }, [hydrated, accessChecked, accessOpen, onboardingOpen, onboardingReplay]);
 
 
   // --- Writing assistance, focus & reorder mode ---
