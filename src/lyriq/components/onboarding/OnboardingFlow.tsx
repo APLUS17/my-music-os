@@ -353,7 +353,7 @@ export default function OnboardingFlow({
             </span>
           }
           title="Name your idea"
-          primaryLabel="Go to my songbook"
+          primaryLabel="Done"
           onPrimary={() => onFinish({ goals, title: title.trim(), saved: true })}
         >
           <SavedCard line={savedLine} beatName={selectedBeatName} />
