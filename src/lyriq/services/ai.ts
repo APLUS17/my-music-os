@@ -32,7 +32,7 @@ export function formatAiError(err: unknown, context: AiErrorContext): string {
     if (err.code === 'ai_unavailable') {
       if (context === 'suggestions') return 'AI suggestions are not configured on this server.';
       if (context === 'arrangement') return 'Beat loaded. Auto-arrangement is not set up on this server, so add sections by hand.';
-      return 'Take saved. Lyrics are not transcribed because AI is not set up on this server.';
+      return 'Lyrics could not be written down this time.';
     }
     if (err.status === 429 || err.code === 'rate_limited') {
       return 'The AI service is temporarily rate-limited. Wait a moment and try again.';
@@ -63,7 +63,7 @@ export function formatAiError(err: unknown, context: AiErrorContext): string {
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return context === 'transcription'
-      ? 'You are offline. Take saved. Retry transcription when you are back online.'
+      ? 'You are offline. Retry when you are back online.'
       : 'You are offline. Try again when you are back online.';
   }
 

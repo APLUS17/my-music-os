@@ -9,6 +9,7 @@ import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import AccessGate from './components/AccessGate';
 import { grantAccess, hasAccess, needsAccessGate } from './utils/access';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
+import { readHomePrefs } from './utils/homePrefs';
 import {
   hasRealSongs,
   isOnboardingDone,
@@ -270,6 +271,8 @@ export default function App() {
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
           );
           setActiveSectionId(active.sections[0]?.id ?? null);
+          // Piles Home (opt-in): open straight into the last song, Back lands on Home.
+          if (readHomePrefs().layout === 'piles' && !isUntouchedBlankSong(active)) setViewMode('studio');
         } else {
           markAudioWiped();
           setBeats(createStarterBeats());

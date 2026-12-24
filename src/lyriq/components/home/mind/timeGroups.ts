@@ -1,7 +1,7 @@
 import type { LibraryItem } from '../../../utils/mind';
 import { isIdeaSession } from '../../../utils/library';
 
-export type HomeTab = 'all' | 'ideas' | 'songs';
+export type HomeTab = 'all' | 'ideas' | 'beats' | 'songs';
 
 export interface TimeGroup {
   key: string;
@@ -9,7 +9,7 @@ export interface TimeGroup {
   items: LibraryItem[];
 }
 
-/** Songs tab: finished songs and the takes inside them. Everything else (ideas, loose takes, beats, lines) is an Idea. */
+/** Songs tab: finished songs and the takes inside them. Beats have their own tab; everything else (ideas, loose takes, lines) is an Idea. */
 export function isSongItem(it: LibraryItem): boolean {
   if (it.bit.kind === 'song') return true;
   return it.bit.kind === 'take' && !!it.session && !isIdeaSession(it.session);
@@ -17,7 +17,9 @@ export function isSongItem(it: LibraryItem): boolean {
 
 export function inTab(it: LibraryItem, tab: HomeTab): boolean {
   if (tab === 'all') return true;
-  return tab === 'songs' ? isSongItem(it) : !isSongItem(it);
+  if (tab === 'songs') return isSongItem(it);
+  if (tab === 'beats') return !isSongItem(it) && it.bit.kind === 'beat';
+  return !isSongItem(it) && it.bit.kind !== 'beat';
 }
 
 /** Monday 00:00 (local) of the week containing `ms`. */

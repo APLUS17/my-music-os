@@ -25,12 +25,13 @@ test('a take recorded just now lands at the top of This week', () => {
   assert.equal(g[0].items[0].bit.id, 'new');
 });
 
-test('tabs: songs hold songs and their takes, ideas hold the rest', () => {
+test('tabs: songs hold songs and their takes, ideas hold the rest except beats, which have their own', () => {
   const song = mk('s', NOW, 'song');
   const songTake = mk('t1', NOW, 'take', false);
   const ideaTake = mk('t2', NOW, 'take', true);
   const beat = mk('b', NOW, 'beat');
   assert.deepEqual([song, songTake, ideaTake, beat].map(i => inTab(i, 'songs')), [true, true, false, false]);
-  assert.deepEqual([song, songTake, ideaTake, beat].map(i => inTab(i, 'ideas')), [false, false, true, true]);
+  assert.deepEqual([song, songTake, ideaTake, beat].map(i => inTab(i, 'ideas')), [false, false, true, false]);
+  assert.deepEqual([song, songTake, ideaTake, beat].map(i => inTab(i, 'beats')), [false, false, false, true]);
   assert.ok([song, ideaTake].every(i => inTab(i, 'all')));
 });

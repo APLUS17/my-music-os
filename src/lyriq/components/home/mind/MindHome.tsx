@@ -12,18 +12,22 @@
  * view with a back button. Replaces the old Projects home (fan carousel, Ideas inbox, Beats page).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { ChevronLeft, Download, Headphones, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { motion, useDragControls } from 'framer-motion';
+import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
+import { ChevronLeft, Download, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
+import { useHomePrefs } from '../../../utils/homePrefs';
 import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
 import AddFab from '../AddFab';
 import HomeNudge from './HomeNudge';
+import PilesView from './PilesView';
+import { buildPiles } from './piles';
 import ItemCard, { SERIF } from './ItemCard';
-import { groupByTime, inTab, type HomeTab } from './timeGroups';
+import { groupByTime } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
 import SongbooksWeb from './SongbooksWeb';
 import { useCardAudio } from './useCardAudio';
@@ -79,7 +83,9 @@ export default function MindHome(props: MindHomeProps) {
   } = props;
 
   const [view, setView] = useState<'everything' | 'songbooks'>('everything');
-  const [tab, setTab] = useState<HomeTab>('all');
+  const [pileId, setPileId] = useState<string | null>(null);
+  const [prefs, setPrefs] = useHomePrefs();
+  const pileDrag = useDragControls();
   const [openId, setOpenId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
@@ -101,16 +107,12 @@ export default function MindHome(props: MindHomeProps) {
   const byId = useMemo(() => new Map(items.map(i => [i.bit.id, i])), [items]);
   const mind = useMind(bits);
 
-  const tabCounts = useMemo(() => ({
-    all: items.length,
-    ideas: items.filter(it => inTab(it, 'ideas')).length,
-    songs: items.filter(it => inTab(it, 'songs')).length,
-  }), [items]);
-
-  const shown = useMemo(() => items.filter(it => inTab(it, tab)), [items, tab]);
+  const shown = items;
+  const piles = useMemo(() => buildPiles(items), [items]);
+  const openPile = pileId ? piles.find(p => p.id === pileId) ?? null : null;
   const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
 
-  useEffect(() => setLimit(PAGE), [tab]);
+  useEffect(() => { if (pileId && !piles.some(p => p.id === pileId)) setPileId(null); }, [pileId, piles]);
 
   // Render the grid in pages so a big library stays quick on phones.
   useEffect(() => {
@@ -157,7 +159,6 @@ export default function MindHome(props: MindHomeProps) {
     const ids = await onImportBeatFiles(files);
     if (!ids || !ids.length) return;
     setView('everything');
-    setTab('all');
     setHighlightId(`beat:${ids[0]}`);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -190,9 +191,6 @@ export default function MindHome(props: MindHomeProps) {
 
   const isBrandNew = items.length === 0;
   const isRecordingNow = recordState !== 'idle';
-  const tabBase = 'hit-44 inline-flex min-h-[34px] items-center rounded-full px-3.5 text-[14px] transition-colors cursor-pointer';
-  const tabOn = 'bg-[var(--lq-ink)] text-[var(--lq-bg)]';
-  const tabOff = 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]';
 
   return (
     <div
@@ -206,7 +204,16 @@ export default function MindHome(props: MindHomeProps) {
       <input ref={beatInputRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" onChange={handleBeatFileChange} className="hidden" data-testid="beat-file-input" />
 
       <header className="flex shrink-0 items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-1">
-        <span className="text-[15px] font-semibold tracking-[0.18em]" style={{ fontFamily: 'var(--font-display)' }}>LYRIQ</span>
+        <button
+          type="button"
+          onClick={() => { setPileId(null); setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' }); }}
+          aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
+          data-testid="layout-toggle"
+          className="lq-no-press -ml-2 flex min-h-[44px] items-center rounded-full px-2 text-[15px] font-semibold tracking-[0.18em] cursor-pointer"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          LYRIQ
+        </button>
         <span className="flex-1" />
         <button type="button" onClick={() => setMenuOpen(true)} aria-label="Menu" className={`-mr-2 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer`}>
           <Menu className="h-5 w-5" />
@@ -218,21 +225,51 @@ export default function MindHome(props: MindHomeProps) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               <div data-testid="empty-home">
-                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.22)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
+                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
               </div>
             ) : (
               <>
                 <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
-                <div className="mt-2 flex gap-1" role="tablist" aria-label="Show">
-                  {([['all', 'All'], ['ideas', 'Ideas'], ['songs', 'Songs']] as const).map(([k, label]) => (
-                    <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tabBase} ${tab === k ? tabOn : tabOff}`}>
-                      {label}{tabCounts[k] > 0 ? <span className="ml-1.5 opacity-60">{tabCounts[k]}</span> : null}
-                    </button>
-                  ))}
-                </div>
-                {shown.length === 0 ? (
+                {openPile ? (
+                  <motion.section
+                    key={openPile.id}
+                    data-testid="pile-open"
+                    aria-label={openPile.label}
+                    initial={{ opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+                    drag="y"
+                    dragControls={pileDrag}
+                    dragListener={false}
+                    dragConstraints={{ top: 0, bottom: 0 }}
+                    dragElastic={{ top: 0, bottom: 0.6 }}
+                    onDragEnd={(_, info) => { if (shouldDismissSheet(info.offset.y, info.velocity.y)) setPileId(null); }}
+                  >
+                    <div
+                      className="touch-none"
+                      onPointerDown={e => { if (isSheetDragStartTarget(e.target)) pileDrag.start(e); }}
+                    >
+                      <div className="mx-auto mt-1 h-1 w-9 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" aria-hidden="true" />
+                      <div className="mt-1 flex items-center gap-1">
+                        <button type="button" onClick={() => setPileId(null)} aria-label="Back to piles" className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] cursor-pointer">
+                          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                        <h2 className="text-[22px] font-light italic" style={{ fontFamily: SERIF }}>{openPile.label}</h2>
+                        <span className="text-[13px] tabular-nums text-[var(--lq-muted)]">{openPile.items.length}</span>
+                      </div>
+                    </div>
+                    <div className="mt-2 columns-2 gap-2.5 md:columns-3 lg:columns-4">
+                      {openPile.items.map(it => (
+                        <ItemCard key={it.bit.id} item={it} playing={audio.playingId === it.bit.id} progress={audio.playingId === it.bit.id ? audio.progress : 0} highlight={false} onOpen={open} onPlay={play} onMore={setOpenId} />
+                      ))}
+                    </div>
+                  </motion.section>
+                ) : prefs.layout === 'piles' ? (
+                  <PilesView piles={piles} onOpen={setPileId} />
+                ) : null}
+                {prefs.layout === 'piles' ? null : shown.length === 0 ? (
                   <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
-                    {tab === 'songs' ? 'Open an idea and it becomes a song.' : 'Nothing here yet.'}
+                    Nothing here yet.
                   </p>
                 ) : (
                   <div data-testid="grid">
@@ -318,10 +355,6 @@ export default function MindHome(props: MindHomeProps) {
 
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Menu">
         <div className="py-1">
-          <Link href="/player" className={sheetRow} onClick={() => setMenuOpen(false)}>
-            <Headphones className="h-4 w-4 text-[var(--lq-muted)]" />
-            Player
-          </Link>
           {onExportBackup ? (
             <button type="button" className={sheetRow} onClick={() => { setMenuOpen(false); onExportBackup(); }}>
               <Download className="h-4 w-4 text-[var(--lq-muted)]" />

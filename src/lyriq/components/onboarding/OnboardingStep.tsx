@@ -141,7 +141,7 @@ export default function OnboardingStep({
           type="button"
           onClick={onPrimary}
           disabled={primaryDisabled}
-          className="w-full min-h-[52px] rounded-full bg-amber-500 text-[var(--lq-on-accent)] text-[16px] font-semibold active-press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="w-full min-h-[52px] rounded-full bg-[var(--lq-accent-strong,var(--lq-accent))] text-[var(--lq-on-accent)] text-[16px] font-semibold active-press cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {primaryLabel}
         </button>
