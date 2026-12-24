@@ -6,6 +6,8 @@ import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
+import AccessGate from './components/AccessGate';
+import { grantAccess, hasAccess, needsAccessGate } from './utils/access';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
 import {
   hasRealSongs,
@@ -219,6 +221,8 @@ export default function App() {
   const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
     isOnboardingDone() && !onboardingReplay ? false : null
   );
+  // Email gate for brand-new visitors. null = not decided yet; people with songs or a past pass are never asked.
+  const [accessOpen, setAccessOpen] = useState<boolean | null>(() => (hasAccess() ? false : null));
   const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
   useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
   const hasSavedSongsRef = useRef(false);
@@ -281,6 +285,13 @@ export default function App() {
       });
     return () => { cancelled = true; };
   }, [showNotice]);
+
+  useEffect(() => {
+    if (!hydrated || accessOpen !== null) return;
+    const hasSongs = hasSavedSongsRef.current;
+    if (hasSongs) grantAccess('existing');
+    setAccessOpen(needsAccessGate({ granted: hasAccess(), hasSongs }));
+  }, [hydrated, accessOpen]);
 
   useEffect(() => {
     if (!hydrated || onboardingOpen !== null) return;
@@ -2515,7 +2526,8 @@ export default function App() {
         </>
       )}
 
-      {onboardingOpen === null && (
+      {accessOpen === true && <AccessGate onEnter={() => setAccessOpen(false)} />}
+      {(onboardingOpen === null || accessOpen === null) && (
         // Waiting to learn whether this is a first run: cover the editor so it never flashes.
         <div className="fixed inset-0 z-[90] bg-ios-bg" aria-hidden />
       )}
