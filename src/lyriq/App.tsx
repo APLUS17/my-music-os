@@ -7,6 +7,7 @@ import MasterPlaybackDock from './components/MasterPlaybackDock';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
+import { readHomePrefs } from './utils/homePrefs';
 import {
   hasRealSongs,
   isOnboardingDone,
@@ -266,6 +267,8 @@ export default function App() {
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
           );
           setActiveSectionId(active.sections[0]?.id ?? null);
+          // Piles Home (opt-in): open straight into the last song, Back lands on Home.
+          if (readHomePrefs().layout === 'piles' && !isUntouchedBlankSong(active)) setViewMode('studio');
         } else {
           markAudioWiped();
           setBeats(createStarterBeats());
