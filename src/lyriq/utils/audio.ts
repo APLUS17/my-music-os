@@ -3,6 +3,7 @@
 import { mapVocal, vocalEnvelope, type VocalMap } from './lyricAlign';
 import { buildLocalEnergyArrangement, type BeatGrid } from './arrangement';
 import type { BeatAnalysis } from '../types';
+import { setMicOpen } from './mixer';
 
 /** Files above this are not decoded in-browser (decoded PCM is ~10x the file size). */
 const MAX_DECODE_BYTES = 120 * 1024 * 1024;
@@ -805,14 +806,21 @@ export class UniversalVoiceRecorder {
     }
 
     const processing = !options.headphones;
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: processing,
-        noiseSuppression: processing,
-        autoGainControl: processing,
-        channelCount: 1,
-      },
-    });
+    setMicOpen(true);
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: processing,
+          noiseSuppression: processing,
+          autoGainControl: processing,
+          channelCount: 1,
+        },
+      });
+    } catch (err) {
+      setMicOpen(false);
+      throw err;
+    }
 
     // Muted until a take starts; the open stream keeps permission alive.
     stream.getAudioTracks().forEach(t => {
@@ -881,6 +889,7 @@ export class UniversalVoiceRecorder {
   private static releaseStream(): void {
     UniversalVoiceRecorder.sharedStream?.getTracks().forEach(t => t.stop());
     UniversalVoiceRecorder.sharedStream = null;
+    setMicOpen(false);
   }
 
   public static releaseMic(): void {

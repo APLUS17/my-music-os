@@ -49,11 +49,35 @@ function route(el: HTMLMediaElement, level: number): void {
   }
 }
 
+type AudioSessionLike = { type: string };
+let micOpen = false;
+
+/**
+ * iOS Safari (16.4+) mutes Web Audio while the phone's silent switch is on, unless the page declares its
+ * audio as playback. The beat and vocals both run through Web Audio, so without this the music can be
+ * silent or very quiet for anyone with the switch on. While the mic is open the page must stay in
+ * 'play-and-record' or iOS may drop the mic, so the mode follows the mic. No-op where unsupported.
+ */
+export function setMicOpen(open: boolean): void {
+  micOpen = open;
+  applyAudioSession();
+}
+
+function applyAudioSession(): void {
+  if (typeof navigator === 'undefined') return;
+  const session = (navigator as unknown as { audioSession?: AudioSessionLike }).audioSession;
+  if (!session) return;
+  try {
+    session.type = micOpen ? 'play-and-record' : 'playback';
+  } catch { /* unsupported value: leave the browser default */ }
+}
+
 /**
  * Starts (or wakes) the playback context. Call synchronously inside a tap or
  * key handler, before any await, so iOS allows it.
  */
 export function unlockMixer(): void {
+  applyAudioSession();
   const Ctor = getCtor();
   if (!Ctor) return;
   if (!ctx || ctx.state === 'closed') {
