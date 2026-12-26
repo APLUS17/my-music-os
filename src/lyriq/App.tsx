@@ -76,6 +76,9 @@ import { MotionConfig, Reorder } from 'framer-motion';
 const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
 
+/** How long a notice with an action button (Undo) stays up. */
+const NOTICE_ACTION_MS = 7000;
+
 interface NoticeAction {
   label: string;
   onClick: () => void;
@@ -201,8 +204,12 @@ export default function App() {
   const showNotice = useCallback((text: string, tone: Notice['tone'] = 'info', action?: NoticeAction) => {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     setNotice({ id: Date.now(), text, tone, action });
-    // Notices with a button stay up longer so there is time to use it.
-    noticeTimerRef.current = setTimeout(() => setNotice(null), action ? 12000 : tone === 'error' ? 6000 : 4000);
+    // Notices with a button stay a little longer so there is time to use it.
+    noticeTimerRef.current = setTimeout(() => setNotice(null), action ? NOTICE_ACTION_MS : tone === 'error' ? 6000 : 3000);
+  }, []);
+  const dismissNotice = useCallback(() => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setNotice(null);
   }, []);
   useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
 
@@ -794,6 +801,7 @@ export default function App() {
       return;
     }
     if (undoStack.length === 0) return;
+    dismissNotice();
     const previous = undoStack[undoStack.length - 1];
     const nextUndo = undoStack.slice(0, -1);
     const nextRedo = [sections, ...redoStack];
@@ -802,7 +810,7 @@ export default function App() {
     setUndoStack(nextUndo);
     setRedoStack(nextRedo);
     setSections(applySnapshot(previous, sections));
-  }, [isBusyRecording, showNotice, undoStack, redoStack, sections]);
+  }, [isBusyRecording, showNotice, dismissNotice, undoStack, redoStack, sections]);
 
   const handleRedo = useCallback(() => {
     if (isBusyRecording()) {
@@ -810,6 +818,7 @@ export default function App() {
       return;
     }
     if (redoStack.length === 0) return;
+    dismissNotice();
     const next = redoStack[0];
     const nextRedo = redoStack.slice(1);
     const nextUndo = [...undoStack, sections];
@@ -818,7 +827,7 @@ export default function App() {
     setRedoStack(nextRedo);
     setUndoStack(nextUndo);
     setSections(applySnapshot(next, sections));
-  }, [isBusyRecording, showNotice, redoStack, undoStack, sections]);
+  }, [isBusyRecording, showNotice, dismissNotice, redoStack, undoStack, sections]);
 
   // Shortcuts: Cmd/Ctrl+Z undo, Cmd+Shift+Z / Ctrl+Y redo, Space play/pause.
   useEffect(() => {
@@ -1581,7 +1590,7 @@ export default function App() {
   };
 
   // A deleted song stays restorable while its Undo notice is up; its takes are released after that.
-  const UNDO_DELETE_MS = 12000; // matches how long a notice with a button stays up
+  const UNDO_DELETE_MS = NOTICE_ACTION_MS; // matches how long a notice with a button stays up
   const pendingSongCleanupRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   useEffect(() => {
     const timers = pendingSongCleanupRef.current;
@@ -2047,7 +2056,6 @@ export default function App() {
   const onSectionDeleteEmptyPrev = useStableCallback(handleDeleteEmptyAndFocusPrev);
   const onSectionDuplicate = useStableCallback(handleDuplicateSection);
   const onSectionAddBelow = useStableCallback(handleAddSectionBelow);
-  const onSectionRecordTake = useStableCallback((secId: string) => { void handleToggleRecord(secId); });
   const onSectionSuggestNextLines = useStableCallback((secId: string) => { void handleGenerateNextLines(secId); });
   const onSectionSelect = useStableCallback((id: string) => setActiveSectionId(id));
   const onSectionFocus = useStableCallback((id: string) => {
@@ -2255,7 +2263,6 @@ export default function App() {
           onDeleteEmptyAndFocusPrev={onSectionDeleteEmptyPrev}
           onDuplicate={onSectionDuplicate}
           onAddSectionBelow={onSectionAddBelow}
-          onRecordTake={onSectionRecordTake}
           onSuggestNextLines={suggestionsAvailable ? onSectionSuggestNextLines : undefined}
           onToggleRhymes={onToolbarToggleRhyme}
           isGeneratingLyrics={isGeneratingLyrics}
@@ -2279,7 +2286,7 @@ export default function App() {
     sections, handleReorderSections, playingSectionId, activeLineSectionId, activeLineIdx, activeSectionId, showRhymes, rhymeWordMap,
     isReorderMode, isGeneratingLyrics, focusRequest, suggestionsAvailable,
     onSectionUpdateText, onSectionUpdateType, onSectionCycleLoop, onSectionDelete, onSectionDeleteEmptyPrev, onSectionDuplicate,
-    onSectionAddBelow, onSectionRecordTake, onSectionSuggestNextLines, onToolbarToggleRhyme,
+    onSectionAddBelow, onSectionSuggestNextLines, onToolbarToggleRhyme,
     onSectionFocus, onSectionBlur, onCanvasUserInteract, onSectionSelect, onSectionJump, onEnterReorderMode,
   ]);
 
@@ -2535,7 +2542,8 @@ export default function App() {
         <div
           key={notice.id}
           role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
+          onClick={dismissNotice}
+          className={`cursor-pointer fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[min(92vw,28rem)] px-4 py-2.5 rounded-xl text-xs font-medium shadow-2xl border backdrop-blur-xl lq-toast-in ${
             notice.tone === 'error'
               ? 'bg-red-950/90 border-red-500/30 text-red-100'
               : 'bg-zinc-900/90 border-white/10 text-zinc-100'
@@ -2545,10 +2553,10 @@ export default function App() {
           {notice.action && (
             <button
               type="button"
-              onClick={() => {
+              onClick={e => {
+                e.stopPropagation();
                 const run = notice.action!.onClick;
-                if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-                setNotice(null);
+                dismissNotice();
                 run();
               }}
               className="ml-3 px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white font-semibold cursor-pointer"

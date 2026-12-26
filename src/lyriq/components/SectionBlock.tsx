@@ -2,13 +2,11 @@ import { Fragment, memo, useMemo, useRef, useEffect, useState, type KeyboardEven
 import {
   ChevronDown,
   MoreHorizontal,
-  Plus,
   Copy,
   Trash2,
   Repeat,
   Check,
   GripVertical,
-  Mic,
   Wand2,
   Equal,
   ArrowUpDown,
@@ -47,7 +45,6 @@ export interface SectionBlockProps {
   onDeleteEmptyAndFocusPrev?: (id: string) => void;
   onDuplicate: (id: string) => void;
   onAddSectionBelow?: (id: string) => void;
-  onRecordTake?: (id: string) => void;
   onSuggestNextLines?: (id: string) => void;
   onToggleRhymes?: () => void;
   isGeneratingLyrics?: boolean;
@@ -96,7 +93,6 @@ function SectionBlock({
   onDeleteEmptyAndFocusPrev,
   onDuplicate,
   onAddSectionBelow,
-  onRecordTake,
   onSuggestNextLines,
   onToggleRhymes,
   isGeneratingLyrics = false,
@@ -452,32 +448,6 @@ function SectionBlock({
                 )}
                 {(onSuggestNextLines || onToggleRhymes) && (
                   <div className="my-1 border-t border-white/[0.08]" />
-                )}
-                {onRecordTake && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onRecordTake(section.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-text hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <Mic className="w-3.5 h-3.5 text-red-400" />
-                    <span>Record Take</span>
-                  </button>
-                )}
-                {onAddSectionBelow && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onAddSectionBelow(section.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-text hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-ios-amber" />
-                    <span>Add Stanza Below</span>
-                  </button>
                 )}
                 <button
                   type="button"
