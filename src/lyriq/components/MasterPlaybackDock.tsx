@@ -263,6 +263,18 @@ function MasterPlaybackDock({
     setIsMenuOpen(false);
   }, [isMinimized]);
 
+  // Close the settings panel on an outside press so it never sits under another popover.
+  useEffect(() => {
+    if (!isSettingsOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const el = e.target as Element | null;
+      if (el?.closest('[data-lq="sync-settings"], [aria-label="More dock options"], [role="menu"]')) return;
+      setIsSettingsOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [isSettingsOpen]);
+
   const beatWaveform = importedBeat?.waveform || [];
   const hasBeatAudio = Boolean(importedBeat?.audioUrl || beatWaveform.length > 0);
   const hasAnyTakes = useMemo(
@@ -1097,7 +1109,7 @@ function MasterPlaybackDock({
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full left-0 mb-2 w-56 rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
+          className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
         >
           {hasMuteOption && (
             <button
@@ -1171,6 +1183,7 @@ function MasterPlaybackDock({
             setIsSettingsOpen(v => !v);
             return;
           }
+          setIsSettingsOpen(false);
           setIsMenuOpen(v => !v);
         }}
         aria-haspopup={hasMenuItems ? 'menu' : 'dialog'}
@@ -1194,7 +1207,7 @@ function MasterPlaybackDock({
         settings={syncSettings}
         onChange={onChangeSyncSettings}
         onReset={onResetSyncSettings}
-        className="absolute bottom-full right-0 mb-2"
+        className="absolute bottom-full right-0 mb-2 z-50"
       />
     </Suspense>
   );
@@ -1283,7 +1296,7 @@ function MasterPlaybackDock({
                 data-lq="time-pill"
                 className={`absolute bottom-full mb-1 -translate-x-1/2 z-10 h-6 px-2.5 rounded-full bg-amber-400 text-[var(--lq-on-accent)] text-[11px] font-semibold font-mono tabular-nums whitespace-nowrap flex items-center cursor-pointer active:scale-95 transition-transform before:absolute before:-inset-x-2 before:-inset-y-2.5 ${
                   isCollapsedScrubbing ? 'scale-125 origin-bottom' : ''
-                }`}
+                } ${isSettingsOpen ? 'invisible' : ''}`}
                 title="Expand playback & waveform dock (Esc)"
                 aria-label="Expand playback and waveform dock"
               >
