@@ -71,7 +71,7 @@ import {
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { LocateFixed } from 'lucide-react';
-import { MotionConfig, Reorder } from 'framer-motion';
+import { MotionConfig, Reorder, motion } from 'framer-motion';
 
 const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
@@ -2286,6 +2286,11 @@ export default function App() {
   // Blank song: no beat, no take, nothing recording. The dock shows "upload beat" (left) and a
   // floating mic (right) instead of the transport, and the header drops its "Add Beat" button.
   // The header stays without "Add Beat" through the first take's count-in and recording too.
+  // Home slides back in only after leaving an editor, never on the first paint.
+  const cameFromEditor = useRef(false);
+  if (viewMode === 'studio') cameFromEditor.current = true;
+  const homeSlide = cameFromEditor.current;
+
   const hasNoBeatOrTakes = !importedBeat && !sections.some(s => (s.voiceNotes?.length || 0) > 0);
   const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
 
@@ -2294,6 +2299,13 @@ export default function App() {
     <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden overscroll-none w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
+          <motion.div
+            key="home"
+            className="flex min-h-0 w-full flex-1 flex-col"
+            initial={homeSlide ? { x: '-22%', opacity: 0.6 } : false}
+            animate={{ x: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 42 }}
+          >
           <MindHome
             sessions={liveSessions}
             beats={beats}
@@ -2314,12 +2326,19 @@ export default function App() {
             onExportBackup={handleExportBackup}
             onImportBackup={handleImportBackup}
           />
+          </motion.div>
         ) : (
           // Saved songs are still loading: show nothing rather than a flash of the empty state.
           <div className="h-svh w-full bg-[var(--lq-bg)]" />
         )
       ) : (
-        <>
+        <motion.div
+          key="editor"
+          className="flex min-h-0 w-full flex-1 flex-col"
+          initial={{ x: '100%' }}
+          animate={{ x: 0 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 42 }}
+        >
           <Header
             activeSessionTitle={currentSession?.title || 'Untitled Track'}
             isUntitled={isUntitledTrack}
@@ -2515,7 +2534,7 @@ export default function App() {
               />
             </Suspense>
           )}
-        </>
+        </motion.div>
       )}
 
       {onboardingOpen === null && (
