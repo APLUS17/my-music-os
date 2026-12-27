@@ -29,8 +29,11 @@ h1 .x.out{opacity:0;transform:translateY(.12em)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* hero */
 .hero{padding:clamp(60px,10vw,130px) 0 clamp(50px,8vw,100px);text-align:center}
-.hero h1{margin-bottom:22px}.hero .sub{max-width:480px;margin:0 auto 30px}
-.hero .row{justify-content:center}
+.hero h1{margin-bottom:26px;font-size:clamp(54px,13.5vw,112px);line-height:1}.hero .sub{max-width:440px;margin:0 auto 34px}
+.hero .sub strong{color:#f5f5f7;font-weight:600}
+.pill.big{padding:18px 40px;font-size:19px}
+.hero .note{margin-top:16px;color:var(--ash);font-size:14px}
+.nl{color:var(--ash);font-size:14px}.nl:hover{color:#f5f5f7}
 /* sticky scroll: steps scroll past, the phone stays */
 .pin{background:#0c0c0e;border-block:1px solid #19191b}
 .stick{padding:70px 0}
@@ -87,12 +90,13 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 @media(max-width:860px){.js .mob{display:flex}}
 @media(prefers-reduced-motion:reduce){h1 .x,.pill,.js .shot img,.js .stp,summary::after{transition:none}}
 </style></head><body>
-<div class="w"><nav><b>LYRIQ</b><a class="pill sm" href="/">Open app</a></nav></div>
+<div class="w"><nav><b>LYRIQ</b><a class="nl" href="/">Open app</a></nav></div>
 
 <header class="hero"><div class="w">
 <h1><span class="sr">Songs, not memos. Songs, not notes.</span><span aria-hidden="true">Songs, not <span class="x" id="word">memos</span>.</span></h1>
-<p class="sub">Your melody, words and beat in one place. Pick up where you left off.</p>
-<div class="row"><a class="pill" href="/">Try LYRIQ free</a><span class="cap2">Free in beta</span></div>
+<p class="sub">Your melody, words and beat in <strong>one place</strong>. Pick up where you left off.</p>
+<a class="pill big" href="/">Try LYRIQ free</a>
+<p class="note">Free in beta.</p>
 </div></header>
 
 <section class="pin" id="pin"><div class="stick"><div class="w"><div class="pgrid">
