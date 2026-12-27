@@ -10,6 +10,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { SongSession, ImportedBeat, BeatAnalysis } from '../types';
+import { beatBlobKey, blobUrlRegistry } from '../utils/storage';
 import {
   createImmediateBeat,
   decodeBeatFile,
@@ -202,16 +203,20 @@ function Header({
     const token = ++importTokenRef.current;
 
     const { beat: immediate, nameBpm } = createImmediateBeat(file, bpm);
-    onImportBeat(immediate, null);
     setIsBeatMenuOpen(false);
     showFeedback(`Importing "${immediate.name}"...`);
 
+    // Read the file first and only swap the beat once it is known to be good,
+    // so a broken file can never wipe the beat the song already has.
     const decoded = await decodeBeatFile(file, immediate, nameBpm, bpm);
-    if (token !== importTokenRef.current) return;
+    if (token !== importTokenRef.current) {
+      blobUrlRegistry.release(beatBlobKey(immediate.id));
+      return;
+    }
 
     if (!decoded) {
-      onRemoveBeat?.();
-      onNotify?.('This audio file could not be read. Try exporting it as WAV or MP3.', 'error');
+      blobUrlRegistry.release(beatBlobKey(immediate.id));
+      onNotify?.('This audio file could not be read. Your current beat is unchanged. Try exporting it as WAV or MP3.', 'error');
       return;
     }
 
