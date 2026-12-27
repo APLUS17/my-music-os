@@ -1,8 +1,5 @@
 import type { NextConfig } from "next";
 
-// The old studio and the business dashboard are not part of the public demo.
-// Set ENABLE_CLASSIC=1 to bring them back.
-const classicOn = process.env.ENABLE_CLASSIC === '1';
 
 /**
  * Browser safety rules, sent with every page and API answer.
@@ -61,7 +58,6 @@ const nextConfig: NextConfig = {
   // Lets src/app/global-not-found.tsx answer unknown addresses (LYRIQ's layout lives in a route group).
   experimental: { globalNotFound: true },
   async redirects() {
-    if (classicOn) return [];
     return [
       { source: '/classic', destination: '/', permanent: false },
       { source: '/mission-control', destination: '/', permanent: false },
