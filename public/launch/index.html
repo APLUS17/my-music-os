@@ -67,8 +67,24 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 .pgrid{grid-template-columns:1fr;gap:0;justify-content:stretch}.stp{align-items:center;text-align:center}.stp .sub{max-width:340px}
 .shot{order:-1}
 .js .shot{--h:min(44svh,400px);top:12px;margin:12px auto 0;order:-1;box-shadow:0 0 0 100vmax #0c0c0e;clip-path:inset(-12px -100vmax -14px -100vmax)}
-.js .stp{min-height:46svh;justify-content:flex-start;padding:4svh 0 0}
-.stick{padding:40px 0}details p{margin-left:0}}
+.js .shot{display:none}
+.js .stick{padding:0}.js .pin{transition:background .6s var(--ease)}
+.js .pin[data-s="0"]{background:#0a2c6b}.js .pin[data-s="1"]{background:#a63f1c}.js .pin[data-s="2"]{background:#175c40}
+.js .pgrid{grid-template-areas:"a"}.js .steps,.js .mob{grid-area:a}
+.js .stp,.js .stp.on{min-height:80svh;opacity:0;pointer-events:none;padding:0}
+.js .mob{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3svh;position:sticky;top:0;height:100svh;align-self:start;z-index:2}
+.mob .ph{--h:min(62svh,560px);position:relative;height:var(--h);aspect-ratio:600/1301;max-width:84vw;border-radius:9vw;overflow:hidden;background:#000;box-shadow:0 0 0 3px #1d1d1f,0 0 0 6px #e8e1d6,0 24px 60px rgba(0,0,0,.45)}
+.mob .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s var(--ease)}
+.mob .ph img.on{opacity:1}
+.mcs{position:relative;width:100%;height:21svh;text-align:center}
+.mc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(8px);transition:opacity .35s var(--ease),transform .45s var(--ease)}
+.mc.on{opacity:1;transform:none}
+.mc .num{background:#fff;width:30px;height:30px;font-size:15px}
+.mc h2{font-size:clamp(28px,8vw,36px);margin:4px 0 0}
+.mc .sub{font-size:16px;color:rgba(255,255,255,.86);max-width:300px}
+.stick{padding:0}details p{margin-left:0}}
+.mob{display:none}
+@media(max-width:860px){.js .mob{display:flex}}
 @media(prefers-reduced-motion:reduce){h1 .x,.pill,.js .shot img,.js .stp,summary::after{transition:none}}
 </style></head><body>
 <div class="w"><nav><b>LYRIQ</b><a class="pill sm" href="/">Open app</a></nav></div>
@@ -90,6 +106,10 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 <img src="/launch/img/editor.webp" alt="Lyrics split into intro, chorus and verse, with a take lined up over the beat">
 <img src="/launch/img/lyrics.webp" alt="The chorus with each line timed and the current line highlighted">
 </div>
+<div class="mob" aria-hidden="true"><div class="ph"><img class="on" src="/launch/img/step1.webp" alt=""><img src="/launch/img/editor.webp" alt=""><img src="/launch/img/lyrics.webp" alt=""></div>
+<div class="mcs"><div class="mc on"><span class="num">1</span><h2>Record the idea.</h2><p class="sub">Hum it, sing it or rap it.</p></div>
+<div class="mc"><span class="num">2</span><h2>See the sections.</h2><p class="sub">Add your beat. LYRIQ marks the intro, verse and chorus.</p></div>
+<div class="mc"><span class="num">3</span><h2>Write one part.</h2><p class="sub">Sing it. LYRIQ writes down the words, line by line.</p></div></div></div>
 </div></div></div></section>
 
 <section class="band" id="faq"><div class="w"><h2>Questions</h2>
@@ -108,11 +128,11 @@ var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 if(!still)setInterval(function(){w.classList.add('out');setTimeout(function(){i=(i+1)%words.length;w.textContent=words[i];w.classList.remove('out')},260)},3200);
 if(still)return;
 var pin=document.getElementById('pin');document.documentElement.classList.add('js');
-var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),cur=-1;
+var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),mimgs=pin.querySelectorAll('.mob img'),mcs=pin.querySelectorAll('.mc'),cur=-1;
 function set(n){if(n===cur)return;cur=n;
-[caps,imgs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)})}
-function tick(){var mob=innerWidth<=860,ref=mob?pin.querySelector('.shot').getBoundingClientRect().bottom+90:innerHeight*.5,best=0,d=1e9;
-for(var k=0;k<caps.length;k++){var h=caps[k].querySelector('h2').getBoundingClientRect(),m=Math.abs(h.top+h.height/2-ref);if(m<d){d=m;best=k}}
+[caps,imgs,mimgs,mcs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)});pin.setAttribute('data-s',n)}
+function tick(){var mob=innerWidth<=860,ref=innerHeight*.5,best=0,d=1e9;
+for(var k=0;k<caps.length;k++){var h=(mob?caps[k]:caps[k].querySelector('h2')).getBoundingClientRect(),m=Math.abs(h.top+h.height/2-ref);if(m<d){d=m;best=k}}
 set(best)}
 addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);tick();
 })();
