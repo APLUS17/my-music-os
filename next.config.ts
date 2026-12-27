@@ -5,12 +5,12 @@ import type { NextConfig } from "next";
 const classicOn = process.env.ENABLE_CLASSIC === '1';
 
 const nextConfig: NextConfig = {
-  // Lets src/app/global-not-found.tsx answer unknown addresses (LYRIQ's layout lives in a route group).
-  experimental: { globalNotFound: true },
   // The static landing page lives in public/launch/. Serve it at /launch.
   async rewrites() {
     return [{ source: '/launch', destination: '/launch/index.html' }];
   },
+  // Lets src/app/global-not-found.tsx answer unknown addresses (LYRIQ's layout lives in a route group).
+  experimental: { globalNotFound: true },
   async redirects() {
     if (classicOn) return [];
     return [
