@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LYRIQ: Songs, not memos. Songs, not notes.</title>
-<meta name="description" content="LYRIQ keeps your melody, words and beat in one song, split into sections. Free in beta.">
-<meta property="og:title" content="LYRIQ: Songs, not memos. Songs, not notes.">
-<meta property="og:description" content="Your melody, words and beat in one place. Pick up where you left off.">
-<meta name="claude:search" content="A black landing page for LYRIQ, a songwriting app that keeps a melody, its words and the beat in one song, split into sections. Headline with a crossed-out word, then one phone that stays in place while three steps scroll past (record, see sections, write one part), a four-question FAQ and a closing button.">
+<title>LYRIQ: One song shouldn’t take three apps</title>
+<meta name="description" content="A songwriting app that keeps your melody, words and beat in one song, split into sections. It never writes for you.">
+<meta property="og:title" content="One song shouldn’t take three apps.">
+<meta property="og:description" content="LYRIQ keeps your melody, words and beat in one song, split into sections.">
+<meta name="claude:search" content="Landing page for LYRIQ, a songwriting app that keeps a melody, its words and the beat in one song, split into sections. Hero, three phone scenes (record, sections, timed lyrics), a before and after comparison with three separate apps, questions and a closing button.">
 <style>
 :root{--bg:#000;--band:#111113;--carbon:#1d1d1f;--key:#2a2a2d;--ink:#f5f5f7;--ash:#a1a1a6;--link:#2997ff;--cta:#0071e3;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;margin:0}
@@ -24,16 +24,27 @@ h1{font-size:clamp(48px,9vw,96px)}
 h2{font-size:clamp(34px,5.4vw,58px)}
 h3{font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.1}
 .sub{color:var(--ash);font-size:clamp(18px,2.2vw,22px);line-height:1.38;text-wrap:balance}
-h1 .x{display:inline-block;color:var(--ash);text-decoration:line-through;text-decoration-color:var(--link);text-decoration-thickness:.07em;text-decoration-skip-ink:none;transition:opacity .25s var(--ease),transform .35s var(--ease)}
-h1 .x.out{opacity:0;transform:translateY(.12em)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h1 em{font-style:normal;color:var(--link)}
 /* hero */
 .hero{min-height:calc(100svh - 60px - 21svh);display:flex;align-items:center;padding:0 0 4vh;text-align:center}.hero>.w{width:100%}
-.hero h1{margin-bottom:26px;font-size:clamp(54px,13.5vw,112px);line-height:1}.hero .sub{max-width:520px;margin:0 auto 34px}
+.hero h1{margin-bottom:26px;font-size:clamp(46px,12.4vw,96px);line-height:1}.hero .sub{max-width:560px;margin:0 auto 30px}
 .hero .sub strong{color:#f5f5f7;font-weight:600}
 .pill.big{padding:18px 40px;font-size:19px}
-.hero .note{margin-top:16px;color:var(--ash);font-size:14px}
+.hero .note{margin-top:14px;color:var(--ash);font-size:15px;text-wrap:balance}
 .nl{color:var(--ash);font-size:14px}.nl:hover{color:#f5f5f7}
+/* before and after */
+.ba{background:#e8e1d6;color:#1d1d1f;padding:clamp(64px,9vw,120px) 0}
+.ba h2{text-align:center;max-width:760px;margin:0 auto clamp(30px,5vw,56px)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,4vw,56px);align-items:center;max-width:900px;margin:0 auto}
+.cmp h3{font-size:17px;letter-spacing:-.01em;margin-bottom:12px}
+.now ul{list-style:none;padding:0}.now li{padding:14px 0;border-top:1px solid #cbc2b3}
+.now b{display:block;font-weight:600}.now span{color:#5c564c}
+.lq{background:#000;color:var(--ink);border-radius:24px;padding:24px}
+.song{font-size:26px;font-weight:600;letter-spacing:-.03em}
+.bar{display:grid;grid-template-columns:2fr 3fr 3fr 2fr;gap:3px;margin:16px 0 12px;font-size:12px;font-weight:600;color:#000}
+.bar i{font-style:normal;padding:6px 0;text-align:center;border-radius:6px;background:#ff6b81}.bar i:nth-child(2){background:#38bdf8}.bar i:nth-child(3){background:#e0a030}.bar i:nth-child(4){background:#b07ae0}
+.wave{display:block;width:100%;height:40px;fill:#38bdf8}
+.tc{color:var(--ash);font-size:14px;margin:12px 0 4px}.ln{font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 /* sticky scroll: steps scroll past, the phone stays */
 .pin{background:#0c0c0e;border-block:1px solid #19191b}
 .stick{padding:70px 0}
@@ -64,7 +75,7 @@ summary::after{content:"+";margin-left:auto;color:var(--ash);font-weight:300;fon
 details[open] summary::after{transform:rotate(45deg);color:var(--ink)}
 summary:hover::after{color:var(--ink)}
 details p{color:var(--ash);margin:10px 0 0 38px;max-width:560px}
-.last h2{margin-bottom:28px}
+.band.last h2{margin:0 auto 16px;max-width:680px}.last .sub{color:rgba(255,255,255,.86);margin-bottom:30px}
 footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media(max-width:860px){
 .pgrid{grid-template-columns:1fr;gap:0;justify-content:stretch}.stp{align-items:center;text-align:center}.stp .sub{max-width:340px}
@@ -85,52 +96,71 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 .mc .num{background:#fff;width:30px;height:30px;font-size:15px}
 .mc h2{font-size:clamp(28px,8vw,36px);margin:4px 0 0}
 .mc .sub{font-size:16px;color:rgba(255,255,255,.86);max-width:300px}
-.stick{padding:0}details p{margin-left:0}}
+.stick{padding:0}details p{margin-left:0}
+.cmp{grid-template-columns:1fr;gap:18px}.ba{padding:36px 0}.ba h2{font-size:clamp(28px,8vw,34px);margin-bottom:22px}.cmp h3{margin-bottom:8px}.now li{padding:8px 0;display:grid;grid-template-columns:104px 1fr;gap:10px;font-size:15px;line-height:1.35}.lq{padding:18px 20px}.song{font-size:22px}.bar{margin:10px 0}.wave{height:30px}.tc{margin-top:8px}.ln{font-size:19px}}
+@media(max-width:860px) and (max-height:600px){.mob .ph{--h:52svh}.mcs{height:32svh}}
 .mob{display:none}
 @media(max-width:860px){.js .mob{display:flex}}
-@media(prefers-reduced-motion:reduce){h1 .x,.pill,.js .shot img,.js .stp,summary::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.pill,.js .shot img,.js .stp,summary::after{transition:none}}
 </style></head><body>
 <div class="w"><nav><b>LYRIQ</b><a class="nl" href="/">Open app</a></nav></div>
 
 <header class="hero"><div class="w">
-<h1><span class="sr">Songs, not memos. Songs, not notes.</span><span aria-hidden="true">Songs, not <span class="x" id="word">memos</span>.</span></h1>
-<p class="sub">LYRIQ is a songwriting app that turns a hummed idea and your beat into <strong>a song in sections</strong>, with your <strong>words written down line by line</strong>.</p>
-<a class="pill big" href="/">Try LYRIQ free</a>
+<h1>One song shouldn’t take <em>three apps.</em></h1>
+<p class="sub">LYRIQ is for songwriters with melodies in Voice Memos and words in Notes. It keeps both with your beat, <strong>in one song, split into sections</strong>.</p>
+<a class="pill big" href="/">Start a song free</a>
+<p class="note">No sign-up. Every line is yours, it never writes for you.</p>
 </div></header>
 
 <section class="pin" id="pin"><div class="stick"><div class="w"><div class="pgrid">
 <div class="steps">
-<div class="stp on"><span class="num">1</span><h2>Record the idea.</h2><p class="sub">Hum it, sing it or rap it.</p></div>
-<div class="stp"><span class="num">2</span><h2>See the sections.</h2><p class="sub">Add your beat. LYRIQ marks the intro, verse and chorus.</p></div>
-<div class="stp"><span class="num">3</span><h2>Write one part.</h2><p class="sub">Sing it. LYRIQ writes down the words, line by line.</p></div>
+<div class="stp on"><span class="num">1</span><h2>Catch it before it fades.</h2><p class="sub">Hum it, sing it or rap it. Rough is fine.</p></div>
+<div class="stp"><span class="num">2</span><h2>See the song, not a file.</h2><p class="sub">Add your beat. LYRIQ marks the intro, verse and chorus. You can move them.</p></div>
+<div class="stp"><span class="num">3</span><h2>Write one part at a time.</h2><p class="sub">Sing the chorus. Your words show up line by line, timed to your take.</p></div>
 </div>
 <div class="shot">
-<img class="on" src="/launch/img/step1.webp" alt="LYRIQ home with a big record button">
-<img src="/launch/img/editor.webp" alt="Lyrics split into intro, chorus and verse, with a take lined up over the beat">
-<img src="/launch/img/lyrics.webp" alt="The chorus with each line timed and the current line highlighted">
+<img class="on" src="/launch/img/rec.webp" alt="Recording a take over a beat, with the lyrics above it">
+<img src="/launch/img/sections.webp" alt="A beat split into colored sections, with the chorus take lined up under its lyrics">
+<img src="/launch/img/lines.webp" alt="The chorus line by line, each with its own time, and the current line lit up">
 </div>
-<div class="mob" aria-hidden="true"><div class="ph"><img class="on" src="/launch/img/step1.webp" alt=""><img src="/launch/img/editor.webp" alt=""><img src="/launch/img/lyrics.webp" alt=""></div>
-<div class="mcs"><div class="mc on"><span class="num">1</span><h2>Record the idea.</h2><p class="sub">Hum it, sing it or rap it.</p></div>
-<div class="mc"><span class="num">2</span><h2>See the sections.</h2><p class="sub">Add your beat. LYRIQ marks the intro, verse and chorus.</p></div>
-<div class="mc"><span class="num">3</span><h2>Write one part.</h2><p class="sub">Sing it. LYRIQ writes down the words, line by line.</p></div></div></div>
 </div></div></div></section>
+
+<section class="ba"><div class="w"><h2>One home for the beat, the take and the lyrics.</h2>
+<div class="cmp">
+<div class="now"><h3>Your phone right now</h3><ul>
+<li><b>Files</b><span>Beat_Final_v3.mp3</span></li>
+<li><b>Voice Memos</b><span>New Recording 47. The chorus is in there somewhere.</span></li>
+<li><b>Notes</b><span>Half a verse. No idea how it went.</span></li></ul></div>
+<div class="lq"><h3>In LYRIQ</h3>
+<p class="song">Night Drive</p>
+<div class="bar" aria-hidden="true"><i>Intro</i><i>Chorus</i><i>Verse</i><i>Bridge</i></div>
+<svg class="wave" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="17.0" width="2.4" height="6.0" rx="1.2"/><rect x="5" y="7.6" width="2.4" height="24.8" rx="1.2"/><rect x="10" y="3.8" width="2.4" height="32.5" rx="1.2"/><rect x="15" y="7.0" width="2.4" height="26.0" rx="1.2"/><rect x="20" y="14.0" width="2.4" height="12.1" rx="1.2"/><rect x="25" y="14.9" width="2.4" height="10.3" rx="1.2"/><rect x="30" y="14.5" width="2.4" height="11.0" rx="1.2"/><rect x="35" y="16.4" width="2.4" height="7.2" rx="1.2"/><rect x="40" y="14.5" width="2.4" height="11.0" rx="1.2"/><rect x="45" y="16.9" width="2.4" height="6.2" rx="1.2"/><rect x="50" y="10.4" width="2.4" height="19.1" rx="1.2"/><rect x="55" y="4.9" width="2.4" height="30.3" rx="1.2"/><rect x="60" y="5.1" width="2.4" height="29.8" rx="1.2"/><rect x="65" y="12.3" width="2.4" height="15.5" rx="1.2"/><rect x="70" y="11.5" width="2.4" height="17.0" rx="1.2"/><rect x="75" y="4.4" width="2.4" height="31.1" rx="1.2"/><rect x="80" y="4.4" width="2.4" height="31.2" rx="1.2"/><rect x="85" y="10.3" width="2.4" height="19.3" rx="1.2"/><rect x="90" y="16.7" width="2.4" height="6.5" rx="1.2"/><rect x="95" y="13.6" width="2.4" height="12.7" rx="1.2"/><rect x="100" y="15.3" width="2.4" height="9.3" rx="1.2"/><rect x="105" y="15.5" width="2.4" height="9.0" rx="1.2"/><rect x="110" y="15.5" width="2.4" height="9.1" rx="1.2"/><rect x="115" y="13.9" width="2.4" height="12.3" rx="1.2"/><rect x="120" y="7.4" width="2.4" height="25.2" rx="1.2"/><rect x="125" y="4.4" width="2.4" height="31.2" rx="1.2"/><rect x="130" y="8.3" width="2.4" height="23.3" rx="1.2"/><rect x="135" y="16.2" width="2.4" height="7.5" rx="1.2"/><rect x="140" y="6.9" width="2.4" height="26.2" rx="1.2"/><rect x="145" y="3.2" width="2.4" height="33.6" rx="1.2"/><rect x="150" y="6.8" width="2.4" height="26.5" rx="1.2"/><rect x="155" y="14.1" width="2.4" height="11.7" rx="1.2"/><rect x="160" y="14.2" width="2.4" height="11.7" rx="1.2"/><rect x="165" y="13.5" width="2.4" height="13.0" rx="1.2"/><rect x="170" y="16.5" width="2.4" height="7.0" rx="1.2"/><rect x="175" y="15.3" width="2.4" height="9.5" rx="1.2"/><rect x="180" y="16.6" width="2.4" height="6.8" rx="1.2"/><rect x="185" y="10.6" width="2.4" height="18.7" rx="1.2"/><rect x="190" y="5.4" width="2.4" height="29.1" rx="1.2"/><rect x="195" y="5.9" width="2.4" height="28.3" rx="1.2"/><rect x="200" y="13.0" width="2.4" height="13.9" rx="1.2"/><rect x="205" y="10.8" width="2.4" height="18.4" rx="1.2"/><rect x="210" y="3.8" width="2.4" height="32.3" rx="1.2"/><rect x="215" y="4.0" width="2.4" height="31.9" rx="1.2"/><rect x="220" y="10.3" width="2.4" height="19.3" rx="1.2"/><rect x="225" y="16.2" width="2.4" height="7.5" rx="1.2"/><rect x="230" y="12.7" width="2.4" height="14.6" rx="1.2"/><rect x="235" y="14.2" width="2.4" height="11.5" rx="1.2"/><rect x="240" y="16.5" width="2.4" height="7.1" rx="1.2"/><rect x="245" y="16.0" width="2.4" height="8.1" rx="1.2"/><rect x="250" y="13.9" width="2.4" height="12.2" rx="1.2"/><rect x="255" y="7.9" width="2.4" height="24.3" rx="1.2"/><rect x="260" y="5.1" width="2.4" height="29.7" rx="1.2"/><rect x="265" y="9.1" width="2.4" height="21.7" rx="1.2"/><rect x="270" y="15.5" width="2.4" height="9.0" rx="1.2"/><rect x="275" y="6.3" width="2.4" height="27.5" rx="1.2"/><rect x="280" y="2.8" width="2.4" height="34.5" rx="1.2"/><rect x="285" y="6.6" width="2.4" height="26.7" rx="1.2"/><rect x="290" y="14.4" width="2.4" height="11.1" rx="1.2"/><rect x="295" y="13.4" width="2.4" height="13.1" rx="1.2"/></svg>
+<p class="tc">Chorus, take 1, 0:17</p>
+<p class="ln">But I keep driving till the morning breaks</p></div>
+</div></div></section>
 
 <section class="band" id="faq"><div class="w"><h2>Questions</h2>
 <div class="faq">
-<details><summary>Is it free?</summary><p>Yes, while it's in beta.</p></details>
-<details><summary>What are the sections for?</summary><p>So you can work on one part at a time. LYRIQ finds the intro, verse and chorus in your beat, and you pick where to start.</p></details>
+<details><summary>Why not just use Voice Memos and Notes?</summary><p>They’re fine for catching an idea. But the melody ends up in one app, the words in another and the beat somewhere else. LYRIQ keeps all three in one song, lined up by section.</p></details>
 <details><summary>Does it write for me?</summary><p>No. LYRIQ writes down what you sang. Every line is yours.</p></details>
-<details><summary>Where are my songs?</summary><p>On your device. Recordings are only sent off to be transcribed. It works in any browser, and on your Home Screen.</p></details></div></div></section>
+<details><summary>Is it free?</summary><p>Yes. No card and no sign-up.</p></details>
+<details><summary>What if it gets a section wrong?</summary><p>Fix it. The sections are a starting point. Drag the lines between them, or change what a section is called.</p></details>
+<details><summary>Can I bring in my old voice memos?</summary><p>Not yet. It’s coming soon.</p></details>
+<details><summary>Where are my songs?</summary><p>On your device. Recordings are only sent off to be transcribed. It works in your browser, and on your Home Screen.</p></details></div></div></section>
 
-<section class="band alt last"><div class="w"><h2>Start with one section.</h2><a class="pill" href="/">Try LYRIQ free</a><div class="bring"><span>Bring your old voice memos with you.</span><span class="cap2">Coming soon</span></div></div></section>
+<section class="band alt last"><div class="w"><h2>Keep writing the way you already do.</h2><p class="sub">Just stop losing half the song between apps.</p><a class="pill big" href="/">Start a song free</a></div></section>
 <div class="w"><footer><span>LYRIQ · Songs, not memos. Songs, not notes.</span><a href="/privacy">Privacy</a></footer></div>
 <script>
 (function(){
-var words=['memos','notes'],i=0,w=document.getElementById('word');
 var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-if(!still)setInterval(function(){w.classList.add('out');setTimeout(function(){i=(i+1)%words.length;w.textContent=words[i];w.classList.remove('out')},260)},3200);
 if(still)return;
 var pin=document.getElementById('pin');document.documentElement.classList.add('js');
+// phone layout: built from the same steps and screens, so the copy lives in one place
+var mob=document.createElement('div'),ph=document.createElement('div'),cs=document.createElement('div');
+mob.className='mob';mob.setAttribute('aria-hidden','true');ph.className='ph';cs.className='mcs';
+pin.querySelectorAll('.shot img').forEach(function(m){ph.appendChild(m.cloneNode())});
+pin.querySelectorAll('.stp').forEach(function(t){var c=t.cloneNode(true);c.classList.replace('stp','mc');cs.appendChild(c)});
+mob.append(ph,cs);pin.querySelector('.pgrid').appendChild(mob);
 var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),mimgs=pin.querySelectorAll('.mob img'),mcs=pin.querySelectorAll('.mc'),cur=-1;
 function set(n){if(n===cur)return;cur=n;
 [caps,imgs,mimgs,mcs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)});pin.setAttribute('data-s',n)}
