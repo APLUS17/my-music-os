@@ -75,7 +75,7 @@
   --lq-cta: #e4f222;
   --lq-cta-hover: #eef75a;
   --lq-on-cta: #08090a;
-  --lq-glass: rgb(15 16 17 / 0.86);
+  --lq-glass: rgb(15 16 17 / 0.96);
   --lq-tracking: -0.011em;
 }
 :root[data-theme="linear"] {
@@ -192,7 +192,7 @@
   --lq-cta: #cba6f7;
   --lq-cta-hover: #d8bcfa;
   --lq-on-cta: #1e1e2e;
-  --lq-glass: rgb(30 30 46 / 0.86);
+  --lq-glass: rgb(30 30 46 / 0.96);
   --lq-tracking: -0.01em;
 }
 
@@ -271,7 +271,7 @@
   --lq-cta: #2e2e2e;
   --lq-cta-hover: #1e1e1e;
   --lq-on-cta: #e6e4d7;
-  --lq-glass: rgb(244 239 228 / 0.86);
+  --lq-glass: rgb(244 239 228 / 0.96);
   --lq-tracking: -0.01em;
 }
 :root[data-theme="zen-linen"] [data-lq="title"] {
@@ -379,7 +379,7 @@
   --lq-cta: #0d0d0d;
   --lq-cta-hover: #272727;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-glass: rgb(255 255 255 / 0.96);
   --lq-tracking: 0;
 }
 :root[data-theme="render"] .font-serif {
@@ -495,7 +495,7 @@
   --lq-cta: #2576eb;
   --lq-cta-hover: #1a5fb8;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-glass: rgb(255 255 255 / 0.96);
   --lq-tracking: 0;
 }
 :root[data-theme="things"] {
@@ -606,7 +606,7 @@
   --lq-cta: #1253ff;
   --lq-cta-hover: #2a64ff;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgb(35 36 38 / 0.86);
+  --lq-glass: rgb(35 36 38 / 0.96);
   --lq-tracking: -0.01em;
 }
 :root[data-theme="splice"] {
@@ -719,7 +719,7 @@
   --lq-cta: #f7be00;
   --lq-cta-hover: #ffcc29;
   --lq-on-cta: #0d0021;
-  --lq-glass: rgb(5 1 13 / 0.86);
+  --lq-glass: rgb(5 1 13 / 0.96);
   --lq-tracking: 0;
 }
 :root[data-theme="flighty"] {
@@ -833,7 +833,7 @@
   --lq-cta: #171717;
   --lq-cta-hover: #262626;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-glass: rgb(255 255 255 / 0.96);
   --lq-tracking: -0.006em;
 }
 :root[data-theme="campsite"] {
@@ -946,7 +946,7 @@
   --lq-cta: #0075de;
   --lq-cta-hover: #005bab;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-glass: rgb(255 255 255 / 0.96);
   --lq-tracking: -0.005em;
 }
 :root[data-theme="notion"] {
@@ -1061,7 +1061,7 @@
   --lq-cta: #0071E3;
   --lq-cta-hover: #0060C2;
   --lq-on-cta: #FFFFFF;
-  --lq-glass: rgb(255 255 255 / 0.86);
+  --lq-glass: rgb(255 255 255 / 0.96);
   --lq-tracking: -0.005em;
 }
 :root[data-theme="mind"] {
@@ -1176,7 +1176,7 @@
   --lq-cta: #0071E3;
   --lq-cta-hover: #2B8CF0;
   --lq-on-cta: #FFFFFF;
-  --lq-glass: rgb(31 33 38 / 0.86);
+  --lq-glass: rgb(31 33 38 / 0.96);
   --lq-tracking: -0.005em;
 }
 :root[data-theme="mind-dark"] {
