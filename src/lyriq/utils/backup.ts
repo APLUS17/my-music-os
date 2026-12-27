@@ -11,6 +11,8 @@ import { toStoredWorkspace, rehydrateSessions, type LoadedWorkspace, type Stored
  */
 
 const MAGIC = 'LYRIQBK1';
+/** The header is only song text and a blob list, so even a huge library stays far below this. */
+const MAX_HEADER_BYTES = 64 * 1024 * 1024;
 const FORMAT = 'lyriq-backup';
 
 interface BackupHeader {
@@ -48,7 +50,7 @@ export async function parseBackup(file: Blob): Promise<LoadedWorkspace> {
   if (head.length < MAGIC.length + 4 || new TextDecoder().decode(head.slice(0, MAGIC.length)) !== MAGIC) throw bad();
   const headerLen = new DataView(head.buffer).getUint32(MAGIC.length);
   const headerStart = MAGIC.length + 4;
-  if (headerStart + headerLen > file.size) throw bad();
+  if (headerLen > MAX_HEADER_BYTES || headerStart + headerLen > file.size) throw bad();
 
   let header: BackupHeader;
   try {
@@ -58,9 +60,14 @@ export async function parseBackup(file: Blob): Promise<LoadedWorkspace> {
   }
   if (header.format !== FORMAT || header.version !== 1 || !header.workspace || !Array.isArray(header.workspace.sessions)) throw bad();
 
+  if (header.blobs !== undefined && !Array.isArray(header.blobs)) throw bad();
+
   const blobs = new Map<string, Blob>();
   let offset = headerStart + headerLen;
   for (const b of header.blobs ?? []) {
+    // A bad entry (negative or fractional size, odd key, non-audio type) means the file was edited or is not ours.
+    if (!b || typeof b.key !== 'string' || !Number.isSafeInteger(b.size) || b.size < 0) throw bad();
+    if (typeof b.type !== 'string' || (b.type !== '' && !b.type.startsWith('audio/') && b.type !== 'video/mp4' && b.type !== 'application/octet-stream')) throw bad();
     if (offset + b.size > file.size) throw new Error('This backup is cut short. Try exporting it again.');
     blobs.set(b.key, file.slice(offset, offset + b.size, b.type));
     offset += b.size;
