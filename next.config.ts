@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: '/launch', destination: '/launch/index.html' }];
   },
+  // Lets src/app/global-not-found.tsx answer unknown addresses (LYRIQ's layout lives in a route group).
+  experimental: { globalNotFound: true },
   async redirects() {
     if (classicOn) return [];
     return [
