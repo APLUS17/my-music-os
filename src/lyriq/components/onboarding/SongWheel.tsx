@@ -190,6 +190,16 @@ export default function SongWheel({ bend = BEND }: { bend?: number }) {
     let cleanup = () => {};
 
     (async () => {
+      // The wheel is decoration and Three.js is ~700 KB. Let the heading and buttons paint first,
+      // and skip the 3D scene on Data Saver or a very slow connection (the buttons still work).
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      if (conn?.saveData || conn?.effectiveType === 'slow-2g' || conn?.effectiveType === '2g') return;
+      await new Promise<void>(resolve => {
+        const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+        if (ric) ric(() => resolve(), { timeout: 1500 });
+        else window.setTimeout(resolve, 600);
+      });
+      if (dead) return;
       const THREE = await import('three');
       if (dead) return;
       const { w, h: H, reserve } = stage;
