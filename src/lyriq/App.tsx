@@ -29,6 +29,7 @@ import { markRepeatedLyricsAsHook } from './utils/structure';
 import {
   createImmediateBeat,
   createStarterBeats,
+  createStarterBeatsWhenIdle,
   decodeBeatFile,
   pickNameTempo,
   resolveLocalBeatArrangement,
@@ -235,6 +236,7 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
+    let cancelStarters: (() => void) | undefined;
     loadWorkspace()
       .then(loaded => {
         if (cancelled) return;
@@ -265,9 +267,10 @@ export default function App() {
           }
 
           const active = restored.find(s => s.id === restoredActive) ?? restored[0];
-          const initialBeats = restoredBeats.length > 0 ? restoredBeats : createStarterBeats();
+          // Starter beats are synthesized a little after the first screen, not during boot.
+          if (restoredBeats.length === 0) cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
           setSessions(restored);
-          setBeats(initialBeats);
+          setBeats(restoredBeats);
           setActiveSessionId(active.id);
           setSections(active.sections);
           setImportedBeat(active.importedBeat);
@@ -280,7 +283,7 @@ export default function App() {
           if (readHomePrefs().layout === 'piles' && !isUntouchedBlankSong(active)) setViewMode('studio');
         } else {
           markAudioWiped();
-          setBeats(createStarterBeats());
+          cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
         }
         setHydrated(true);
       })
@@ -291,7 +294,7 @@ export default function App() {
           showNotice('Could not read saved songs in this browser.', 'error');
         }
       });
-    return () => { cancelled = true; };
+    return () => { cancelled = true; cancelStarters?.(); };
   }, [showNotice]);
 
   useEffect(() => {
