@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import {
   BlobUrlRegistry,
   beatBlobKey,
+  freezeBlobPruning,
+  isBlobPruningFrozen,
+  keysToPrune,
+  rehydrateSessions,
+  resetBlobPruningFreeze,
   takeBlobKey,
 } from '../utils/storage';
 
@@ -144,4 +149,33 @@ test('clear revokes all remaining URLs and empties the registry', () => {
   assert.equal(registry.has(beatBlobKey('b1')), false);
   assert.equal(registry.has(takeBlobKey('t1')), false);
   assert.deepEqual(new Set(revoked), new Set([u1, u2, u3]));
+});
+
+test('keysToPrune removes unreferenced audio, but nothing while recovering from unreadable data', () => {
+  const referenced = new Set(['take:a']);
+  assert.deepEqual(keysToPrune(['take:a', 'take:old'], referenced, false), ['take:old']);
+  assert.deepEqual(keysToPrune(['take:a', 'take:old'], referenced, true), []);
+});
+
+test('one unreadable song is skipped, the rest are restored, and audio pruning is frozen', () => {
+  resetBlobPruningFreeze();
+  const good = { id: 'good', title: 'Good', bpm: 90, importedBeat: null, sections: [{ id: 's1', type: 'verse', text: 'hi', voiceNotes: [] }] };
+  const broken = { id: 'broken', title: 'Broken', bpm: 90, importedBeat: null, sections: null };
+  const restored = rehydrateSessions({
+    workspace: { version: 1, activeSessionId: 'broken', sessions: [broken, good], beats: [], savedAt: 1 } as never,
+    blobs: new Map(),
+  });
+  assert.deepEqual(restored.sessions.map(s => s.id), ['good']);
+  assert.equal(restored.activeSessionId, 'good');
+  assert.equal(isBlobPruningFrozen(), true);
+  resetBlobPruningFreeze();
+});
+
+test('a library with nothing readable throws instead of silently starting empty', () => {
+  resetBlobPruningFreeze();
+  const broken = { id: 'broken', title: 'Broken', bpm: 90, importedBeat: null, sections: null };
+  assert.throws(() => rehydrateSessions({ workspace: { version: 1, activeSessionId: 'broken', sessions: [broken], beats: [], savedAt: 1 } as never, blobs: new Map() }));
+  freezeBlobPruning();
+  assert.equal(isBlobPruningFrozen(), true);
+  resetBlobPruningFreeze();
 });
