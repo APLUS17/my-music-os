@@ -44,10 +44,19 @@ export function geminiKey(): string {
     return process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY || '';
 }
 
+/**
+ * Embeddings send song text to Google, and nothing in the app shows the result yet (Songbooks is hidden),
+ * so they are opt-in: a Gemini key alone is not enough. Set ENABLE_EMBEDDINGS=1 once Songbooks ships
+ * and /privacy says so.
+ */
+export function embeddingsEnabled(): boolean {
+    return process.env.ENABLE_EMBEDDINGS === '1' && Boolean(geminiKey());
+}
+
 /** What this deployment can do. Transcription (Groq) and embeddings (Gemini); the rest stay local. */
 export function serverFeatures() {
     const transcription = Boolean(groqKey());
-    return { transcription, arrangement: false, suggestions: false, embeddings: Boolean(geminiKey()) };
+    return { transcription, arrangement: false, suggestions: false, embeddings: embeddingsEnabled() };
 }
 
 export function decodeBase64Utf8(b64: string | null): string {
