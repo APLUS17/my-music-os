@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
 
 interface BottomSheetProps {
   open: boolean;
@@ -22,12 +23,15 @@ export default function BottomSheet({
 }: BottomSheetProps) {
   // The sheet is dragged by its header only (handle or title row), so the list inside can scroll freely.
   const dragControls = useDragControls();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, sheetRef, onClose);
   return (
     <AnimatePresence>
       {open ? (
         <>
           <motion.div
             key="scrim"
+            aria-hidden
             className="fixed inset-0 z-[60] bg-[rgb(0_0_0/0.5)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -36,6 +40,7 @@ export default function BottomSheet({
           />
           <motion.div
             key="sheet"
+            ref={sheetRef}
             role="dialog"
             aria-modal="true"
             aria-label={title}
@@ -51,9 +56,6 @@ export default function BottomSheet({
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
               if (info.offset.y > 80 || info.velocity.y > 500) onClose();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose();
             }}
           >
             <div
