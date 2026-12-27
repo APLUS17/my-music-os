@@ -162,11 +162,13 @@ export default function App() {
   const viewModeRef = useRef<'studio' | 'library'>('library');
   useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);
 
+  // The first blank song gets its own id, so a backup restored on a fresh browser can never collide with it.
+  const [firstSessionId] = useState(() => `session-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`);
   const [sessions, setSessions] = useState<SongSession[]>(() => {
     const now = Date.now();
     return [
       {
-        id: 'session-1',
+        id: firstSessionId,
         title: 'Untitled Track',
         isCustomTitle: false,
         updatedAt: 'Just now',
@@ -181,7 +183,7 @@ export default function App() {
   const [beats, setBeats] = useState<ImportedBeat[]>([]);
   const [isImportingLibraryBeat, setIsImportingLibraryBeat] = useState(false);
 
-  const [activeSessionId, setActiveSessionId] = useState<string>('session-1');
+  const [activeSessionId, setActiveSessionId] = useState<string>(firstSessionId);
   const [sections, setSections] = useState<SongSection[]>(() => sessions[0].sections);
   const [importedBeat, setImportedBeat] = useState<ImportedBeat | null>(null);
   const [bpm, setBpm] = useState<number>(120);
