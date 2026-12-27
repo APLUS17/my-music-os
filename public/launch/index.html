@@ -66,8 +66,8 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 @media(max-width:860px){
 .pgrid{grid-template-columns:1fr;gap:0;justify-content:stretch}.stp{align-items:center;text-align:center}.stp .sub{max-width:340px}
 .shot{order:-1}
-.js .shot{--h:min(44svh,400px);top:12px;margin:12px auto 0;order:-1}
-.js .stp{min-height:62svh;justify-content:flex-end;padding:0 0 6svh}
+.js .shot{--h:min(44svh,400px);top:12px;margin:12px auto 0;order:-1;box-shadow:0 0 0 100vmax #0c0c0e;clip-path:inset(-12px -100vmax -14px -100vmax)}
+.js .stp{min-height:46svh;justify-content:flex-start;padding:4svh 0 0}
 .stick{padding:40px 0}details p{margin-left:0}}
 @media(prefers-reduced-motion:reduce){h1 .x,.pill,.js .shot img,.js .stp,summary::after{transition:none}}
 </style></head><body>
@@ -111,7 +111,7 @@ var pin=document.getElementById('pin');document.documentElement.classList.add('j
 var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),cur=-1;
 function set(n){if(n===cur)return;cur=n;
 [caps,imgs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)})}
-function tick(){var ref=innerHeight*(innerWidth<=860?.8:.5),best=0,d=1e9;
+function tick(){var mob=innerWidth<=860,ref=mob?pin.querySelector('.shot').getBoundingClientRect().bottom+90:innerHeight*.5,best=0,d=1e9;
 for(var k=0;k<caps.length;k++){var h=caps[k].querySelector('h2').getBoundingClientRect(),m=Math.abs(h.top+h.height/2-ref);if(m<d){d=m;best=k}}
 set(best)}
 addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);tick();
