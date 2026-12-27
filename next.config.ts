@@ -5,6 +5,10 @@ import type { NextConfig } from "next";
 const classicOn = process.env.ENABLE_CLASSIC === '1';
 
 const nextConfig: NextConfig = {
+  // The static landing page lives in public/launch/. Serve it at /launch.
+  async rewrites() {
+    return [{ source: '/launch', destination: '/launch/index.html' }];
+  },
   async redirects() {
     if (classicOn) return [];
     return [
