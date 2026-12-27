@@ -642,7 +642,7 @@ function Header({
 
       {/* Subtle Floating Audio Upload Feedback Toast */}
       {uploadFeedback && (
-        <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 pointer-events-none animate-fadeIn">
+        <div className="fixed top-[calc(3.5rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
           <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-ios-sheet/95 text-white border border-amber-500/40 backdrop-blur-2xl text-xs font-mono">
             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
             <span className="font-medium text-amber-200">{uploadFeedback}</span>
