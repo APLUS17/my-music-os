@@ -1338,7 +1338,9 @@ function MasterPlaybackDock({
           className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 rounded-3xl bg-ios-sheet border border-ios-elevated/60 pt-2 pb-4 px-[18px] select-none"
         >
           {/* Tactile Swipe Handle (sole vertical drag initiator so touch waveform/buttons never conflict) */}
-          <div
+          <button
+            type="button"
+            aria-label="Minimize playback dock"
             onPointerDown={(e) => {
               if (!isRecording && !isCountingDown) {
                 dragControls.start(e);
@@ -1349,7 +1351,7 @@ function MasterPlaybackDock({
             title="Swipe up for lyrics, down to minimize (Esc)"
           >
             <div className="w-10 h-[5px] rounded-full bg-white/[0.22] group-hover:bg-white/50 group-active:bg-white/70 transition-colors" />
-          </div>
+          </button>
 
           {settingsPanel}
 

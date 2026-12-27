@@ -4,8 +4,20 @@ import { buildLinesFromWhisper, type WhisperResponse } from '@/lib/server/whispe
 
 export const maxDuration = 60;
 
-/** Largest audio body accepted (a 16 kHz mono WAV is ~1.9 MB per minute). */
-const MAX_AUDIO_BYTES = 12_000_000;
+/**
+ * Largest audio body accepted. Vercel rejects request bodies over 4.5 MB before this code runs, so
+ * anything above that is never seen; the cap stays just under it (a 16 kHz mono WAV is ~1.9 MB per minute).
+ */
+const MAX_AUDIO_BYTES = 4_400_000;
+/** RIFF header (12) + fmt chunk (24) + data chunk header (8). Anything shorter is not a real WAV. */
+const MIN_WAV_BYTES = 44;
+
+/** True when the bytes start like a WAV file: "RIFF" .... "WAVE". */
+function looksLikeWav(bytes: Uint8Array): boolean {
+    if (bytes.length < MIN_WAV_BYTES) return false;
+    const tag = (at: number) => String.fromCharCode(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
+    return tag(0) === 'RIFF' && tag(8) === 'WAVE';
+}
 const GROQ_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const GROQ_MODEL = 'whisper-large-v3-turbo';
 
@@ -15,15 +27,23 @@ const GROQ_MODEL = 'whisper-large-v3-turbo';
  * Response: `{ lines: [{ text, startSec, endSec }] }`.
  */
 export async function POST(req: NextRequest) {
-    const limited = rateLimit(req);
+    // A short burst limit, plus an hourly one so a slow script can't run all day on one address.
+    const limited = rateLimit(req) ?? rateLimit(req, 240, 3_600_000, Date.now(), 'hour');
     if (limited) return limited;
 
     const apiKey = groqKey();
     if (!apiKey) return jsonError(503, 'ai_unavailable', 'Transcription is not configured on this server.');
 
+    // Refuse an oversized upload before reading it into memory.
+    const declared = Number(req.headers.get('content-length'));
+    if (Number.isFinite(declared) && declared > MAX_AUDIO_BYTES) return jsonError(413, 'audio_too_large', 'Take is too long to transcribe.');
+
     const audio = await req.arrayBuffer();
     if (audio.byteLength === 0) return jsonError(400, 'bad_request', 'Missing audio data.');
     if (audio.byteLength > MAX_AUDIO_BYTES) return jsonError(413, 'audio_too_large', 'Take is too long to transcribe.');
+    if (!looksLikeWav(new Uint8Array(audio, 0, Math.min(audio.byteLength, MIN_WAV_BYTES)))) {
+        return jsonError(415, 'unsupported_audio', 'Send a WAV recording.');
+    }
 
     const durationRaw = Number(req.headers.get('x-audio-duration-sec'));
     const durationSec = Number.isFinite(durationRaw) && durationRaw > 0 ? Math.min(durationRaw, 3600) : null;
@@ -66,7 +86,12 @@ export async function POST(req: NextRequest) {
         return jsonError(res.status >= 500 ? 503 : 502, 'service_busy', 'The transcription service is busy. Try again in a moment.');
     }
 
-    const data = (await res.json()) as WhisperResponse;
+    let data: WhisperResponse;
+    try {
+        data = (await res.json()) as WhisperResponse;
+    } catch {
+        return jsonError(502, 'bad_upstream', 'The transcription service sent back something unreadable. Try again.');
+    }
     const groqMs = Date.now() - groqStart;
     // Visible in the browser's Network panel (Timing tab) and readable by the client, so take latency can be measured on real phones.
     return NextResponse.json(

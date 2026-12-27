@@ -40,6 +40,22 @@ export interface LoadedWorkspace {
 /** Blob keys already written, so unchanged audio isn't rewritten on every save. */
 const persistedBlobKeys = new Set<string>();
 
+/**
+ * Set when saved data existed but could not be fully read (damaged record, unknown version, a song skipped).
+ * While set, saving never deletes audio that the current workspace doesn't mention: that audio may belong
+ * to the songs we couldn't read, and deleting it would make the damage permanent.
+ */
+let pruneFrozen = false;
+export function freezeBlobPruning(): void { pruneFrozen = true; }
+export function isBlobPruningFrozen(): boolean { return pruneFrozen; }
+/** Test hook. */
+export function resetBlobPruningFreeze(): void { pruneFrozen = false; }
+
+/** Which stored audio keys a save may delete: the ones nothing refers to, unless pruning is frozen. */
+export function keysToPrune(existing: string[], referenced: { has(key: string): boolean }, frozen: boolean): string[] {
+  return frozen ? [] : existing.filter(k => !referenced.has(k));
+}
+
 export function beatBlobKey(beatId: string): string {
   return `beat:${beatId}`;
 }
@@ -163,6 +179,36 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
+/** Audio is normally stored as a Blob; some browsers need the `{ data, type }` fallback form. Reads both. */
+function asBlob(value: unknown): Blob | undefined {
+  if (!value) return undefined;
+  if (value instanceof Blob) return value;
+  const v = value as { data?: unknown; type?: unknown };
+  if (v.data instanceof ArrayBuffer) return new Blob([v.data], { type: typeof v.type === 'string' ? v.type : '' });
+  return undefined;
+}
+
+/** Writes one audio blob in its own transaction. Tries a Blob first, then an ArrayBuffer copy (WebKit can refuse Blobs). */
+async function putAudio(db: IDBDatabase, key: string, blob: Blob): Promise<boolean> {
+  try {
+    const tx = db.transaction(BLOB_STORE, 'readwrite');
+    tx.objectStore(BLOB_STORE).put(blob, key);
+    await done(tx);
+    return true;
+  } catch {
+    try {
+      const data = await blob.arrayBuffer();
+      const tx = db.transaction(BLOB_STORE, 'readwrite');
+      tx.objectStore(BLOB_STORE).put({ data, type: blob.type }, key);
+      await done(tx);
+      return true;
+    } catch (err) {
+      console.warn('Could not save one audio file:', key, err);
+      return false;
+    }
+  }
+}
+
 /** Returns the saved workspace and its audio, or null if nothing is stored (or storage is unavailable). */
 export async function loadWorkspace(): Promise<LoadedWorkspace | null> {
   let db: IDBDatabase;
@@ -174,14 +220,17 @@ export async function loadWorkspace(): Promise<LoadedWorkspace | null> {
   try {
     const tx = db.transaction([META_STORE, BLOB_STORE], 'readonly');
     const workspace = (await request(tx.objectStore(META_STORE).get(WORKSPACE_KEY))) as StoredWorkspace | undefined;
-    if (!workspace || workspace.version !== SCHEMA_VERSION || !Array.isArray(workspace.sessions) || workspace.sessions.length === 0) {
+    if (!workspace) return null;
+    if (workspace.version !== SCHEMA_VERSION || !Array.isArray(workspace.sessions) || workspace.sessions.length === 0) {
+      // Something is stored but we can't use it: keep its audio until the person decides.
+      freezeBlobPruning();
       return null;
     }
     const blobStore = tx.objectStore(BLOB_STORE);
     const keys = (await request(blobStore.getAllKeys())) as string[];
     const blobs = new Map<string, Blob>();
     for (const key of keys) {
-      const blob = (await request(blobStore.get(key))) as Blob | undefined;
+      const blob = asBlob(await request(blobStore.get(key)));
       if (blob) {
         blobs.set(key, blob);
         persistedBlobKeys.add(key);
@@ -190,6 +239,7 @@ export async function loadWorkspace(): Promise<LoadedWorkspace | null> {
     return { workspace, blobs };
   } catch (err) {
     console.warn('Could not read saved songs:', err);
+    freezeBlobPruning();
     return null;
   } finally {
     db.close();
@@ -239,7 +289,7 @@ export function rehydrateSessions({ workspace, blobs }: LoadedWorkspace): {
     if (hydrated) beatsMap.set(hydrated.id, hydrated);
   }
 
-  const sessions = workspace.sessions.map((s): SongSession => {
+  const hydrate = (s: StoredSession): SongSession => {
     const beat = rehydrateBeat(s.importedBeat);
     if (beat && !beatsMap.has(beat.id)) {
       beatsMap.set(beat.id, beat);
@@ -256,7 +306,21 @@ export function rehydrateSessions({ workspace, blobs }: LoadedWorkspace): {
         }),
       })),
     };
-  });
+  };
+
+  // One damaged song must not take the whole library down: restore the rest and keep the damaged one's audio.
+  const sessions: SongSession[] = [];
+  let skipped = 0;
+  for (const stored of workspace.sessions) {
+    try {
+      sessions.push(hydrate(stored));
+    } catch (err) {
+      skipped += 1;
+      console.warn('Skipped an unreadable song:', stored?.id, err);
+    }
+  }
+  if (skipped > 0) freezeBlobPruning();
+  if (sessions.length === 0) throw new Error('No readable songs in this backup or workspace.');
 
   const active = sessions.some(s => s.id === workspace.activeSessionId) ? workspace.activeSessionId : sessions[0].id;
   return { sessions, activeSessionId: active, beats: Array.from(beatsMap.values()) };
@@ -316,24 +380,35 @@ export async function saveWorkspace(
   try {
     const existingKeys = (await request(db.transaction(BLOB_STORE, 'readonly').objectStore(BLOB_STORE).getAllKeys())) as string[];
 
-    const tx = db.transaction([META_STORE, BLOB_STORE], 'readwrite');
-    const blobStore = tx.objectStore(BLOB_STORE);
-    const written: string[] = [];
+    // 1. Audio first, one file per transaction, so a file the browser refuses can't take the lyrics down with it.
+    const failed: string[] = [];
     for (const [key, blob] of referenced) {
-      if (!persistedBlobKeys.has(key) || !existingKeys.includes(key)) {
-        blobStore.put(blob, key);
-        written.push(key);
+      if (persistedBlobKeys.has(key) && existingKeys.includes(key)) continue;
+      if (await putAudio(db, key, blob)) persistedBlobKeys.add(key);
+      else failed.push(key);
+    }
+
+    // 2. The songs and lyrics always get saved, even if some audio could not be.
+    const metaTx = db.transaction(META_STORE, 'readwrite');
+    metaTx.objectStore(META_STORE).put(workspace, WORKSPACE_KEY);
+    await done(metaTx);
+
+    // 3. Only now remove audio nothing refers to (and never while recovering from unreadable data).
+    const doomed = keysToPrune(existingKeys, referenced, pruneFrozen);
+    if (doomed.length) {
+      try {
+        const tx = db.transaction(BLOB_STORE, 'readwrite');
+        for (const key of doomed) {
+          tx.objectStore(BLOB_STORE).delete(key);
+          persistedBlobKeys.delete(key);
+        }
+        await done(tx);
+      } catch (err) {
+        console.warn('Could not clean up old audio:', err); // harmless: tried again on the next save
       }
     }
-    for (const key of existingKeys) {
-      if (!referenced.has(key)) {
-        blobStore.delete(key);
-        persistedBlobKeys.delete(key);
-      }
-    }
-    tx.objectStore(META_STORE).put(workspace, WORKSPACE_KEY);
-    await done(tx);
-    written.forEach(k => persistedBlobKeys.add(k));
+
+    if (failed.length) throw new Error(`${failed.length} audio file(s) could not be saved`);
   } finally {
     db.close();
   }

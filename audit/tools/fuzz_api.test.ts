@@ -12,6 +12,7 @@ describe('Phase 2 API Input Fuzzing (isolated, mocked upstream)', () => {
     resetRateLimits();
     process.env.GROQ_API_KEY = 'gsk_test_mock_only_never_sent';
     process.env.GEMINI_API_KEY = 'AIza_test_mock_only_never_sent';
+    process.env.ENABLE_EMBEDDINGS = '1'; // embeddings are opt-in now (see apiGuard.embeddingsEnabled)
   });
 
   afterEach(() => {
