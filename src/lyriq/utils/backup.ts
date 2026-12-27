@@ -1,4 +1,5 @@
 import type { ImportedBeat, SongSession } from '../types';
+import { isUntouchedBlankSong } from './onboarding';
 import { toStoredWorkspace, rehydrateSessions, type LoadedWorkspace, type StoredWorkspace } from './storage';
 
 /**
@@ -67,16 +68,48 @@ export async function parseBackup(file: Blob): Promise<LoadedWorkspace> {
   return { workspace: header.workspace, blobs };
 }
 
-/** Adds the songs and beats of a backup to what is already here. Anything with the same id is kept as it is. */
+/** True when two songs with the same id are the same song (same creation time, or same title and words). */
+function looksLikeSameSong(a: SongSession, b: SongSession): boolean {
+  if (a.createdAt !== undefined && b.createdAt !== undefined) return a.createdAt === b.createdAt;
+  const words = (s: SongSession) => s.sections.map(sec => sec.text).join('\n');
+  return a.title === b.title && words(a) === words(b);
+}
+
+function freshId(base: string, taken: Set<string>): string {
+  let id = '';
+  do {
+    id = `${base}-restored-${Math.random().toString(36).slice(2, 8)}`;
+  } while (taken.has(id));
+  return id;
+}
+
+/**
+ * Adds the songs and beats of a backup to what is already here.
+ * A song that is already here (same id, same song) is kept as it is. A different song that happens to
+ * share an id, like the blank "Untitled Track" every fresh browser starts with, is restored under a new id.
+ */
 export function mergeBackup(
   loaded: LoadedWorkspace,
   existingSessions: SongSession[],
   existingBeats: ImportedBeat[]
 ): { sessions: SongSession[]; beats: ImportedBeat[]; addedSongs: number } {
   const restored = rehydrateSessions(loaded);
-  const haveSession = new Set(existingSessions.map(s => s.id));
+  const existingById = new Map(existingSessions.map(s => [s.id, s]));
+  const taken = new Set(existingById.keys());
   const haveBeat = new Set(existingBeats.map(b => b.id));
-  const newSessions = restored.sessions.filter(s => !haveSession.has(s.id));
+  const newSessions: SongSession[] = [];
+  for (const s of restored.sessions) {
+    const here = existingById.get(s.id);
+    if (!here) {
+      newSessions.push(s);
+      taken.add(s.id);
+    } else if (isUntouchedBlankSong(here) || !looksLikeSameSong(here, s)) {
+      if (isUntouchedBlankSong(s)) continue; // nothing to restore
+      const id = freshId(s.id, taken);
+      taken.add(id);
+      newSessions.push({ ...s, id });
+    }
+  }
   const newBeats = restored.beats.filter(b => !haveBeat.has(b.id));
   return {
     sessions: [...existingSessions, ...newSessions],

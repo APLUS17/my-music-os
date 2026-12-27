@@ -48,4 +48,32 @@ describe('backup file', () => {
     expect(merged.sessions.map(s => s.id)).toEqual(['a', 'b']);
     expect(merged.addedSongs).toBe(1);
   });
+
+  it('keeps the first song when restoring onto a fresh browser that already has a blank song with the same id', async () => {
+    const mine = song('session-1', true);
+    const blank = { ...song('session-1'), title: 'Untitled Track', sections: [{ ...song('x').sections[0], text: '' }] } as SongSession;
+    const loaded = await parseBackup(buildBackup([mine], 'session-1', []));
+    const merged = mergeBackup(loaded, [blank], []);
+    expect(merged.addedSongs).toBe(1);
+    const restored = merged.sessions.find(s => s.id !== 'session-1')!;
+    expect(restored.sections[0].text).toBe('hello');
+    expect(restored.sections[0].voiceNotes).toHaveLength(1);
+  });
+
+  it('does not duplicate a song that is already here', async () => {
+    const a = { ...song('a'), createdAt: 111 } as SongSession;
+    const loaded = await parseBackup(buildBackup([a], 'a', []));
+    const merged = mergeBackup(loaded, [a], []);
+    expect(merged.sessions).toHaveLength(1);
+    expect(merged.addedSongs).toBe(0);
+  });
+
+  it('restores a different song that shares an id with one already here, under a new id', async () => {
+    const theirs = { ...song('a'), createdAt: 111 } as SongSession;
+    const mine = { ...song('a'), createdAt: 222, title: 'Other' } as SongSession;
+    const loaded = await parseBackup(buildBackup([theirs], 'a', []));
+    const merged = mergeBackup(loaded, [mine], []);
+    expect(merged.sessions).toHaveLength(2);
+    expect(new Set(merged.sessions.map(s => s.id)).size).toBe(2);
+  });
 });
