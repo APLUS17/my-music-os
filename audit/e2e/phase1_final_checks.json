@@ -1,0 +1,51 @@
+[
+  {
+    "flow": "F6-Transcription",
+    "case": "mic-denied-full",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "at_500ms='Untitled Track | VERSE | Add beat | Record | No microphone found. Connect one and try again.' | at_3700ms='Untitled Track | VERSE | Add beat | Record | No microphone found. Connect one and try again.'"
+  },
+  {
+    "flow": "F9-DeleteUndo",
+    "case": "delete-confirm-undo-gone",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "share=True, 2tap_confirm=True, undo_toast=True, restored=True, gone_after_reload=True"
+  },
+  {
+    "flow": "F10-RoutesAndSettings",
+    "case": "settings-rhymes-karaoke-routes-404",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "settings=True, theme=default->linear, rhyme_ctrl=False, karaoke=False, privacy=True, player=True, 404=404(homeLink=False), classic=True, mc=True"
+  },
+  {
+    "flow": "F11-ServiceWorker",
+    "case": "version-bump-drops-old-caches",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "before=['lyriq-shell-v2', 'lyriq-assets-v2'], after=['lyriq-shell-v2', 'lyriq-assets-v2'], api_cached=False, old_dropped=False"
+  },
+  {
+    "flow": "F-CrossDevice",
+    "case": "smoke-pixel7",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "typed=True"
+  },
+  {
+    "flow": "F-CrossDevice",
+    "case": "smoke-desktop",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "typed=True"
+  },
+  {
+    "flow": "F-WebKit",
+    "case": "safari-standin-full-smoke",
+    "browser": "webkit",
+    "status": "FAIL",
+    "detail": "empty=True, wav=True, persisted=False, classic_redir=True, privacy=True"
+  }
+]

@@ -1,0 +1,254 @@
+[
+  {
+    "flow": "F1-Onboarding",
+    "case": "happy-walkthrough",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "pick_visible=True, disabled_before=True, enabled_after=True, console_errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F1-Onboarding",
+    "case": "skip-to-empty-home",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "empty_home=True, add_visible=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F2-CreateEdit",
+    "case": "exception",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "Locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Add\")\n    - locator resolved to <button type=\"button\" aria-haspopup=\"menu\" aria-expanded=\"false\" class=\"inline-flex min-h-[52px] px-7 items-center gap-2 rounded-full bg-[var(--lq-accent-strong,var(--lq-accent))] text-[15px] font-semibold text-[var(--lq-on-cta)] shadow-lg transition-transform active:scale-95 cursor-pointer\">\u2026</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <span class=\"block truncate font-medium\">Solar Flare</span> from <div role=\"dialog\" aria-modal=\"true\" aria-label=\"Start from a beat\" class=\"fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[88svh] w-full max-w-md flex-col rounded-t-3xl border border-b-0 border-[var(--lq-keyline)] bg-[var(--lq-surface)] px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <span class=\"block truncate font-medium\">Solar Flare</span> from <div role=\"dialog\" aria-modal=\"true\" aria-label=\"Start from a beat\" class=\"fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[88svh] w-full max-w-md flex-col rounded-t-3xl border border-b-0 border-[var(--lq-keyline)] bg-[var(--lq-surface)] px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    19 \u00d7 waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <span class=\"block truncate font-medium\">Solar Flare</span> from <div role=\"dialog\" aria-modal=\"true\" aria-label=\"Start from a beat\" class=\"fixed inset-x-0 bottom-0 z-[61] mx-auto flex max-h-[88svh] w-full max-w-md flex-col rounded-t-3xl border border-b-0 border-[var(--lq-keyline)] bg-[var(--lq-surface)] px-3 pt-2 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl\">\u2026</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "errors": []
+  },
+  {
+    "flow": "F3-BeatImport",
+    "case": "valid-formats-wav-mp3-m4a-22mb",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "wav=True, mp3=True, m4a=True, 22mb=True, played=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F3-BeatImport",
+    "case": "failure-zero-corrupt-faketext",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "zero_rejected=True, corrupt_rejected=True, fake_rejected=True, WIPED_PREVIOUS_GOOD_BEAT=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F4-BeatSectioning",
+    "case": "3-beats-worker-sectioning",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "beat-120bpm-trap.wav: sections=6, maxRafGap=167ms, hdr='Untitled Track beat-120bpm-trap' | beat-95bpm-boom.wav: sections=5, maxRafGap=167ms, hdr='Untitled Track beat-95bpm-boom' | beat-140bpm-half.wav: sections=5, maxRafGap=183ms, hdr='Untitled Track beat-140bpm-half' (maxFrameGap=183ms)",
+    "errors": []
+  },
+  {
+    "flow": "F5-RecordTake",
+    "case": "record-over-beat-chip-popup-sync",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "take_chip=True, timed_popup=True, sync_panel=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F6-Transcription",
+    "case": "exception",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "status: expected integer, got object",
+    "errors": []
+  },
+  {
+    "flow": "F7-Persistence",
+    "case": "reload-offline-sw-two-tabs",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "sw_active=True, reload_ok=True, offline_reload_ok=True, two_tab_silent_clobber=False, errs=11",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+      "console.error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED"
+    ]
+  },
+  {
+    "flow": "F7-Persistence",
+    "case": "indexeddb-blocked-private-mode",
+    "browser": "chromium",
+    "status": "PASS",
+    "detail": "renders=True, can_type=True, warns_user_save_failed=True, console_errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F8-BackupRestore",
+    "case": "export-wipe-restore-roundtrip",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "backup_bytes=1734902, restored_home=True, lyric_exact=False, beat_survived=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F8-BackupRestore",
+    "case": "corrupt-and-malformed-backups",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "corrupt_rejected=True, neg_blob_size_accepted=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F9-DeleteUndo",
+    "case": "exception",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "Locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locator(\"button:has-text('Delete')\").first\n    - locator resolved to <button type=\"button\" class=\"sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-0 focus-visible:rounded-[10px] focus-visible:outline-2 focus-visible:outline-[var(--lq-accent)]\">Open Song to delete and undo</button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"fixed inset-0 z-[60] bg-[rgb(0_0_0/0.5)]\"></div> intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"fixed inset-0 z-[60] bg-[rgb(0_0_0/0.5)]\"></div> intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    19 \u00d7 waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"fixed inset-0 z-[60] bg-[rgb(0_0_0/0.5)]\"></div> intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "errors": []
+  },
+  {
+    "flow": "F10-RoutesAndSettings",
+    "case": "exception",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "Locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"Close\").first\n    - locator resolved to <button type=\"button\" aria-label=\"Close settings\" class=\"lq-no-press lq-backdrop-in absolute inset-0 bg-black/60 cursor-default\"></button>\n  - attempting click action\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"grid grid-cols-2 gap-2\">\u2026</div> from <div class=\"lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n    - waiting 20ms\n    2 \u00d7 waiting for element to be visible, enabled and stable\n      - element is visible, enabled and stable\n      - scrolling into view if needed\n      - done scrolling\n      - <div class=\"grid grid-cols-2 gap-2\">\u2026</div> from <div class=\"lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]\">\u2026</div> subtree intercepts pointer events\n    - retrying click action\n      - waiting 100ms\n    19 \u00d7 waiting for element to be visible, enabled and stable\n       - element is visible, enabled and stable\n       - scrolling into view if needed\n       - done scrolling\n       - <div class=\"grid grid-cols-2 gap-2\">\u2026</div> from <div class=\"lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]\">\u2026</div> subtree intercepts pointer events\n     - retrying click action\n       - waiting 500ms\n",
+    "errors": []
+  },
+  {
+    "flow": "F11-ServiceWorker",
+    "case": "cache-hygiene-and-version-bump",
+    "browser": "chromium",
+    "status": "FAIL",
+    "detail": "active=activated, api_cached=False, old_v2_dropped_on_v3=False, caches_after=['lyriq-shell-v2', 'lyriq-assets-v2']",
+    "errors": [
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED",
+      "console.error: Failed to load resource: net::ERR_FAILED"
+    ]
+  },
+  {
+    "flow": "F1-Onboarding",
+    "case": "webkit-clean-profile",
+    "browser": "webkit",
+    "status": "FAIL",
+    "detail": "get_started=True, empty_home=True, errs=5",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ]
+  },
+  {
+    "flow": "F2-F3-F7-WebKit",
+    "case": "create-import-wav-reload",
+    "browser": "webkit",
+    "status": "FAIL",
+    "detail": "wav_ok=True, persisted=False, errs=8",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ]
+  },
+  {
+    "flow": "F10-Routes",
+    "case": "webkit-classic-redirect-and-privacy",
+    "browser": "webkit",
+    "status": "FAIL",
+    "detail": "classic_redir=True, privacy=True, errs=13",
+    "errors": [
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "console.error: Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ]
+  }
+]

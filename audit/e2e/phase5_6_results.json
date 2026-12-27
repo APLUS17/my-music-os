@@ -1,0 +1,492 @@
+{
+  "viewports": {
+    "iphone-se": {
+      "onboarding": {
+        "clientWidth": 375,
+        "scrollWidth": 375,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 375,
+        "scrollWidth": 375,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 375,
+        "scrollWidth": 375,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "iphone-15": {
+      "onboarding": {
+        "clientWidth": 393,
+        "scrollWidth": 393,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 393,
+        "scrollWidth": 393,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 393,
+        "scrollWidth": 393,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      },
+      "privacy": {
+        "clientWidth": 393,
+        "scrollWidth": 393,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "a",
+            "label": "Back to LYRIQ",
+            "w": 87,
+            "h": 15,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      },
+      "player": {
+        "clientWidth": 393,
+        "scrollWidth": 393,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 3,
+        "smallTargets": [
+          {
+            "sel": "button",
+            "label": "Simple",
+            "w": 79,
+            "h": 36,
+            "hit44": false
+          },
+          {
+            "sel": "button",
+            "label": "CDX-2089",
+            "w": 101,
+            "h": 36,
+            "hit44": false
+          },
+          {
+            "sel": "input[aria-label=\"Seek\"]",
+            "label": "Seek",
+            "w": 353,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "iphone-15-promax": {
+      "onboarding": {
+        "clientWidth": 430,
+        "scrollWidth": 430,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 430,
+        "scrollWidth": 430,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 430,
+        "scrollWidth": 430,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "android-360": {
+      "onboarding": {
+        "clientWidth": 360,
+        "scrollWidth": 360,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 360,
+        "scrollWidth": 360,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 360,
+        "scrollWidth": 360,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "ipad-portrait": {
+      "onboarding": {
+        "clientWidth": 768,
+        "scrollWidth": 768,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 768,
+        "scrollWidth": 768,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 768,
+        "scrollWidth": 768,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "desktop-1280": {
+      "onboarding": {
+        "clientWidth": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      },
+      "privacy": {
+        "clientWidth": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "a",
+            "label": "Back to LYRIQ",
+            "w": 87,
+            "h": 15,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      },
+      "player": {
+        "clientWidth": 1280,
+        "scrollWidth": 1280,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 3,
+        "smallTargets": [
+          {
+            "sel": "button",
+            "label": "Simple",
+            "w": 78,
+            "h": 36,
+            "hit44": false
+          },
+          {
+            "sel": "button",
+            "label": "CDX-2089",
+            "w": 100,
+            "h": 36,
+            "hit44": false
+          },
+          {
+            "sel": "input[aria-label=\"Seek\"]",
+            "label": "Seek",
+            "w": 1240,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    },
+    "iphone-15-landscape": {
+      "onboarding": {
+        "clientWidth": 852,
+        "scrollWidth": 852,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "home_empty": {
+        "clientWidth": 852,
+        "scrollWidth": 852,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 0,
+        "smallTargets": [],
+        "unlabeledInteractive": []
+      },
+      "editor": {
+        "clientWidth": 852,
+        "scrollWidth": 852,
+        "horizontalOverflow": false,
+        "viewportMeta": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "overscrollBehavior": "none",
+        "smallTargetsCount": 1,
+        "smallTargets": [
+          {
+            "sel": "button[aria-label=\"Expand playback and waveform d\"]",
+            "label": "Expand playback and waveform dock",
+            "w": 85,
+            "h": 24,
+            "hit44": false
+          }
+        ],
+        "unlabeledInteractive": []
+      }
+    }
+  },
+  "axe": {
+    "onboarding": [],
+    "home_empty": [],
+    "editor": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 2,
+        "sampleTargets": [
+          ".py-1 > span",
+          ".absolute"
+        ],
+        "sampleSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.14 (foreground color: #6e6e73, background color: #000000, font size: 8.3pt (11px), font weight: normal). Ex"
+      }
+    ],
+    "home_populated": [],
+    "settings": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": 1,
+        "sampleTargets": [
+          ".bg-\\[rgb\\(var\\(--lq-accent-rgb\\)\\/0\\.1\\)\\] > .min-w-0 > .mt-0\\.5.tracking-wider.text-\\[11px\\]"
+        ],
+        "sampleSummary": "Fix any of the following:\n  Element has insufficient color contrast of 4.07 (foreground color: #86868b, background color: #1e2935, font size: 8.3pt (11px), font weight: normal). Ex"
+      }
+    ],
+    "settings_light": [],
+    "privacy": [],
+    "player": []
+  },
+  "edge_layouts": {
+    "long_rtl_emoji_overflow": false,
+    "font_130pct_overflow": false,
+    "keyboard_open_460px": {
+      "vpH": 460,
+      "taTop": 115,
+      "taBottom": 255,
+      "dockTop": 366,
+      "dockCoversTextareaTop": false
+    }
+  },
+  "keyboard_nav": {
+    "home_tab_stops": [
+      {
+        "tag": "BUTTON",
+        "label": "Show piles",
+        "outline": "auto 1px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Menu",
+        "outline": "auto 1px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add",
+        "outline": "auto 1px",
+        "boxShadow": true
+      },
+      {
+        "tag": "BODY",
+        "label": "LYRIQ\n\nYour ideas will show up",
+        "outline": "none 3px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Show piles",
+        "outline": "auto 1px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Menu",
+        "outline": "auto 1px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Add",
+        "outline": "auto 1px",
+        "boxShadow": true
+      },
+      {
+        "tag": "BODY",
+        "label": "LYRIQ\n\nYour ideas will show up",
+        "outline": "none 3px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Show piles",
+        "outline": "auto 1px",
+        "boxShadow": false
+      },
+      {
+        "tag": "BUTTON",
+        "label": "Menu",
+        "outline": "auto 1px",
+        "boxShadow": false
+      }
+    ]
+  }
+}

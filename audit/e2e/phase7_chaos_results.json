@@ -1,0 +1,38 @@
+[
+  {
+    "case": "crash-mid-recording-rescue",
+    "status": "PASS",
+    "detail": "rescue_idb_keys=['c00000000', 'meta'], recovery_prompt_shown=True, body_head='LYRIQ THIS WEEK Open Recovered 0:03 Just now Open Mid recording crash test lyric M Mid recording crash test lyric Song \u00b7 Just now Add Your last take was interrupted. We saved what '",
+    "errors": []
+  },
+  {
+    "case": "corrupt-idb-and-localStorage",
+    "status": "PASS",
+    "detail": "white_screen=False, error_boundary=False, page_errors=0, body_head='LYRIQ  Your ideas will show up here.  Add Could not read saved songs in this browser.'",
+    "errors": []
+  },
+  {
+    "case": "mic-unplug-and-visibilitychange",
+    "status": "WARN",
+    "detail": "tracks_stopped=0, stuck_in_recording_state=True, page_errors=0",
+    "errors": []
+  },
+  {
+    "case": "rapid-taps-and-100-edits",
+    "status": "PASS",
+    "detail": "final_val='Edit number 100', page_errors=0",
+    "errors": []
+  },
+  {
+    "case": "offline-backup-export",
+    "status": "PASS",
+    "detail": "offline_download_ok=True, errs=0",
+    "errors": []
+  },
+  {
+    "case": "storage-quota-exceeded",
+    "status": "PASS",
+    "detail": "warns_user=True, page_errors=0, body_tail='Typing when quota is full VERSE Add beat Record'",
+    "errors": []
+  }
+]

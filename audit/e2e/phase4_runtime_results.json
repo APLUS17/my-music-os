@@ -1,0 +1,30 @@
+{
+  "seed": {
+    "beatBytes": 9600044,
+    "takeBytes": 640044,
+    "storageUsageMB": 42.83
+  },
+  "scroll_fps_20songs_4xcpu": 61,
+  "typing_300lines_4xcpu": {
+    "p50_ms": 69.6,
+    "p95_ms": 96.4,
+    "max_ms": 120.8
+  },
+  "tap_record_to_ui_ms": 2603,
+  "recording_longtasks_ms": [
+    58,
+    101,
+    52,
+    215
+  ],
+  "recording_max_longtask_ms": 215,
+  "sectioning_longtasks_ms": [
+    54,
+    773,
+    182
+  ],
+  "sectioning_max_longtask_ms": 773,
+  "heap_before_mb": 12.29,
+  "heap_after_mb": 19.22,
+  "heap_delta_mb": 6.93
+}

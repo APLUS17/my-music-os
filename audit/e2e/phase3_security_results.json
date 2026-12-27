@@ -1,0 +1,67 @@
+{
+  "third_party_hosts": {
+    "/": {
+      "hosts": [
+        "fonts.googleapis.com"
+      ],
+      "sample_urls": [
+        "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap",
+        "https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Martian+Mono:wght@400;500;600&display=swap"
+      ]
+    },
+    "/privacy": {
+      "hosts": [
+        "fonts.googleapis.com"
+      ],
+      "sample_urls": [
+        "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      ]
+    },
+    "/player": {
+      "hosts": [
+        "fonts.googleapis.com"
+      ],
+      "sample_urls": [
+        "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap",
+        "https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      ]
+    }
+  },
+  "theme_proto_param": {
+    "dataTheme": "toString",
+    "themeColor": "undefined",
+    "storedTheme": "toString",
+    "storedFont": "constructor"
+  },
+  "xss_and_proto": {
+    "xssFired": null,
+    "protoPolluted": null,
+    "localStorageKeys": [
+      {
+        "key": "lyriq_wiped_audio_beat_user_req_v1",
+        "len": 4
+      },
+      {
+        "key": "lyriq.mind.songbooks.v1",
+        "len": 156
+      },
+      {
+        "key": "lyriq.syncSettings.v1",
+        "len": 97
+      },
+      {
+        "key": "lyriq.onboarding.v1",
+        "len": 66
+      }
+    ]
+  },
+  "malformed_backup_types": {
+    "new_page_errors": [],
+    "error_boundary_shown": false,
+    "notice_text": "LYRIQ\n\nYour songs live only on this device. Make a backup so they are safe.\n\nBack up\nNot now\nTHIS WEEK\nOpen <img src=x onerror=\"window.__xss=1\"><svg onload=\"window.__xs\n<\n<img src=x onerror=\"window.__xss=1\"><svg onload=\"window.__xs\nBeat \u00b7 120 BPM\nSong\n\u00b7\nJust now\nJANUARY 1970\nOpen <img src=x onerror="
+  }
+}
