@@ -11,7 +11,7 @@ const p = 'mt-2 text-[15px] leading-relaxed text-[var(--lq-muted)]';
 export default function PrivacyPage() {
   return (
     <main className="mx-auto min-h-svh max-w-xl bg-[var(--lq-bg)] px-6 py-12 text-[var(--lq-ink)]">
-      <a href="/" className="text-[13px] text-[var(--lq-muted)] underline underline-offset-4">Back to LYRIQ</a>
+      <a href="/" className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--lq-muted)] underline underline-offset-4">Back to LYRIQ</a>
       <h1 className="mt-6 text-[28px] font-semibold tracking-tight">Privacy and terms</h1>
       <p className={p}>LYRIQ is a beta. Here is the plain version of what happens to your songs.</p>
 

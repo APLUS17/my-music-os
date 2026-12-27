@@ -165,87 +165,114 @@ export async function decodeBeatFile(
   };
 }
 
+const STARTER_SPECS = [
+  { id: 'starter-beat-1', name: 'Night Drive', bpm: 92, key: 'Fm', rootHz: 87.31, duration: 8 },
+  { id: 'starter-beat-2', name: 'Obsidian Tape', bpm: 124, key: 'Cm', rootHz: 65.41, duration: 8 },
+  { id: 'starter-beat-3', name: 'Velvet Horizon', bpm: 84, key: 'Am', rootHz: 110.0, duration: 8 },
+  { id: 'starter-beat-4', name: 'Solar Flare', bpm: 140, key: 'Gm', rootHz: 98.0, duration: 8 },
+];
+
+/** Builds one starter beat (about 128k samples of math, a few tens of milliseconds). */
+function buildStarterBeat(idx: number, now: number): ImportedBeat {
+  const spec = STARTER_SPECS[idx];
+  const sampleRate = 16000;
+  const totalSamples = spec.duration * sampleRate;
+  const pcm = new Float32Array(totalSamples);
+  const beatSec = 60 / spec.bpm;
+  const stepSec = beatSec / 2;
+
+  for (let i = 0; i < totalSamples; i++) {
+    const t = i / sampleRate;
+    const beatIndex = Math.floor(t / beatSec);
+    const beatPos = t - beatIndex * beatSec;
+    const stepPos = t - Math.floor(t / stepSec) * stepSec;
+
+    const isKick = beatIndex % 2 === 0;
+    const kickEnv = isKick ? Math.exp(-beatPos * 14) : 0;
+    const kickFreq = 52 + 95 * Math.exp(-beatPos * 32);
+    const kick = Math.sin(2 * Math.PI * kickFreq * beatPos) * kickEnv * 0.55;
+
+    const isSnare = beatIndex % 2 === 1;
+    const snareEnv = isSnare ? Math.exp(-beatPos * 26) : 0;
+    const snareNoise = Math.sin(i * 1.73) * Math.cos(i * 3.17) * snareEnv * 0.28;
+
+    const hatEnv = Math.exp(-stepPos * 55);
+    const hat = Math.sin(i * 5.13) * hatEnv * 0.08;
+
+    const pad =
+      (Math.sin(2 * Math.PI * spec.rootHz * t) +
+        0.6 * Math.sin(2 * Math.PI * spec.rootHz * 1.1892 * t) +
+        0.5 * Math.sin(2 * Math.PI * spec.rootHz * 1.4983 * t)) *
+      0.12;
+
+    pcm[i] = Math.max(-0.95, Math.min(0.95, kick + snareNoise + hat + pad));
+  }
+
+  const blob = encodeWAV(pcm, sampleRate);
+  const waveform = calcWaveformSync(pcm, 64);
+
+  return {
+    id: spec.id,
+    name: spec.name,
+    audioUrl: blobUrlRegistry.acquire(beatBlobKey(spec.id), blob),
+    audioBlob: blob,
+    duration: spec.duration,
+    waveform,
+    bpm: spec.bpm,
+    bpmConfidence: 1,
+    bpmSource: 'manual',
+    gridOriginSec: 0,
+    isStarter: true,
+    arrangement: {
+      estimatedBpm: spec.bpm,
+      gridOriginSec: 0,
+      sections: [
+        {
+          type: 'verse',
+          title: 'Loop',
+          startTimeSec: 0,
+          endTimeSec: spec.duration,
+          energy: 'medium',
+        },
+      ],
+    },
+    key: spec.key,
+    mimeType: 'audio/wav',
+    createdAt: now - idx * 60000,
+  };
+}
+
 /**
  * Synthesizes 4 lightweight offline studio beats (real WAV Blobs + waveforms)
  * so the Vault can be spun and auditioned immediately offline.
+ * Does all of it at once; use `createStarterBeatsWhenIdle` at app start so the page never freezes.
  */
 export function createStarterBeats(): ImportedBeat[] {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return [];
-
-  const specs = [
-    { id: 'starter-beat-1', name: 'Night Drive', bpm: 92, key: 'Fm', rootHz: 87.31, duration: 8 },
-    { id: 'starter-beat-2', name: 'Obsidian Tape', bpm: 124, key: 'Cm', rootHz: 65.41, duration: 8 },
-    { id: 'starter-beat-3', name: 'Velvet Horizon', bpm: 84, key: 'Am', rootHz: 110.0, duration: 8 },
-    { id: 'starter-beat-4', name: 'Solar Flare', bpm: 140, key: 'Gm', rootHz: 98.0, duration: 8 },
-  ];
-
-  const sampleRate = 16000;
   const now = Date.now();
+  return STARTER_SPECS.map((_, idx) => buildStarterBeat(idx, now));
+}
 
-  return specs.map((spec, idx) => {
-    const totalSamples = spec.duration * sampleRate;
-    const pcm = new Float32Array(totalSamples);
-    const beatSec = 60 / spec.bpm;
-    const stepSec = beatSec / 2;
-
-    for (let i = 0; i < totalSamples; i++) {
-      const t = i / sampleRate;
-      const beatIndex = Math.floor(t / beatSec);
-      const beatPos = t - beatIndex * beatSec;
-      const stepPos = t - Math.floor(t / stepSec) * stepSec;
-
-      const isKick = beatIndex % 2 === 0;
-      const kickEnv = isKick ? Math.exp(-beatPos * 14) : 0;
-      const kickFreq = 52 + 95 * Math.exp(-beatPos * 32);
-      const kick = Math.sin(2 * Math.PI * kickFreq * beatPos) * kickEnv * 0.55;
-
-      const isSnare = beatIndex % 2 === 1;
-      const snareEnv = isSnare ? Math.exp(-beatPos * 26) : 0;
-      const snareNoise = Math.sin(i * 1.73) * Math.cos(i * 3.17) * snareEnv * 0.28;
-
-      const hatEnv = Math.exp(-stepPos * 55);
-      const hat = Math.sin(i * 5.13) * hatEnv * 0.08;
-
-      const pad =
-        (Math.sin(2 * Math.PI * spec.rootHz * t) +
-          0.6 * Math.sin(2 * Math.PI * spec.rootHz * 1.1892 * t) +
-          0.5 * Math.sin(2 * Math.PI * spec.rootHz * 1.4983 * t)) *
-        0.12;
-
-      pcm[i] = Math.max(-0.95, Math.min(0.95, kick + snareNoise + hat + pad));
-    }
-
-    const blob = encodeWAV(pcm, sampleRate);
-    const waveform = calcWaveformSync(pcm, 64);
-
-    return {
-      id: spec.id,
-      name: spec.name,
-      audioUrl: blobUrlRegistry.acquire(beatBlobKey(spec.id), blob),
-      audioBlob: blob,
-      duration: spec.duration,
-      waveform,
-      bpm: spec.bpm,
-      bpmConfidence: 1,
-      bpmSource: 'manual',
-      gridOriginSec: 0,
-      isStarter: true,
-      arrangement: {
-        estimatedBpm: spec.bpm,
-        gridOriginSec: 0,
-        sections: [
-          {
-            type: 'verse',
-            title: 'Loop',
-            startTimeSec: 0,
-            endTimeSec: spec.duration,
-            energy: 'medium',
-          },
-        ],
-      },
-      key: spec.key,
-      mimeType: 'audio/wav',
-      createdAt: now - idx * 60000,
-    };
-  });
+/**
+ * Same beats, built one per turn of the event loop after the page is up, so typing and scrolling
+ * are never blocked by the synthesis. Calls `onReady` once with all of them. Returns a cancel function.
+ */
+export function createStarterBeatsWhenIdle(onReady: (beats: ImportedBeat[]) => void): () => void {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return () => {};
+  const now = Date.now();
+  const made: ImportedBeat[] = [];
+  let cancelled = false;
+  let handle: ReturnType<typeof setTimeout> | undefined;
+  const step = () => {
+    if (cancelled) return;
+    made.push(buildStarterBeat(made.length, now));
+    if (made.length < STARTER_SPECS.length) handle = setTimeout(step, 30);
+    else onReady(made);
+  };
+  // Let the first screen paint before any of this starts.
+  handle = setTimeout(step, 400);
+  return () => {
+    cancelled = true;
+    if (handle) clearTimeout(handle);
+  };
 }

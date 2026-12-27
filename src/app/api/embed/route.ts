@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
-import { geminiKey, jsonError, rateLimit } from '@/lib/server/apiGuard';
+import { embeddingsEnabled, geminiKey, jsonError, rateLimit } from '@/lib/server/apiGuard';
 
 export const maxDuration = 30;
 
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     const limited = rateLimit(req, 20, 60_000);
     if (limited) return limited;
     const apiKey = geminiKey();
-    if (!apiKey) return jsonError(503, 'ai_unavailable', 'Embeddings are not configured on this server.');
+    if (!embeddingsEnabled()) return jsonError(503, 'ai_unavailable', 'Embeddings are not configured on this server.');
 
     let body: { texts?: unknown };
     try { body = await req.json(); } catch { return jsonError(400, 'bad_request', 'Body must be JSON.'); }

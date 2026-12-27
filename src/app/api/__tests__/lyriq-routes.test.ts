@@ -7,7 +7,12 @@ import { POST as analyzePOST } from '../analyze-beat/route';
 import { POST as assistantPOST } from '../song-assistant/route';
 import { resetRateLimits } from '@/lib/server/apiGuard';
 
-const wavBody = () => new Uint8Array(2000).buffer;
+const wavBody = () => {
+    const b = new Uint8Array(2000);
+    b.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
+    b.set([0x57, 0x41, 0x56, 0x45], 8); // WAVE
+    return b.buffer;
+};
 const post = (body: BodyInit | null, headers: Record<string, string> = {}) =>
     new NextRequest('http://localhost/api/transcribe-audio', {
         method: 'POST',
@@ -62,7 +67,7 @@ describe('/api/transcribe-audio', () => {
 
     it('400 on an empty body, 413 on an oversized one', async () => {
         expect((await transcribePOST(post(new Uint8Array(0)))).status).toBe(400);
-        const big = new Uint8Array(12_000_001);
+        const big = new Uint8Array(4_400_001);
         const res = await transcribePOST(post(big));
         expect(res.status).toBe(413);
         expect((await res.json()).error).toBe('audio_too_large');
@@ -118,6 +123,38 @@ describe('/api/transcribe-audio', () => {
         const res = await transcribePOST(post(wavBody()));
         expect(res.status).toBe(ours);
         expect((await res.json()).error).toBe(code);
+    });
+
+    it('rejects bytes that are not a WAV file, and never calls Groq for them', async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const res = await transcribePOST(post(new Uint8Array(2000).buffer));
+        expect(res.status).toBe(415);
+        expect((await res.json()).error).toBe('unsupported_audio');
+        expect((await transcribePOST(post(new Uint8Array(20).buffer))).status).toBe(415);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('refuses an oversized upload from its declared size, before reading it', async () => {
+        const res = await transcribePOST(post(wavBody(), { 'content-length': '9000000' }));
+        expect(res.status).toBe(413);
+    });
+
+    it('answers 502 JSON, not a crash, when Groq sends back something that is not JSON', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>oops</html>', { status: 200 })));
+        const res = await transcribePOST(post(wavBody()));
+        expect(res.status).toBe(502);
+        expect((await res.json()).error).toBe('bad_upstream');
+    });
+
+    it('limits by the last forwarded hop, so a faked first hop cannot dodge the limit', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(groqOk({ segments: [] })));
+        let limited = 0;
+        for (let i = 0; i < 40; i++) {
+            const res = await transcribePOST(post(wavBody(), { 'x-forwarded-for': `10.0.0.${i}, 9.9.9.9` }));
+            if (res.status === 429) limited++;
+        }
+        expect(limited).toBeGreaterThan(0);
     });
 
     it('never leaks the API key in an error', async () => {

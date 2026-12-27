@@ -39,7 +39,7 @@ export const FONT_STORAGE_KEY = 'lyriq-font';
  */
 export function themeBootScript(): string {
   const map = Object.fromEntries(THEMES.map((t) => [t.id, { bg: t.bg, fonts: t.fontsHref || '' }]));
-  return `(function(){try{var M=${JSON.stringify(map)},D=${JSON.stringify(DEFAULT_THEME)},K=${JSON.stringify(
+  return `(function(){try{var M=Object.assign(Object.create(null),${JSON.stringify(map)}),D=${JSON.stringify(DEFAULT_THEME)},K=${JSON.stringify(
     THEME_STORAGE_KEY,
   )};var q=new URLSearchParams(location.search).get('theme');var t=null;
 if(q&&M[q]){t=q;try{localStorage.setItem(K,q)}catch(e){}}
@@ -50,7 +50,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('co
 var f=M[id].fonts;if(f&&!document.querySelector('link[data-lyriq-font="'+id+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=f;l.setAttribute('data-lyriq-font',id);document.head.appendChild(l)}
 try{window.dispatchEvent(new CustomEvent('lyriq-theme',{detail:id}))}catch(e){}};
 window.__lyriqApplyTheme(t||D);
-var F=${JSON.stringify(Object.fromEntries(FONT_PAIRS.map((p) => [p.id, p.href])))},FD=${JSON.stringify(DEFAULT_FONT)},FK=${JSON.stringify(
+var F=Object.assign(Object.create(null),${JSON.stringify(Object.fromEntries(FONT_PAIRS.map((p) => [p.id, p.href])))}),FD=${JSON.stringify(DEFAULT_FONT)},FK=${JSON.stringify(
     FONT_STORAGE_KEY,
   )};var qf=new URLSearchParams(location.search).get('font');var f=null;
 if(qf&&(F[qf]||qf==='theme')){f=qf;try{localStorage.setItem(FK,qf)}catch(e){}}
