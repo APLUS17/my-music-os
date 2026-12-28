@@ -1,5 +1,5 @@
 import { lazy, memo, Suspense, useRef, useEffect, useMemo, useState, useCallback, type MouseEvent as ReactMouseEvent, type TouchEvent as ReactTouchEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { X, Play, Pause, Check, Mic, ChevronLeft, ChevronRight, SlidersHorizontal, Trash2, Share2 } from 'lucide-react';
+import { Play, Pause, Check, Mic, ChevronLeft, ChevronRight, SlidersHorizontal, Trash2, Share2 } from 'lucide-react';
 import { shareAudioFile } from '../hooks/usePwaCapabilities';
 import { motion, AnimatePresence, animate, useDragControls, useMotionValue, type PanInfo } from 'framer-motion';
 import { SongSection, Take, ImportedBeat, LyricLine, getSectionTakeCode } from '../types';
@@ -8,6 +8,7 @@ import type { SyncSettings } from '../utils/settings';
 import { getSectionColorPalette } from './MasterPlaybackDock';
 import { Bars } from './Bars';
 import { shouldDismissSheet, isSheetDragStartTarget } from '../utils/sheetGesture';
+import { missingLines } from '../utils/insertLines';
 import { ink, accent, themeColors } from '../lib/themeColors';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
@@ -31,7 +32,11 @@ export interface KaraokeLyricsModalProps {
   onTogglePlay: () => void;
   onToggleRecord?: () => void;
   onSeekToTime: (timeSec: number) => void;
+  /** A tapped lyric line: seeks like onSeekToTime but keeps the take's own section in focus. */
+  onSeekToLine: (sectionId: string | undefined, timeSec: number) => void;
   onInsertLine: (sectionId: string, lineText: string) => void;
+  /** Adds every sung line the section does not have yet. */
+  onInsertAll: (sectionId: string, lines: string[]) => void;
   onCycleTake?: (sectionId: string, direction: 1 | -1) => void;
   onDeleteTake?: (sectionId: string, takeId: string) => void;
   importedBeat: ImportedBeat | null;
@@ -66,7 +71,9 @@ function KaraokeLyricsModal({
   onTogglePlay,
   onToggleRecord,
   onSeekToTime,
+  onSeekToLine,
   onInsertLine,
+  onInsertAll,
   onCycleTake,
   onDeleteTake,
   importedBeat,
@@ -76,6 +83,8 @@ function KaraokeLyricsModal({
 }: KaraokeLyricsModalProps) {
   const headerSection = displaySection ?? activeSection;
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const canShare = typeof navigator !== 'undefined' && 'share' in navigator;
   const [confirmDeleteTakeId, setConfirmDeleteTakeId] = useState<string | null>(null);
   useEffect(() => {
     setConfirmDeleteTakeId(null);
@@ -492,6 +501,15 @@ function KaraokeLyricsModal({
     insertedTimersRef.current.set(line.id, timer);
   };
 
+  // Only what was really sung: estimated lines are the section's own words.
+  const insertTarget = displaySection ?? activeSection;
+  const sungLines = isEstimated ? [] : lyricLines.map(l => l.text);
+  const showAddAll = Boolean(insertTarget) && sungLines.some(l => l.trim()) && !isRecording && !isCountingDown;
+  const allAdded = showAddAll && missingLines(insertTarget?.text ?? '', sungLines).length === 0;
+  const targetName = insertTarget?.type && insertTarget.type !== 'none'
+    ? insertTarget.type.charAt(0).toUpperCase() + insertTarget.type.slice(1)
+    : 'song';
+
   if (!isOpen) return null;
 
   return (
@@ -547,7 +565,7 @@ function KaraokeLyricsModal({
               <span className="text-zinc-500">•</span>
               <span className="text-amber-500">
                 {isCountingDown
-                  ? `PRE-ROLL ${countdownVal ?? 3}`
+                  ? ''
                   : isRecording
                     ? `REC ${getSectionTakeCode(activeSection?.type || 'verse', totalTakesCount)}`
                     : getSectionTakeCode(activeSection?.type || 'verse', totalTakesCount > 0 ? currentTakeIndex : 0)}
@@ -558,75 +576,21 @@ function KaraokeLyricsModal({
             </div>
           </div>
 
-          {/* Right: Delete take (2-tap), Sync settings + close */}
+          {/* Right: actions group (take actions live in the bottom bar menu) */}
           <div className="relative flex items-center gap-2">
-            {activeTake?.audioBlob && !isRecording && !isCountingDown && typeof navigator !== 'undefined' && 'share' in navigator && (
+            {showAddAll && insertTarget && (
               <button
                 type="button"
-                onClick={() => { void shareAudioFile(activeTake.audioBlob!, `LYRIQ ${activeTake.name || 'take'}`); }}
-                className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-zinc-300 transition-all cursor-pointer border border-white/10 shadow-lg"
-                title="Share this take"
-                aria-label="Share this take"
+                disabled={allAdded}
+                onClick={() => onInsertAll(insertTarget.id, sungLines)}
+                className={`h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+                  allAdded ? 'bg-white/10 text-zinc-300' : 'bg-amber-500 text-white active:scale-95 cursor-pointer'
+                }`}
               >
-                <Share2 className="w-4 h-4" />
+                {allAdded && <Check className="w-4 h-4" />}
+                {allAdded ? `Added to ${targetName}` : `Add all to ${targetName}`}
               </button>
             )}
-            {activeTake && activeSection && onDeleteTake && !isRecording && !isCountingDown && (
-              confirmDeleteTakeId === activeTake.id ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onDeleteTake(activeSection.id, activeTake.id);
-                    setConfirmDeleteTakeId(null);
-                  }}
-                  className="h-11 px-3 rounded-full bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-xs font-semibold text-red-300 transition-all cursor-pointer active:scale-95"
-                  title="Tap again to delete this take"
-                >
-                  Delete?
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmDeleteTakeId(activeTake.id)}
-                  className="w-11 h-11 rounded-full bg-white/10 hover:bg-red-500/15 active:scale-95 flex items-center justify-center text-zinc-400 hover:text-red-300 transition-all cursor-pointer border border-white/10 shadow-lg"
-                  title="Delete this take"
-                  aria-label="Delete this take"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={() => setIsSettingsOpen(v => !v)}
-              aria-expanded={isSettingsOpen}
-              className={`w-11 h-11 rounded-full active:scale-95 flex items-center justify-center transition-all cursor-pointer border border-white/10 shadow-lg ${
-                isSettingsOpen ? 'bg-amber-500/25 text-amber-300' : 'bg-white/10 hover:bg-white/20 text-zinc-300'
-              }`}
-              title="Audio and sync settings"
-              aria-label="Audio and sync settings"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-            {isSettingsOpen && (
-              <Suspense fallback={null}>
-                <SyncSettingsPanel
-                  settings={syncSettings}
-                  onChange={onChangeSyncSettings}
-                  onReset={onResetSyncSettings}
-                  className="absolute right-0 top-12"
-                />
-              </Suspense>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer border border-white/10 shadow-lg group"
-              title="Close Live Lyrics (Esc)"
-              aria-label="Close Live Lyrics"
-            >
-              <X className="w-4 h-4 text-zinc-300 group-hover:text-white" />
-            </button>
           </div>
         </header>
 
@@ -731,7 +695,7 @@ function KaraokeLyricsModal({
                     ref={(el) => {
                       lineRefs.current[idx] = el;
                     }}
-                    onClick={() => onSeekToTime(Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000))}
+                    onClick={() => onSeekToLine(activeSection?.id, Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000))}
                     className={`group relative flex items-start justify-between gap-4 p-2 sm:p-3 rounded-2xl transition-all duration-150 cursor-pointer ${
                       isActive
                         ? 'scale-[1.02] bg-white/[0.06]'
@@ -740,11 +704,6 @@ function KaraokeLyricsModal({
                   >
                     {/* Synchronized Lyric Phrase */}
                     <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-xs font-mono text-zinc-400 transition-colors">
-                          {formatTime(line.startSec)} - {formatTime(line.endSec)}
-                        </span>
-                      </div>
                       <p
                         data-lq="karaoke-line"
                         className={`font-bold transition-all duration-150 leading-[1.35] tracking-tight ${
@@ -863,7 +822,7 @@ function KaraokeLyricsModal({
               {/* Center: Take Switcher Pill */}
               {activeSection && (
                 <div className="inline-flex items-center gap-1.5 bg-ios-sheet hover:bg-ios-elevated/60 border border-white/[0.08] rounded-full px-3.5 py-1.5 transition-colors shadow-sm">
-                  <button
+                  {totalTakesCount > 1 && (<button
                     type="button"
                     onClick={() => {
                       if (onCycleTake) onCycleTake(activeSection.id, -1);
@@ -873,13 +832,13 @@ function KaraokeLyricsModal({
                     title="Previous Take"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
+                  </button>)}
 
                   <span className="font-mono text-xs font-semibold text-amber-400 px-2 whitespace-nowrap">
                     {getSectionTakeCode(activeSection.type, totalTakesCount > 0 ? currentTakeIndex : 0)}
                   </span>
 
-                  <button
+                  {totalTakesCount > 1 && (<button
                     type="button"
                     onClick={() => {
                       if (onCycleTake) onCycleTake(activeSection.id, 1);
@@ -889,9 +848,60 @@ function KaraokeLyricsModal({
                     title="Next Take"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
+                  </button>)}
                 </div>
               )}
+
+              {/* Take menu: Share, Sync settings, Delete (2-tap) */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => { setIsMenuOpen(v => !v); setConfirmDeleteTakeId(null); }}
+                  aria-expanded={isMenuOpen}
+                  aria-label="Take options"
+                  title="Take options"
+                  className={`hit-44 w-11 h-11 rounded-full flex items-center justify-center text-lg leading-none transition-colors cursor-pointer ${isMenuOpen ? 'bg-white/15 text-white' : 'text-zinc-300 hover:bg-white/10'}`}
+                >
+                  <span aria-hidden="true">&middot;&middot;&middot;</span>
+                </button>
+                {isMenuOpen && (
+                  <div className="absolute bottom-12 right-0 min-w-[200px] rounded-2xl bg-ios-sheet border border-white/10 shadow-2xl p-1.5 z-30 flex flex-col">
+                    {activeTake?.audioBlob && canShare && !isRecording && !isCountingDown && (
+                      <button type="button" onClick={() => { void shareAudioFile(activeTake.audioBlob!, `LYRIQ ${activeTake.name || 'take'}`); setIsMenuOpen(false); }}
+                        className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-sm text-zinc-200 hover:bg-white/10 cursor-pointer text-left">
+                        <Share2 className="w-4 h-4" /> Share take
+                      </button>
+                    )}
+                    <button type="button" onClick={() => { setIsMenuOpen(false); setIsSettingsOpen(true); }}
+                      className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-sm text-zinc-200 hover:bg-white/10 cursor-pointer text-left">
+                      <SlidersHorizontal className="w-4 h-4" /> Sync settings
+                    </button>
+                    {activeTake && activeSection && onDeleteTake && !isRecording && !isCountingDown && (
+                      confirmDeleteTakeId === activeTake.id ? (
+                        <button type="button" onClick={() => { onDeleteTake(activeSection.id, activeTake.id); setConfirmDeleteTakeId(null); setIsMenuOpen(false); }}
+                          className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-sm font-semibold text-red-300 bg-red-500/15 cursor-pointer text-left">
+                          <Trash2 className="w-4 h-4" /> Tap again to delete
+                        </button>
+                      ) : (
+                        <button type="button" onClick={() => setConfirmDeleteTakeId(activeTake.id)}
+                          className="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-sm text-red-300 hover:bg-red-500/10 cursor-pointer text-left">
+                          <Trash2 className="w-4 h-4" /> Delete take
+                        </button>
+                      )
+                    )}
+                  </div>
+                )}
+                {isSettingsOpen && (
+                  <Suspense fallback={null}>
+                    <SyncSettingsPanel
+                      settings={syncSettings}
+                      onChange={onChangeSyncSettings}
+                      onReset={onResetSyncSettings}
+                      className="absolute right-0 bottom-12"
+                    />
+                  </Suspense>
+                )}
+              </div>
 
               {/* Right: Done Button */}
               <button

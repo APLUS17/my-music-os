@@ -5,6 +5,7 @@ import type { SongSection, Take } from '../types';
 import {
   resolveSectionTimings,
   findVocalAtTime,
+  sectionIdForTakeTime,
   distributeLines,
   pickActiveLine,
   matchPhraseToWrittenLine,
@@ -368,4 +369,19 @@ test('buildLocalEnergyArrangement still produces useful bar-snapped sections for
   for (let i = 1; i < arrangement.sections.length; i++) {
     assert.equal(arrangement.sections[i].startTimeSec, arrangement.sections[i - 1].endTimeSec);
   }
+});
+
+test('a take that starts just before its section keeps its own section in focus', () => {
+  const timings = [
+    { id: 'intro', start: 0, end: 21.333 },
+    { id: 'hook', start: 21.333, end: 42.667 },
+    { id: 'bridge', start: 42.667, end: 64 },
+  ];
+  // Latency correction pulled the take 100 ms ahead of the hook.
+  assert.equal(sectionIdForTakeTime(timings, 'hook', 21.233), 'hook');
+  assert.equal(sectionIdForTakeTime(timings, 'hook', 21.333), 'hook');
+  // Well before the section, or once the take runs on into the next one, position wins.
+  assert.equal(sectionIdForTakeTime(timings, 'hook', 15), 'intro');
+  assert.equal(sectionIdForTakeTime(timings, 'hook', 43), 'bridge');
+  assert.equal(sectionIdForTakeTime(timings, null, 21.233), 'intro');
 });

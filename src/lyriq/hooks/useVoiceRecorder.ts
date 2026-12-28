@@ -21,7 +21,7 @@ import { checkAiHealth, formatAiError } from '../services/ai';
 import { unlockMixer, preloadVocalBuffer, getPlaybackOutputLatencySec } from '../utils/mixer';
 import { detectHeadphones, hasChosenMonitoring, type SyncSettings } from '../utils/settings';
 import { barDurationSec } from '../utils/arrangement';
-import type { SectionTiming } from '../utils/timeline';
+import { sectionIdForTakeTime, type SectionTiming } from '../utils/timeline';
 import { beginRescue, clearRescue, pushRescueChunk } from '../utils/recordingRescue';
 import { timeTakeLyrics, type VocalMap } from '../utils/lyricAlign';
 import { blobUrlRegistry, takeBlobKey } from '../utils/storage';
@@ -373,6 +373,8 @@ export function useVoiceRecorder({
       currentTimeRef.current = anchor;
       setCurrentTime(anchor);
       seekAudioToTime(anchor, false);
+      // The count-in seek focused the section before this one; hand focus back to the take's own section.
+      setActiveSectionId(sectionIdForTakeTime(timingsRef.current, target.sectionId, anchor) ?? target.sectionId);
 
       // Surface local capture warnings only; transcription runs silently in the background.
       if (result.warnings.includes('mic-lost')) { /* already told the singer when it happened */ }
@@ -417,6 +419,8 @@ export function useVoiceRecorder({
     settingsRef,
     sectionsRef,
     importedBeatRef,
+    timingsRef,
+    setActiveSectionId,
   ]);
 
   const cancelCountIn = useCallback(() => {
