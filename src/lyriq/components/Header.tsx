@@ -19,10 +19,6 @@ import {
   validateBeatFile,
 } from '../services/beatImport';
 
-export type BeatImportOutcome =
-  | { arrangementApplied: true; sectionCount: number }
-  | { arrangementApplied: false; reason: 'has-content' | 'manual-edits' | 'no-analysis' };
-
 export interface BeatImportOptions {
   analysisWav?: Blob;
   bpmPreference?: number;
@@ -45,7 +41,7 @@ interface HeaderProps {
     beat: ImportedBeat,
     analysis?: BeatAnalysis | null,
     options?: BeatImportOptions
-  ) => BeatImportOutcome | void;
+  ) => void;
   onNotify?: (text: string, tone?: 'info' | 'error', action?: { label: string; onClick: () => void }) => void;
   onRemoveBeat?: () => void;
   onWipeAudioAndBeat?: () => void;
@@ -191,6 +187,8 @@ function Header({
 
   // Each import gets a token so a slow decode of an old file can't overwrite a newer beat.
   const importTokenRef = useRef(0);
+  // Reading the file: the beat button spins, with no message on top of the song.
+  const [isReadingBeat, setIsReadingBeat] = useState(false);
 
   const handleAudioFileUpload = async (file: File) => {
     if (!file || !onImportBeat) return;
@@ -204,11 +202,16 @@ function Header({
 
     const { beat: immediate, nameBpm } = createImmediateBeat(file, bpm);
     setIsBeatMenuOpen(false);
-    showFeedback(`Importing "${immediate.name}"...`);
+    setIsReadingBeat(true);
 
     // Read the file first and only swap the beat once it is known to be good,
     // so a broken file can never wipe the beat the song already has.
-    const decoded = await decodeBeatFile(file, immediate, nameBpm, bpm);
+    let decoded: Awaited<ReturnType<typeof decodeBeatFile>> = null;
+    try {
+      decoded = await decodeBeatFile(file, immediate, nameBpm, bpm);
+    } finally {
+      if (token === importTokenRef.current) setIsReadingBeat(false);
+    }
     if (token !== importTokenRef.current) {
       blobUrlRegistry.release(beatBlobKey(immediate.id));
       return;
@@ -228,28 +231,12 @@ function Header({
       ? { ...decoded.beat, arrangement: localArrangement }
       : decoded.beat;
 
-    const outcome = onImportBeat(readyBeat, localArrangement, {
+    onImportBeat(readyBeat, localArrangement, {
       analysisWav: decoded.analysisWav,
       bpmPreference: decoded.bpmPreference,
       fileName: file.name,
       triggerBackgroundAnalysis: true,
     });
-
-    // The sections shown now are an instant draft; the real ones (and the measured BPM)
-    // arrive a second or two later from the background analysis, which reports them.
-    if (outcome?.arrangementApplied) {
-      showFeedback(`✓ "${readyBeat.name}" loaded • finding sections…`);
-    } else if (outcome?.reason === 'manual-edits') {
-      showFeedback(`✓ "${readyBeat.name}" loaded • kept your custom section boundaries`);
-    } else if (outcome?.reason === 'has-content') {
-      showFeedback(`✓ "${readyBeat.name}" loaded • kept your existing lyrics & takes`);
-    } else {
-      showFeedback(
-        decoded.bpmSource === 'from filename'
-          ? `✓ "${readyBeat.name}" loaded • ${readyBeat.bpm} BPM (from filename)`
-          : `✓ "${readyBeat.name}" loaded`
-      );
-    }
   };
 
   const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -394,7 +381,7 @@ function Header({
                 }`}
                 title={importedBeat ? `Beat: ${importedBeat.name}` : 'Add backing beat'}
               >
-                {isAnalyzingBeatExternal ? (
+                {isAnalyzingBeatExternal || isReadingBeat ? (
                   <div className="relative w-3.5 h-3.5 flex items-center justify-center shrink-0" title="Analyzing beat arrangement...">
                     <svg className="w-3.5 h-3.5 -rotate-90 animate-spin" viewBox="0 0 24 24">
                       <circle cx="12" cy="12" r="9" className="stroke-amber-500/20" strokeWidth="3" fill="none" />

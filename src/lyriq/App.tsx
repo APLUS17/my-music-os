@@ -1,6 +1,6 @@
 import { useScreenWakeLock, useMediaSessionControls, checkLowStorage } from './hooks/usePwaCapabilities';
 import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import Header, { type BeatImportOptions, type BeatImportOutcome } from './components/Header';
+import Header, { type BeatImportOptions } from './components/Header';
 import LyricToolbar from './components/LyricToolbar';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
@@ -57,6 +57,8 @@ import {
   applyGridSnapToArrangement,
   type BeatGrid,
 } from './utils/arrangement';
+import { buildAutoSections, fitAutoSections } from './utils/autoSections';
+import { missingLines } from './utils/insertLines';
 import {
   resolveSectionTimings,
   findTimingAt,
@@ -197,6 +199,9 @@ export default function App() {
     analysis: BeatAnalysis;
   } | null>(null);
   const beatAnalysisTokenRef = useRef<number>(0);
+  // A blank song waits for its real sections instead of showing a draft that changes a second
+  // later. The draft is kept here, for when the analysis fails or the song is left early.
+  const heldDraftRef = useRef<{ beatId: string; sections: SongSection[]; source: ArrangementSource } | null>(null);
   const beatAnalysisAbortRef = useRef<AbortController | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(() => sessions[0].sections[0].id);
 
@@ -1149,31 +1154,17 @@ export default function App() {
         // Only mutate active song if this beat is still the active beat.
         if (importedBeatRef.current?.id !== beat.id) return;
 
-        const current = sectionsRef.current;
-        const hasContent = current.some(
-          s => (s.text && s.text.trim().length > 0) || (s.voiceNotes && s.voiceNotes.length > 0)
-        );
-        const hasManualEdits = current.some(s => s.isUserModified);
+        const waiting = heldDraftRef.current?.beatId === beat.id;
+        heldDraftRef.current = null;
+        const auto = buildAutoSections(finalAnalysis.sections, Date.now());
 
-        if (!hasContent && !hasManualEdits) {
-          const stamp = Date.now();
-          setSections(
-            finalAnalysis.sections.map((sec, idx): SongSection => ({
-              id: `s-auto-${stamp}-${idx}`,
-              type: sec.type,
-              repetitions: 1,
-              isLooping: false,
-              text: '',
-              placeholder: sec.suggestedLyricsPrompt || `Write ${sec.title || sec.type}...`,
-              voiceNotes: [],
-              startTimeSec: sec.startTimeSec,
-              endTimeSec: sec.endTimeSec,
-              isUserModified: false,
-              energy: sec.energy,
-            }))
-          );
+        if (fitAutoSections(sectionsRef.current, auto, waiting)) {
+          setSections(prev => fitAutoSections(prev, auto, waiting) ?? prev);
           setArrangementSource('structure');
-          showNotice(`Sections ready: ${finalAnalysis.sections.length} sections • ${Math.round(finalBpm * 10) / 10} BPM`);
+          // The sections appearing say it all; only a re-analysis someone asked for reports back.
+          if (options.explicit) {
+            showNotice(`Sections ready: ${finalAnalysis.sections.length} sections • ${Math.round(finalBpm * 10) / 10} BPM`);
+          }
         } else if (options.explicit) {
           const updatedBeat = {
             ...beat,
@@ -1186,6 +1177,14 @@ export default function App() {
       } catch (err) {
         if (token !== beatAnalysisTokenRef.current || controller.signal.aborted) return;
         console.warn('Beat structure analysis failed:', err);
+        const held = heldDraftRef.current;
+        if (held?.beatId === beat.id) {
+          heldDraftRef.current = null;
+          if (fitAutoSections(sectionsRef.current, held.sections, true)) {
+            setSections(prev => fitAutoSections(prev, held.sections, true) ?? prev);
+            setArrangementSource(held.source);
+          }
+        }
         if (options.explicit) {
           showNotice(`Could not analyze this beat: ${err instanceof Error ? err.message : 'unknown error'}`, 'error');
         }
@@ -1198,7 +1197,7 @@ export default function App() {
   );
 
   const handleImportBeat = useCallback(
-    (beat: ImportedBeat, analysis?: BeatAnalysis | null, options?: BeatImportOptions): BeatImportOutcome => {
+    (beat: ImportedBeat, analysis?: BeatAnalysis | null, options?: BeatImportOptions): void => {
       const previous = importedBeatRef.current;
       const isNewBeat = previous?.id !== beat.id;
       const resolvedAnalysis = analysis ?? resolveLocalBeatArrangement(beat, bpmRef.current);
@@ -1208,6 +1207,7 @@ export default function App() {
         beatAnalysisTokenRef.current += 1;
         beatAnalysisAbortRef.current?.abort();
         beatAnalysisAbortRef.current = null;
+        heldDraftRef.current = null;
         setIsAnalyzingBeatBg(false);
       }
 
@@ -1220,82 +1220,55 @@ export default function App() {
       if (enrichedBeat.bpm && enrichedBeat.bpm >= 40 && enrichedBeat.bpm <= 240) setBpm(enrichedBeat.bpm);
       upsertBeatInLibrary(enrichedBeat);
 
-      const current = sectionsRef.current;
-      const currentHasContent = current.some(
-        s => (s.text && s.text.trim().length > 0) || (s.voiceNotes && s.voiceNotes.length > 0)
-      );
-      const currentHasManualEdits = current.some(s => s.isUserModified);
-      let outcome: BeatImportOutcome;
-      if (!resolvedAnalysis?.sections?.length) {
-        outcome = { arrangementApplied: false, reason: 'no-analysis' };
-      } else if (currentHasManualEdits) {
-        outcome = { arrangementApplied: false, reason: 'manual-edits' };
-      } else if (currentHasContent) {
-        outcome = { arrangementApplied: false, reason: 'has-content' };
-      } else {
-        outcome = { arrangementApplied: true, sectionCount: resolvedAnalysis.sections.length };
-      }
-
-      setSections(prev => {
-        const hasContent = prev.some(
-          s => (s.text && s.text.trim().length > 0) || (s.voiceNotes && s.voiceNotes.length > 0)
-        );
-        const hasManualEdits = prev.some(s => s.isUserModified);
-        const isProjectEmpty = !hasContent;
-
-        if (resolvedAnalysis?.sections?.length && isProjectEmpty && !hasManualEdits) {
-          const grid: BeatGrid | null =
-            enrichedBeat.bpm && enrichedBeat.bpm >= 40 && enrichedBeat.bpm <= 240
-              ? {
-                  bpm: enrichedBeat.bpm,
-                  gridOriginSec: resolvedAnalysis.gridOriginSec ?? enrichedBeat.gridOriginSec ?? 0,
-                  confidence: enrichedBeat.bpmConfidence,
-                }
-              : null;
-          const snappedSections =
-            enrichedBeat.duration > 0
-              ? applyGridSnapToArrangement(resolvedAnalysis.sections, enrichedBeat.duration, grid, true)
-              : resolvedAnalysis.sections;
-
-          const stamp = Date.now();
-          setArrangementSource(resolvedAnalysis.source === 'local-energy' ? 'energy' : resolvedAnalysis.source === 'local-structure' ? 'structure' : 'ai');
-          return snappedSections.map((sec, idx): SongSection => ({
-            id: `s-auto-${stamp}-${idx}`,
-            type: sec.type,
-            repetitions: 1,
-            isLooping: false,
-            text: '',
-            placeholder: sec.suggestedLyricsPrompt || `Write ${sec.title || sec.type}...`,
-            voiceNotes: [],
-            startTimeSec: sec.startTimeSec,
-            endTimeSec: sec.endTimeSec,
-            isUserModified: false,
-            energy: sec.energy,
-          }));
-        }
-        // A different beat invalidates timings derived from the previous one;
-        // sections then fall back to an even split of the new duration.
-        if (isNewBeat) {
-          setArrangementSource('even');
-          return prev.map(s => ({ ...s, startTimeSec: undefined, endTimeSec: undefined, isUserModified: false }));
-        }
-        return prev;
-      });
-
-      if (
+      const willAnalyze = Boolean(
         options?.triggerBackgroundAnalysis &&
         !enrichedBeat.isStarter &&
         !isFinalArrangement(enrichedBeat.arrangement) &&
         (options.analysisWav || enrichedBeat.audioBlob)
-      ) {
-        void runBackgroundBeatAnalysis(enrichedBeat, {
-          analysisWav: options.analysisWav,
-          bpmPreference: options.bpmPreference,
-          fileName: options.fileName,
+      );
+      const source: ArrangementSource =
+        resolvedAnalysis?.source === 'local-energy' ? 'energy' : resolvedAnalysis?.source === 'local-structure' ? 'structure' : 'ai';
+      let auto: SongSection[] = [];
+      if (resolvedAnalysis?.sections?.length) {
+        const grid: BeatGrid | null =
+          enrichedBeat.bpm && enrichedBeat.bpm >= 40 && enrichedBeat.bpm <= 240
+            ? {
+                bpm: enrichedBeat.bpm,
+                gridOriginSec: resolvedAnalysis.gridOriginSec ?? enrichedBeat.gridOriginSec ?? 0,
+                confidence: enrichedBeat.bpmConfidence,
+              }
+            : null;
+        auto = buildAutoSections(
+          enrichedBeat.duration > 0
+            ? applyGridSnapToArrangement(resolvedAnalysis.sections, enrichedBeat.duration, grid, true)
+            : resolvedAnalysis.sections,
+          Date.now()
+        );
+      }
+      const canFill = fitAutoSections(sectionsRef.current, auto, false) !== null;
+      const hold = canFill && willAnalyze;
+
+      if (canFill && !hold) {
+        setSections(prev => fitAutoSections(prev, auto, false) ?? prev);
+        setArrangementSource(source);
+      } else if (isNewBeat) {
+        // Sections of a replaced beat don't fit the new one: a blank song goes back to one empty section.
+        // Otherwise the timings are dropped and the sections split the new duration evenly.
+        if (hold) heldDraftRef.current = { beatId: enrichedBeat.id, sections: auto, source };
+        setArrangementSource('even');
+        setSections(prev => {
+          const kept = hold && fitAutoSections(prev, auto, false) ? [{ ...newBlankSection(), id: prev[0]?.id ?? newBlankSection().id }] : prev;
+          return kept.map(s => ({ ...s, startTimeSec: undefined, endTimeSec: undefined, isUserModified: false }));
         });
       }
 
-      return outcome;
+      if (willAnalyze) {
+        void runBackgroundBeatAnalysis(enrichedBeat, {
+          analysisWav: options?.analysisWav,
+          bpmPreference: options?.bpmPreference,
+          fileName: options?.fileName,
+        });
+      }
     },
     [runBackgroundBeatAnalysis, upsertBeatInLibrary]
   );
@@ -1425,8 +1398,26 @@ export default function App() {
     );
   }, []);
 
+  // "Add all" in Live Lyrics: every sung line the section does not have yet, as one undo step.
+  const handleInsertAllLyricLines = useCallback((sectionId: string, lines: string[]) => {
+    const live = sectionsRef.current;
+    const target = live.find(s => s.id === sectionId);
+    if (!target) return;
+    const add = missingLines(target.text, lines);
+    if (add.length === 0) return;
+    pushUndoSnapshot(live);
+    setSections(prev =>
+      prev.map(s => (s.id === sectionId ? { ...s, text: [s.text.trim(), ...add].filter(Boolean).join('\n') } : s))
+    );
+  }, [pushUndoSnapshot]);
+
   // --- Sessions & Library Actions ---
   const switchToSession = (target: SongSession) => {
+    // Leaving a song that is still waiting for its sections: file it with the draft ones.
+    const held = heldDraftRef.current;
+    heldDraftRef.current = null;
+    const heldSections = held && held.beatId === importedBeat?.id ? fitAutoSections(sections, held.sections, true) : null;
+    const leavingSections = heldSections ?? sections;
     // Fold the song being left into the list before its live state is replaced.
     const leavingId = activeSessionId;
     const leavingTitle = currentSession?.title;
@@ -1437,10 +1428,10 @@ export default function App() {
           ? {
               ...s,
               title: leavingTitle || s.title,
-              sections,
+              sections: leavingSections,
               importedBeat,
               bpm,
-              arrangementSource,
+              arrangementSource: heldSections && held ? held.source : arrangementSource,
               updatedAt: 'Just now',
               updatedAtTimestamp: now,
             }
@@ -1811,22 +1802,19 @@ export default function App() {
         readyBeat.duration > 0
           ? applyGridSnapToArrangement(immediateArrangement.sections, readyBeat.duration, grid, true)
           : immediateArrangement.sections;
-      initialSections = snappedSections.map((sec, idx): SongSection => ({
-        id: `s-auto-${now}-${idx}`,
-        type: sec.type,
-        repetitions: 1,
-        isLooping: false,
-        text: '',
-        placeholder: sec.suggestedLyricsPrompt || `Write ${sec.title || sec.type}...`,
-        voiceNotes: [],
-        startTimeSec: sec.startTimeSec,
-        endTimeSec: sec.endTimeSec,
-        isUserModified: false,
-        energy: sec.energy,
-      }));
+      initialSections = buildAutoSections(snappedSections, now);
       initialArrangementSource = immediateArrangement.source === 'local-energy' ? 'energy' : immediateArrangement.source === 'local-structure' ? 'structure' : 'ai';
     } else {
       initialSections = [newBlankSection()];
+    }
+
+    const willAnalyze = Boolean(!readyBeat.isStarter && !isFinalArrangement(readyBeat.arrangement) && readyBeat.audioBlob);
+    const held = willAnalyze && immediateArrangement?.sections?.length
+      ? { beatId: readyBeat.id, sections: initialSections, source: initialArrangementSource }
+      : null;
+    if (held) {
+      initialSections = [newBlankSection()];
+      initialArrangementSource = 'even';
     }
 
     if (opts.firstLine && initialSections[0]) {
@@ -1855,9 +1843,10 @@ export default function App() {
     setViewMode('studio');
     if (!opts.quiet) {
       requestFocusSection(initialSections[0].id, 'start');
-      showNotice(`Created "${newSession.title}" with beat.`);
     }
-    if (!readyBeat.isStarter && !isFinalArrangement(readyBeat.arrangement) && readyBeat.audioBlob) {
+    if (willAnalyze) {
+      // After switchToSession, which clears the hold of the song being left.
+      heldDraftRef.current = held;
       void runBackgroundBeatAnalysis(readyBeat);
     }
     return newSession.id;
@@ -2548,6 +2537,7 @@ export default function App() {
                 onSeekToTime={handleUserSeek}
                 onSeekToLine={handleSeekToLine}
                 onInsertLine={handleInsertLyricLine}
+                onInsertAll={handleInsertAllLyricLines}
                 onCycleTake={onDockCycleTake}
                 onDeleteTake={onDockDeleteTake}
                 importedBeat={importedBeat}

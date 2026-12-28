@@ -8,6 +8,7 @@ import type { SyncSettings } from '../utils/settings';
 import { getSectionColorPalette } from './MasterPlaybackDock';
 import { Bars } from './Bars';
 import { shouldDismissSheet, isSheetDragStartTarget } from '../utils/sheetGesture';
+import { missingLines } from '../utils/insertLines';
 import { ink, accent, themeColors } from '../lib/themeColors';
 
 const SyncSettingsPanel = lazy(() => import('./SyncSettingsPanel'));
@@ -34,6 +35,8 @@ export interface KaraokeLyricsModalProps {
   /** A tapped lyric line: seeks like onSeekToTime but keeps the take's own section in focus. */
   onSeekToLine: (sectionId: string | undefined, timeSec: number) => void;
   onInsertLine: (sectionId: string, lineText: string) => void;
+  /** Adds every sung line the section does not have yet. */
+  onInsertAll: (sectionId: string, lines: string[]) => void;
   onCycleTake?: (sectionId: string, direction: 1 | -1) => void;
   onDeleteTake?: (sectionId: string, takeId: string) => void;
   importedBeat: ImportedBeat | null;
@@ -70,6 +73,7 @@ function KaraokeLyricsModal({
   onSeekToTime,
   onSeekToLine,
   onInsertLine,
+  onInsertAll,
   onCycleTake,
   onDeleteTake,
   importedBeat,
@@ -495,6 +499,15 @@ function KaraokeLyricsModal({
     insertedTimersRef.current.set(line.id, timer);
   };
 
+  // Only what was really sung: estimated lines are the section's own words.
+  const insertTarget = displaySection ?? activeSection;
+  const sungLines = isEstimated ? [] : lyricLines.map(l => l.text);
+  const showAddAll = Boolean(insertTarget) && sungLines.some(l => l.trim()) && !isRecording && !isCountingDown;
+  const allAdded = showAddAll && missingLines(insertTarget?.text ?? '', sungLines).length === 0;
+  const targetName = insertTarget?.type && insertTarget.type !== 'none'
+    ? insertTarget.type.charAt(0).toUpperCase() + insertTarget.type.slice(1)
+    : 'song';
+
   if (!isOpen) return null;
 
   return (
@@ -630,6 +643,19 @@ function KaraokeLyricsModal({
             >
               <X className="w-4 h-4 text-zinc-300 group-hover:text-white" />
             </button>
+            {showAddAll && insertTarget && (
+              <button
+                type="button"
+                disabled={allAdded}
+                onClick={() => onInsertAll(insertTarget.id, sungLines)}
+                className={`h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+                  allAdded ? 'bg-white/10 text-zinc-300' : 'bg-amber-500 text-white active:scale-95 cursor-pointer'
+                }`}
+              >
+                {allAdded && <Check className="w-4 h-4" />}
+                {allAdded ? `Added to ${targetName}` : `Add all to ${targetName}`}
+              </button>
+            )}
           </div>
         </header>
 
