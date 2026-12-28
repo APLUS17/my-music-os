@@ -32,6 +32,20 @@ export function findTimingAt(timings: SectionTiming[], t: number): SectionTiming
   return timings.find(st => t >= st.start && t < st.end);
 }
 
+/** How far before its section a take may start and still count as that section's (latency correction pulls it earlier). */
+export const TAKE_LEAD_IN_SEC = 0.5;
+
+/**
+ * The section to focus for a position inside a take. Latency correction can place a take a
+ * fraction of a second before the section it was recorded in; that sliver still belongs to the
+ * take's own section, not the one before it. Anywhere else, the section covering `t` wins.
+ */
+export function sectionIdForTakeTime(timings: SectionTiming[], takeSectionId: string | null | undefined, t: number): string | undefined {
+  const own = timings.find(st => st.id === takeSectionId);
+  if (own && t < own.start && own.start - t <= TAKE_LEAD_IN_SEC) return own.id;
+  return findTimingAt(timings, t)?.id;
+}
+
 export function activeTakeOf(section: SongSection, takeIndices: Record<string, number>): Take | undefined {
   const takes = section.voiceNotes ?? [];
   return takes[takeIndices[section.id] ?? 0] ?? takes[0];

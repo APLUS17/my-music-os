@@ -31,6 +31,8 @@ export interface KaraokeLyricsModalProps {
   onTogglePlay: () => void;
   onToggleRecord?: () => void;
   onSeekToTime: (timeSec: number) => void;
+  /** A tapped lyric line: seeks like onSeekToTime but keeps the take's own section in focus. */
+  onSeekToLine: (sectionId: string | undefined, timeSec: number) => void;
   onInsertLine: (sectionId: string, lineText: string) => void;
   onCycleTake?: (sectionId: string, direction: 1 | -1) => void;
   onDeleteTake?: (sectionId: string, takeId: string) => void;
@@ -66,6 +68,7 @@ function KaraokeLyricsModal({
   onTogglePlay,
   onToggleRecord,
   onSeekToTime,
+  onSeekToLine,
   onInsertLine,
   onCycleTake,
   onDeleteTake,
@@ -731,7 +734,7 @@ function KaraokeLyricsModal({
                     ref={(el) => {
                       lineRefs.current[idx] = el;
                     }}
-                    onClick={() => onSeekToTime(Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000))}
+                    onClick={() => onSeekToLine(activeSection?.id, Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000))}
                     className={`group relative flex items-start justify-between gap-4 p-2 sm:p-3 rounded-2xl transition-all duration-150 cursor-pointer ${
                       isActive
                         ? 'scale-[1.02] bg-white/[0.06]'

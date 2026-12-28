@@ -61,6 +61,7 @@ import {
   resolveSectionTimings,
   findTimingAt,
   findVocalAtTime,
+  sectionIdForTakeTime,
   resolveActiveWorkspaceLine,
   hasExplicitTimings,
   insertSectionNonDestructive,
@@ -1404,6 +1405,15 @@ export default function App() {
     showNotice('Audio recordings and uploaded beat wiped. Lyrics kept.');
   }, [activeSessionId, liveSessions, showNotice, abortAllTakeTranscriptions, resetPlayback]);
 
+  // Tapping a lyric line keeps the take's own section open, even if the take starts just before it.
+  const handleSeekToLine = useCallback((takeSectionId: string | undefined, timeSec: number) => {
+    const id = sectionIdForTakeTime(resolvedSectionTimings, takeSectionId, timeSec);
+    if (isBusyRecording()) return;
+    handleUserSeek(timeSec);
+    // After the seek: seeking focuses whichever section covers the time.
+    if (id) setActiveSectionId(id);
+  }, [resolvedSectionTimings, handleUserSeek, isBusyRecording]);
+
   // Insert a transcribed line from Live Lyrics into a section.
   const handleInsertLyricLine = useCallback((sectionId: string, lineText: string) => {
     setSections(prev =>
@@ -2536,6 +2546,7 @@ export default function App() {
                 onTogglePlay={handleTogglePlay}
                 onToggleRecord={onDockToggleRecord}
                 onSeekToTime={handleUserSeek}
+                onSeekToLine={handleSeekToLine}
                 onInsertLine={handleInsertLyricLine}
                 onCycleTake={onDockCycleTake}
                 onDeleteTake={onDockDeleteTake}
