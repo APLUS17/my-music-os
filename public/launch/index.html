@@ -40,6 +40,8 @@ h1 em{font-style:normal;color:var(--link)}
 }
 .pill.big{padding:18px 40px;font-size:19px}
 .nl{color:var(--ash);font-size:14px}.nl:hover{color:#f5f5f7}
+.mc{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;transition:opacity .25s ease-out}
+.mc.on{opacity:1;transition:opacity .45s ease-out .2s}
 /* sticky scroll: steps scroll past, the phone stays */
 .pin{background:#0c0c0e;border-block:1px solid #19191b}
 .stick{padding:70px 0}
@@ -54,8 +56,18 @@ h1 em{font-style:normal;color:var(--link)}
 .js .stick{padding:0}
 .js .stp{min-height:90vh;min-height:90svh;justify-content:center;opacity:.22;transition:opacity .35s var(--ease)}
 .js .stp.on{opacity:1}
+@media(min-width:861px){
+.js .stp{min-height:90svh;opacity:1}
+.js .stp>*{opacity:0;pointer-events:none}
+.js .cap{display:block;position:sticky;top:0;margin-top:-5svh;height:100svh;z-index:2}
+.js .cap .mc{justify-content:center;align-items:flex-start;gap:0}
+.js .cap .mc h2{font-size:clamp(34px,4.6vw,54px);margin:14px 0 10px}
+.js .cap .mc .sub{max-width:340px}
+.js .pgrid{grid-template-areas:"t p"}.js .steps,.js .cap{grid-area:t}.js .shot{grid-area:p}
+}
+.cap{display:none}
 .js .shot{--h:min(calc(100svh - 120px),620px);position:sticky;top:calc((100vh - var(--h))/2);top:calc((100svh - var(--h))/2);height:var(--h);aspect-ratio:600/1301;width:auto;max-width:72vw;margin:max(0px,calc(45svh - var(--h)/2)) 0 0;z-index:2}
-.js .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;opacity:0}
+.js .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;opacity:0;transition:opacity .45s ease-out}
 .js .shot img.on{opacity:1}
 .band{padding:clamp(70px,10vw,130px) 0;text-align:center}
 .band.alt{background:var(--band)}.band.last{background:#0a2c6b}.band.last .pill{background:#fff;color:#0a2c6b}.band.last .pill:hover{background:#e8e8ed}
@@ -86,8 +98,7 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 .mob .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s var(--ease)}
 .mob .ph img.on{opacity:1}
 .mcs{position:relative;width:100%;height:21svh;text-align:center}
-.mc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(8px);transition:opacity .35s var(--ease),transform .45s var(--ease)}
-.mc.on{opacity:1;transform:none}
+.mc{align-items:center;gap:6px}
 .mc .num{background:#fff;width:30px;height:30px;font-size:15px}
 .mc h2{font-size:clamp(28px,8vw,36px);margin:4px 0 0}
 .mc .sub{font-size:16px;color:rgba(255,255,255,.86);max-width:300px}
@@ -138,13 +149,15 @@ var mob=document.createElement('div'),ph=document.createElement('div'),cs=docume
 mob.className='mob';mob.setAttribute('aria-hidden','true');ph.className='ph';cs.className='mcs';
 pin.querySelectorAll('.shot img').forEach(function(m){ph.appendChild(m.cloneNode())});
 pin.querySelectorAll('.stp').forEach(function(t){var c=t.cloneNode(true);c.classList.replace('stp','mc');cs.appendChild(c)});
-mob.append(ph,cs);pin.querySelector('.pgrid').appendChild(mob);
-var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),mimgs=pin.querySelectorAll('.mob img'),mcs=pin.querySelectorAll('.mc'),cur=-1;
+mob.append(ph,cs);
+// desktop: same captions, held still beside the phone
+var cap=cs.cloneNode(true);cap.className='cap';cap.setAttribute('aria-hidden','true');pin.querySelector('.pgrid').appendChild(cap);pin.querySelector('.pgrid').appendChild(mob);
+var caps=pin.querySelectorAll('.stp'),imgs=pin.querySelectorAll('.shot img'),mimgs=pin.querySelectorAll('.mob img'),mcs=pin.querySelectorAll('.mcs .mc'),dcs=pin.querySelectorAll('.cap .mc'),cur=-1;
 function set(n){if(n===cur)return;cur=n;
-[caps,imgs,mimgs,mcs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)});pin.setAttribute('data-s',n)}
-function tick(){var mob=innerWidth<=860,ref=innerHeight*.5,best=0,d=1e9;
-for(var k=0;k<caps.length;k++){var h=(mob?caps[k]:caps[k].querySelector('h2')).getBoundingClientRect(),m=Math.abs(h.top+h.height/2-ref);if(m<d){d=m;best=k}}
-set(best)}
+[caps,imgs,mimgs,mcs,dcs].forEach(function(l){for(var k=0;k<l.length;k++)l[k].classList.toggle('on',k===n)});pin.setAttribute('data-s',n)}
+// the pinned stretch is split evenly, so every step gets the same amount of scrolling
+function tick(){var r=pin.getBoundingClientRect(),n=caps.length;
+set(Math.max(0,Math.min(n-1,Math.floor(-r.top/(r.height-innerHeight)*n))))}
 addEventListener('scroll',tick,{passive:true});addEventListener('resize',tick);tick();
 })();
 </script>
