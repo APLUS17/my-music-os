@@ -26,8 +26,18 @@ h3{font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.1}
 .sub{color:var(--ash);font-size:clamp(18px,2.2vw,22px);line-height:1.38;text-wrap:balance}
 h1 em{font-style:normal;color:var(--link)}
 /* hero */
-.hero{min-height:calc(100svh - 60px - 21svh);display:flex;align-items:center;padding:0 0 4vh;text-align:center}.hero>.w{width:100%}
-.hero h1{margin:0 auto 36px;max-width:9em;font-size:clamp(52px,16vw,120px);line-height:.98}
+.hero{padding:min(100px,12svh) 0 min(66px,8svh)}
+.hero h1{font-size:min(60px,14vw);font-weight:800;line-height:1;letter-spacing:-.025em;margin-bottom:min(64px,8svh);text-wrap:wrap}
+.hero h1 span{white-space:nowrap}
+.hero .go{text-align:center}
+.hphone{display:none}
+@media(max-width:860px){.hero .w,.w.top{padding:0 32px}.hero h1 span{display:block}.wide{display:none}}
+@media(min-width:861px){
+.hero{min-height:calc(100svh - 60px);padding:40px 0;display:flex;align-items:center}
+.hero .w{width:100%;display:flex;align-items:center;gap:64px}
+.hero .txt{flex:1;padding-top:60px}.hero .go{text-align:left}
+.hphone{display:block;flex:none;height:min(649px,calc(100svh - 140px));aspect-ratio:600/1301;margin-right:36px;border-radius:46px;object-fit:cover;background:#000;box-shadow:0 0 0 4px #1d1d1f,0 0 0 7px #e8e1d6}
+}
 .pill.big{padding:18px 40px;font-size:19px}
 .nl{color:var(--ash);font-size:14px}.nl:hover{color:#f5f5f7}
 /* sticky scroll: steps scroll past, the phone stays */
@@ -87,11 +97,12 @@ footer{padding:36px 0 60px;color:var(--ash);font-size:14px;display:flex;justify-
 @media(max-width:860px){.js .mob{display:flex}}
 @media(prefers-reduced-motion:reduce){.pill,.js .shot img,.js .stp,summary::after{transition:none}}
 </style></head><body>
-<div class="w"><nav><b>LYRIQ</b><a class="nl" href="/">Open app</a></nav></div>
+<div class="w top"><nav><b>LYRIQ</b><a class="nl" href="/">Open app</a></nav></div>
 
 <header class="hero"><div class="w">
-<h1>Write songs to your <em>beats.</em></h1>
-<a class="pill big" href="/">Start a song free</a>
+<div class="txt"><h1><span>Write songs</span> <span>to your</span><br class="wide"> <span>beats.</span></h1>
+<p class="go"><a class="pill big" href="/">Start a song free</a></p></div>
+<img class="hphone" src="/launch/img/sections.webp" alt="A song in LYRIQ: lyrics on top, the beat split into colored sections below">
 </div></header>
 
 <section class="pin" id="pin"><div class="stick"><div class="w"><div class="pgrid">
