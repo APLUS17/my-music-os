@@ -403,12 +403,12 @@ function SectionBlock({
         </div>
 
         {/* Discreet Stanza Action Menu (...) */}
-        {!isReorderMode && (
+        {!isReorderMode && (isFocused || isMenuOpen) && (
           <div className="relative shrink-0" ref={menuRef}>
             <button
               type="button"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="hit-44 p-1.5 -mr-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer opacity-35 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100"
+              className="hit-44 p-1.5 -mr-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer opacity-60 hover:opacity-100 focus:opacity-100"
               title="Stanza actions"
               aria-label="Stanza actions"
             >

@@ -380,6 +380,7 @@ function Header({
                     : 'text-zinc-400 hover:text-zinc-100'
                 }`}
                 title={importedBeat ? `Beat: ${importedBeat.name}` : 'Add backing beat'}
+                aria-label={importedBeat ? `Beat: ${importedBeat.name}` : 'Add backing beat'}
               >
                 {isAnalyzingBeatExternal || isReadingBeat ? (
                   <div className="relative w-3.5 h-3.5 flex items-center justify-center shrink-0" title="Analyzing beat arrangement...">
@@ -391,9 +392,9 @@ function Header({
                 ) : (
                   <Music className={`w-3.5 h-3.5 shrink-0 ${importedBeat ? 'text-amber-400' : 'text-amber-500/80'}`} />
                 )}
-                <span className="text-xs font-medium max-w-[120px] sm:max-w-[190px] truncate">
-                  {importedBeat ? importedBeat.name : 'Add Beat'}
-                </span>
+                {!importedBeat && (
+                  <span className="text-xs font-medium max-w-[120px] sm:max-w-[190px] truncate">Add Beat</span>
+                )}
               </button>
 
             {/* DIRECT BACKING BEAT POPOVER MODAL */}

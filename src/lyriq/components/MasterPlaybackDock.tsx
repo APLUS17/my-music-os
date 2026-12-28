@@ -1388,11 +1388,11 @@ function MasterPlaybackDock({
                   <div className="flex-1 flex items-center min-w-0">
                     {isRecording || isCountingDown ? (
                       <span className="text-[13px] font-semibold text-red-400 tabular-nums truncate">
-                        {isCountingDown ? `PRE-ROLL ${countdownVal ?? 3}` : `REC ${recordingTakeCode}`}
+                        {isCountingDown ? '' : `REC ${recordingTakeCode}`}
                       </span>
                     ) : activeTakes.length > 0 ? (
                       <div className="flex items-center -ml-1.5">
-                        <button
+                        {activeTakes.length > 1 && (<button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, -1); }}
                           disabled={activeTakes.length <= 1}
@@ -1401,7 +1401,7 @@ function MasterPlaybackDock({
                           aria-label="Previous take"
                         >
                           <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                        </button>
+                        </button>)}
                         <button
                           type="button"
                           onClick={() => onOpenLiveLyrics?.()}
@@ -1416,7 +1416,7 @@ function MasterPlaybackDock({
                           <span>{currentTakeCode}</span>
                           {isCurrentTakeTranscribing && <Bars className="h-2.5 w-3" />}
                         </button>
-                        <button
+                        {activeTakes.length > 1 && (<button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, 1); }}
                           disabled={activeTakes.length <= 1}
@@ -1425,7 +1425,7 @@ function MasterPlaybackDock({
                           aria-label="Next take"
                         >
                           <ChevronRight className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                        </button>
+                        </button>)}
                       </div>
                     ) : (
                       <span className="text-[15px] text-zinc-600">Vocal</span>
