@@ -1438,7 +1438,7 @@ function MasterPlaybackDock({
             {/* 1. Section pills: tap to jump and loop, then drag the two handles. */}
             <div
               ref={pillRowRef}
-              className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-[18px] px-[18px] pt-3 pb-1 snap-x touch-pan-x"
+              className={`${isRecording || isCountingDown ? 'hidden' : 'flex'} items-center gap-2 overflow-x-auto no-scrollbar -mx-[18px] px-[18px] pt-3 pb-1 snap-x touch-pan-x`}
               onPointerDown={(e) => e.stopPropagation()}
             >
               {sections.map((sec) => {
@@ -1542,34 +1542,58 @@ function MasterPlaybackDock({
             </div>
 
             {/* 3. Time: elapsed on the left, remaining on the right */}
-            <div className="mt-2 flex justify-between text-[13px] font-mono tabular-nums text-zinc-400">
+            {(isRecording || isCountingDown) && (
+              <div className="mt-3 text-center font-mono text-[28px] tabular-nums text-white" aria-live="off">
+                {isCountingDown ? `Starting in ${countdownVal ?? 3}` : formatTime(displayedTime)}
+              </div>
+            )}
+            <div className={`mt-2 ${isRecording || isCountingDown ? 'hidden' : 'flex'} justify-between text-[13px] font-mono tabular-nums text-zinc-400`}>
               <span>{formatTime(displayedTime)}</span>
               <span>{hasTimeline ? `\u2212${formatTime(Math.max(0, totalDuration - displayedTime))}` : '\u2013:\u2013\u2013'}</span>
             </div>
 
-            {/* 4. Transport: previous section, play, next section, record. Everything else is behind ···. */}
-            <div className="flex items-center justify-center gap-5 pt-2">
-              <button
-                type="button"
-                onClick={() => jumpSection(-1)}
-                disabled={isRecording || isCountingDown}
-                className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer disabled:opacity-30"
-                aria-label="Previous section"
-              >
-                <SkipBack className="w-6 h-6 fill-white" />
-              </button>
-              {renderPlayButton(false)}
-              <button
-                type="button"
-                onClick={() => jumpSection(1)}
-                disabled={isRecording || isCountingDown}
-                className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer disabled:opacity-30"
-                aria-label="Next section"
-              >
-                <SkipForward className="w-6 h-6 fill-white" />
-              </button>
-              {renderRecordButton(true)}
-            </div>
+            {/* 4. Transport. Playing: take chip left, previous / play / next centred, record right.
+                Recording: one big stop button, nothing else to tap by mistake. */}
+            {isRecording || isCountingDown ? (
+              <div className="flex items-center justify-center pt-5 pb-1">
+                <div className="scale-[1.5] origin-center">{renderRecordButton(true)}</div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
+                <div className="justify-self-start">
+                  {activeTakes.length > 0 && takeSection && (
+                    <button
+                      type="button"
+                      onClick={() => onCycleTake(takeSection.id, 1)}
+                      aria-label={`Take ${currentTakeIdx + 1} of ${activeTakes.length}${activeTakes.length > 1 ? ', tap for next take' : ''}`}
+                      className="min-h-[40px] px-3.5 rounded-full border border-white/15 bg-white/[0.08] text-[14px] font-semibold text-white active:scale-95 transition-transform cursor-pointer"
+                    >
+                      T{currentTakeIdx + 1}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-5">
+                  <button
+                    type="button"
+                    onClick={() => jumpSection(-1)}
+                    className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer"
+                    aria-label="Previous section"
+                  >
+                    <SkipBack className="w-6 h-6 fill-white" />
+                  </button>
+                  {renderPlayButton(false)}
+                  <button
+                    type="button"
+                    onClick={() => jumpSection(1)}
+                    className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer"
+                    aria-label="Next section"
+                  >
+                    <SkipForward className="w-6 h-6 fill-white" />
+                  </button>
+                </div>
+                <div className="justify-self-end">{renderRecordButton(true)}</div>
+              </div>
+            )}
 
           </div>
         </motion.div>
