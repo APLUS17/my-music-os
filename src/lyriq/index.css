@@ -379,3 +379,15 @@ button, [role='button'], summary, .lq-dock {
     transform: translate(-50%, -50%);
   }
 }
+
+/* Zoom: one section fills the screen, scroll glides from one to the next. */
+.lq-zoom-in {
+  scroll-snap-type: y mandatory;
+  /* The next section never peeks out above or below the dock. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 100px), transparent calc(100% - 76px));
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 100px), transparent calc(100% - 76px));
+}
+.lq-zoom-in .lq-sections > * { min-height: var(--lq-zoom-h, 60svh); scroll-snap-align: start; scroll-snap-stop: always; }
+
+/* The writing area owns two-finger pinch (zoom in/out of sections). One finger still scrolls. */
+.lq-pinch-area { touch-action: pan-x pan-y; overscroll-behavior: contain; }
