@@ -2,8 +2,6 @@ import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo
 import {
   Play,
   Pause,
-  ChevronLeft,
-  ChevronRight,
   Volume2,
   VolumeX,
   MoreHorizontal,
@@ -11,9 +9,6 @@ import {
   Magnet,
   RotateCw,
   Mic,
-  SkipBack,
-  SkipForward,
-  Repeat,
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { SongSection, ImportedBeat, SectionType, getSectionTakeCode } from '../types';
@@ -1051,16 +1046,6 @@ function MasterPlaybackDock({
     if (timing) onSeekToTime(timing.start);
   };
 
-  const jumpSection = (dir: 1 | -1) => {
-    if (isRecording || isCountingDown || sectionTimings.length === 0) return;
-    const here = Math.max(0, sectionTimings.findIndex(t => currentTime >= t.start && currentTime < t.end));
-    let target = here + dir;
-    // Back inside a section's first moments goes to the previous one, otherwise to its own start.
-    if (dir === -1 && currentTime - sectionTimings[here].start > 1.5) target = here;
-    target = Math.max(0, Math.min(sectionTimings.length - 1, target));
-    onSeekToTime(sectionTimings[target].start);
-  };
-
   // Keep the section you are in centered in the pill row.
   const currentPillId = activeSection?.id;
   useEffect(() => {
@@ -1142,9 +1127,7 @@ function MasterPlaybackDock({
   );
   const canSwipeUpForLyrics = Boolean(onOpenLiveLyrics && activeTakes.length > 0);
   // Opened sheet only: the take switcher and lyrics live behind the ··· menu.
-  const hasTakeSwitch = !isMinimized && activeTakes.length > 1 && !isRecording && !isCountingDown;
-  const hasLyricsOption = !isMinimized && canSwipeUpForLyrics && !isRecording && !isCountingDown;
-  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption || hasTakeSwitch || hasLyricsOption;
+  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
   const canTapForLyrics = canSwipeUpForLyrics && !isRecording && !isCountingDown;
 
   /** Expanded dock, bottom left: opens the timed lyrics, same as swiping the sheet up. */
@@ -1169,24 +1152,6 @@ function MasterPlaybackDock({
           aria-label="Dock options"
           className={`absolute right-0 ${dropDown ? 'top-full mt-2' : 'bottom-full mb-2'} w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn`}
         >
-          {hasLyricsOption && (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => { setIsMenuOpen(false); onOpenLiveLyrics?.(); }}
-              className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-zinc-200 hover:bg-white/[0.06] active:bg-white/[0.1] transition-colors cursor-pointer"
-            >
-              <LyricsQuoteIcon className="w-4 h-4 text-zinc-400" />
-              <span className="flex-1 text-left">Lyrics</span>
-            </button>
-          )}
-          {hasTakeSwitch && (
-            <div className="w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm text-zinc-200">
-              <span className="flex-1 text-left">Take {currentTakeCode}</span>
-              <button type="button" aria-label="Previous take" onClick={() => takeSection && onCycleTake(takeSection.id, -1)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/[0.08] cursor-pointer"><ChevronLeft className="w-[18px] h-[18px]" /></button>
-              <button type="button" aria-label="Next take" onClick={() => takeSection && onCycleTake(takeSection.id, 1)} className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/[0.08] cursor-pointer"><ChevronRight className="w-[18px] h-[18px]" /></button>
-            </div>
-          )}
           {hasMuteOption && (
             <button
               type="button"
@@ -1431,8 +1396,6 @@ function MasterPlaybackDock({
 
           {settingsPanel}
 
-          <div className="absolute top-1 right-2 z-30">{renderMenuButton(true, true)}</div>
-
           <div className="w-full flex flex-col">
 
             {/* 1. Section pills: tap to jump and loop, then drag the two handles. */}
@@ -1460,11 +1423,6 @@ function MasterPlaybackDock({
                           : 'border-white/10 bg-white/[0.06] text-zinc-400'
                     }`}
                   >
-                    {isSelected && sec.isLooping && (
-                      <span className="absolute -top-2 left-1/2 -translate-x-1/2 rounded-full bg-cyan-400 px-1.5 py-0.5" aria-hidden="true">
-                        <Repeat className="w-2.5 h-2.5 text-black" strokeWidth={3} />
-                      </span>
-                    )}
                     <span
                       className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: getSectionColorPalette(sec.type).solid }}
@@ -1549,7 +1507,6 @@ function MasterPlaybackDock({
             )}
             <div className={`mt-2 ${isRecording || isCountingDown ? 'hidden' : 'flex'} justify-between text-[13px] font-mono tabular-nums text-zinc-400`}>
               <span>{formatTime(displayedTime)}</span>
-              <span>{hasTimeline ? `\u2212${formatTime(Math.max(0, totalDuration - displayedTime))}` : '\u2013:\u2013\u2013'}</span>
             </div>
 
             {/* 4. Transport. Playing: take chip left, previous / play / next centred, record right.
@@ -1568,28 +1525,12 @@ function MasterPlaybackDock({
                       aria-label={`Take ${currentTakeIdx + 1} of ${activeTakes.length}${activeTakes.length > 1 ? ', tap for next take' : ''}`}
                       className="min-h-[40px] px-3.5 rounded-full border border-white/15 bg-white/[0.08] text-[14px] font-semibold text-white active:scale-95 transition-transform cursor-pointer"
                     >
-                      T{currentTakeIdx + 1}
+                      {currentTakeCode}
                     </button>
                   )}
                 </div>
                 <div className="flex items-center gap-5">
-                  <button
-                    type="button"
-                    onClick={() => jumpSection(-1)}
-                    className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer"
-                    aria-label="Previous section"
-                  >
-                    <SkipBack className="w-6 h-6 fill-white" />
-                  </button>
                   {renderPlayButton(false)}
-                  <button
-                    type="button"
-                    onClick={() => jumpSection(1)}
-                    className="w-11 h-11 flex items-center justify-center text-white active:scale-90 transition-transform cursor-pointer"
-                    aria-label="Next section"
-                  >
-                    <SkipForward className="w-6 h-6 fill-white" />
-                  </button>
                 </div>
                 <div className="justify-self-end">{renderRecordButton(true)}</div>
               </div>
