@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { installGlobalErrorReporting, reportClientError } from '@/lyriq/utils/reportClientError';
 
 interface Props {
   children: ReactNode;
@@ -10,13 +11,27 @@ interface State {
 
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
+  private uninstallGlobal?: () => void;
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
+  componentDidMount() {
+    this.uninstallGlobal = installGlobalErrorReporting();
+  }
+
+  componentWillUnmount() {
+    this.uninstallGlobal?.();
+  }
+
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Render error:', error, info.componentStack);
+    reportClientError({
+      source: 'boundary',
+      message: error?.message || String(error),
+      detail: info.componentStack || error?.stack,
+    });
   }
 
   render() {
