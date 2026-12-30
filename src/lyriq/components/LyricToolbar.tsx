@@ -1,3 +1,4 @@
+import { PHASE_ONE } from '../phaseOne';
 import { memo, useEffect, useState } from 'react';
 import { Wand2, Equal, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -98,8 +99,8 @@ function LyricToolbar({
                 <span>{isGenerating ? 'Thinking…' : 'Suggest'}</span>
               </button>}
 
-              {/* Rhyme Highlighter Toggle */}
-              <button
+              {/* Rhyme Highlighter Toggle (hidden in Phase 1) */}
+              {!PHASE_ONE && (<button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={onRhymeStructure}
@@ -114,7 +115,7 @@ function LyricToolbar({
               >
                 <Equal className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
                 <span>Rhymes</span>
-              </button>
+              </button>)}
 
               {/* Subtle Divider + New Stanza */}
               <span className="w-px h-4 bg-white/10 mx-0.5 shrink-0" aria-hidden="true" />

@@ -9,8 +9,10 @@ import {
   Magnet,
   RotateCw,
   Mic,
+  Trash2,
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
+import { PHASE_ONE } from '../phaseOne';
 import { SongSection, ImportedBeat, SectionType, getSectionTakeCode } from '../types';
 import type { SyncSettings } from '../utils/settings';
 import { activeTakeOf, findVocalAtTime, takeAnchorSec, type SectionTiming } from '../utils/timeline';
@@ -48,6 +50,10 @@ export interface MasterPlaybackDockProps {
   onToggleRecord: () => void;
   onCycleTake: (sectionId: string, direction: 1 | -1) => void;
   onRetryTranscription?: (sectionId: string, takeId: string) => void;
+  /** Phase 1: delete the current take from the ··· menu (two taps). */
+  onDeleteTake?: (sectionId: string, takeId: string) => void;
+  /** Phase 1: the lyrics sheet is open, so the collapsed bar sits above it. */
+  aboveLyrics?: boolean;
   isVocalMuted?: boolean;
   onToggleMuteVocal?: () => void;
   onOpenLiveLyrics?: () => void;
@@ -140,6 +146,8 @@ function MasterPlaybackDock({
   onToggleRecord,
   onCycleTake,
   onRetryTranscription,
+  onDeleteTake,
+  aboveLyrics = false,
   isVocalMuted = false,
   onToggleMuteVocal,
   onOpenLiveLyrics,
@@ -160,6 +168,8 @@ function MasterPlaybackDock({
   // Starts minimized as the floating pill at the bottom
   const [isMinimized, setIsMinimized] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [confirmDeleteTake, setConfirmDeleteTake] = useState(false);
+  useEffect(() => { if (!isMenuOpen) setConfirmDeleteTake(false); }, [isMenuOpen]);
   /** The section pill you tapped in the sheet: it loops, and its two edges get big drag handles. */
   const [selectedPillId, setSelectedPillId] = useState<string | null>(null);
   const pillRowRef = useRef<HTMLDivElement>(null);
@@ -425,6 +435,27 @@ function MasterPlaybackDock({
           ctx.roundRect(x, centerY - barH / 2, barWidth, barH, 1.2);
           ctx.fill();
         }
+      } else if (hasBeatAudio && PHASE_ONE && activeVocalSpans.length === 0 && !isRecording && !isCountingDown) {
+        // Phase 1: with only a beat there is one lane, centred. The voice lane appears with the first take.
+        const centerY = height / 2;
+        const maxBarH = Math.max(6, height - 8);
+        for (let i = 0; i < barCount; i++) {
+          const x = i * step;
+          const barTime = (x / width) * effectiveDuration;
+          const sectionMatch = renderTimings.find(st => barTime >= st.start && barTime < st.end);
+          const isActiveSection = Boolean(sectionMatch && sectionMatch.id === activeSection?.id);
+          const isPast = barTime <= displayTime;
+          let beatNorm = 0.2;
+          if (beatWaveform.length > 0) {
+            const waveIdx = Math.floor((i / barCount) * beatWaveform.length);
+            beatNorm = Math.max(0.12, Math.min(1.0, (beatWaveform[waveIdx] || 15) / 100));
+          }
+          const beatBarH = Math.max(3, beatNorm * maxBarH);
+          ctx.fillStyle = sectionBarFill(sectionMatch?.type, isActiveSection, isPast);
+          ctx.beginPath();
+          ctx.roundRect(x, centerY - beatBarH / 2, barWidth, beatBarH, 1.2);
+          ctx.fill();
+        }
       } else if (hasBeatAudio) {
         // Dual-Lane: Top Lane = Vocal Takes, Bottom Lane = Backing Beat
         const midY = Math.floor(height / 2);
@@ -642,7 +673,7 @@ function MasterPlaybackDock({
     ctx.fill();
 
     ctx.restore();
-  }, [currentTime, scrubPreviewTime, effectiveDuration, sectionTimings, beatWaveform, hasBeatAudio, hasRealAudio, hasTimeline, activeVocalSpans, activeSection, isPlaying, isVocalMuted, boundaryEditable, isMinimized, snapToGrid, activeBeatGrid]);
+  }, [currentTime, scrubPreviewTime, effectiveDuration, sectionTimings, beatWaveform, hasBeatAudio, hasRealAudio, hasTimeline, activeVocalSpans, activeSection, isPlaying, isVocalMuted, boundaryEditable, isMinimized, snapToGrid, activeBeatGrid, isRecording, isCountingDown]);
 
   const drawWaveformRef = useRef(drawWaveform);
   drawWaveformRef.current = drawWaveform;
@@ -1127,7 +1158,8 @@ function MasterPlaybackDock({
   );
   const canSwipeUpForLyrics = Boolean(onOpenLiveLyrics && activeTakes.length > 0);
   // Opened sheet only: the take switcher and lyrics live behind the ··· menu.
-  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
+  const hasDeleteOption = Boolean(PHASE_ONE && onDeleteTake && takeSection && currentTake && !isRecording && !isCountingDown);
+  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption || hasDeleteOption;
   const canTapForLyrics = canSwipeUpForLyrics && !isRecording && !isCountingDown;
 
   /** Expanded dock, bottom left: opens the timed lyrics, same as swiping the sheet up. */
@@ -1198,6 +1230,25 @@ function MasterPlaybackDock({
               <span className={`font-mono text-[11px] ${snapToGrid ? 'text-amber-400' : 'text-zinc-500'}`}>
                 {snapToGrid ? 'On' : 'Off'}
               </span>
+            </button>
+          )}
+          {hasDeleteOption && takeSection && currentTake && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                if (confirmDeleteTake) {
+                  onDeleteTake?.(takeSection.id, currentTake.id);
+                  setConfirmDeleteTake(false);
+                  setIsMenuOpen(false);
+                } else {
+                  setConfirmDeleteTake(true);
+                }
+              }}
+              className={`w-full min-h-[44px] px-3 rounded-xl flex items-center gap-2.5 text-sm transition-colors cursor-pointer ${confirmDeleteTake ? 'font-semibold text-red-300 bg-red-500/15' : 'text-red-300 hover:bg-red-500/10'}`}
+            >
+              <Trash2 className="w-4 h-4" />
+              <span className="flex-1 text-left">{confirmDeleteTake ? 'Tap again to delete' : 'Delete take'}</span>
             </button>
           )}
           <button
@@ -1319,7 +1370,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto z-40 h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto ${aboveLyrics ? 'z-[55]' : 'z-40'} h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
           >
             {settingsPanel}
 
@@ -1401,7 +1452,7 @@ function MasterPlaybackDock({
             {/* 1. Section pills: tap to jump and loop, then drag the two handles. */}
             <div
               ref={pillRowRef}
-              className={`${isRecording || isCountingDown ? 'hidden' : 'flex'} items-center gap-2 overflow-x-auto no-scrollbar -mx-[18px] px-[18px] pt-3 pb-1 snap-x touch-pan-x`}
+              className={`${isRecording || isCountingDown || PHASE_ONE ? 'hidden' : 'flex'} items-center gap-2 overflow-x-auto no-scrollbar -mx-[18px] px-[18px] pt-3 pb-1 snap-x touch-pan-x`}
               onPointerDown={(e) => e.stopPropagation()}
             >
               {sections.map((sec) => {
@@ -1502,7 +1553,7 @@ function MasterPlaybackDock({
             {/* 3. Time: elapsed on the left, remaining on the right */}
             {(isRecording || isCountingDown) && (
               <div className="mt-3 text-center font-mono text-[28px] tabular-nums text-white" aria-live="off">
-                {isCountingDown ? `Starting in ${countdownVal ?? 3}` : formatTime(displayedTime)}
+                {isCountingDown && !PHASE_ONE ? `Starting in ${countdownVal ?? 3}` : formatTime(displayedTime)}
               </div>
             )}
             <div className={`mt-2 ${isRecording || isCountingDown ? 'hidden' : 'flex'} justify-between text-[13px] font-mono tabular-nums text-zinc-400`}>
@@ -1518,7 +1569,7 @@ function MasterPlaybackDock({
             ) : (
               <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
                 <div className="justify-self-start">
-                  {activeTakes.length > 0 && takeSection && (
+                  {!PHASE_ONE && activeTakes.length > 0 && takeSection && (
                     <button
                       type="button"
                       onClick={() => onCycleTake(takeSection.id, 1)}

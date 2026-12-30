@@ -513,7 +513,7 @@ function SectionBlock({
           <div
             aria-hidden="true"
             data-lq="lyric"
-            className="absolute inset-0 z-0 pointer-events-none select-none text-[17px] sm:text-[19px] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
+            className="absolute inset-0 z-0 pointer-events-none select-none text-[length:var(--lq-lyric-size)] sm:text-[length:var(--lq-lyric-size-sm)] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
           >
             {lines.map((line, idx, arr) => (
               <Fragment key={idx}>
@@ -536,7 +536,7 @@ function SectionBlock({
           <div
             aria-hidden="true"
             data-lq="lyric"
-            className="absolute inset-0 z-20 pointer-events-none select-none text-[17px] sm:text-[19px] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
+            className="absolute inset-0 z-20 pointer-events-none select-none text-[length:var(--lq-lyric-size)] sm:text-[length:var(--lq-lyric-size-sm)] leading-[1.65] font-sans tracking-[-0.01em] p-0 m-0 whitespace-pre-wrap break-words overflow-hidden text-transparent"
           >
             {rhymeElements}
           </div>
@@ -567,7 +567,7 @@ function SectionBlock({
           rows={2}
           spellCheck={false}
           data-lq="lyric"
-          className={`notes-textarea relative z-10 w-full bg-transparent border-0 outline-none focus:outline-none focus:ring-0 text-ios-text text-[17px] sm:text-[19px] leading-[1.65] font-sans placeholder:text-zinc-600 select-text tracking-[-0.01em] p-0 m-0 block overflow-hidden resize-none ${
+          className={`notes-textarea relative z-10 w-full bg-transparent border-0 outline-none focus:outline-none focus:ring-0 text-ios-text text-[length:var(--lq-lyric-size)] sm:text-[length:var(--lq-lyric-size-sm)] leading-[1.65] font-sans placeholder:text-zinc-600 select-text tracking-[-0.01em] p-0 m-0 block overflow-hidden resize-none ${
             isReorderMode ? 'pointer-events-none opacity-60' : ''
           }`}
         />

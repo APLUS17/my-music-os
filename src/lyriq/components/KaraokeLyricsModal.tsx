@@ -7,6 +7,7 @@ import { distributeLines, pickActiveLine, resolveSectionTimings, takeAnchorSec }
 import type { SyncSettings } from '../utils/settings';
 import { getSectionColorPalette } from './MasterPlaybackDock';
 import { Bars } from './Bars';
+import { PHASE_ONE } from '../phaseOne';
 import { shouldDismissSheet, isSheetDragStartTarget } from '../utils/sheetGesture';
 import { missingLines } from '../utils/insertLines';
 import { ink, accent, themeColors } from '../lib/themeColors';
@@ -562,15 +563,15 @@ function KaraokeLyricsModal({
               <span className="text-white">
                 {headerSection?.type && headerSection.type !== 'none' ? headerSection.type.toUpperCase() : 'VERSE'}
               </span>
-              <span className="text-zinc-500">•</span>
-              <span className="text-amber-500">
+              {!PHASE_ONE && <span className="text-zinc-500">•</span>}
+              {!PHASE_ONE && <span className="text-amber-500">
                 {isCountingDown
                   ? ''
                   : isRecording
                     ? `REC ${getSectionTakeCode(activeSection?.type || 'verse', totalTakesCount)}`
                     : getSectionTakeCode(activeSection?.type || 'verse', totalTakesCount > 0 ? currentTakeIndex : 0)}
-              </span>
-              {isTranscribingTake && !isRecording && !isCountingDown && (
+              </span>}
+              {!PHASE_ONE && isTranscribingTake && !isRecording && !isCountingDown && (
                 <Bars className="h-3 w-3.5 text-amber-400 shrink-0" />
               )}
             </div>
@@ -629,6 +630,19 @@ function KaraokeLyricsModal({
 
           {lyricLines.length === 0 ? (
             isTranscribingTake && !isRecording && !isCountingDown ? (
+              PHASE_ONE ? (
+                <div aria-busy="true" className="pt-2">
+                  <div className="flex items-center gap-2.5 mb-8 text-sm font-semibold text-zinc-300">
+                    <Bars className="h-3.5 w-4 text-amber-400 shrink-0" />
+                    Transcribing...
+                  </div>
+                  <div className="flex flex-col gap-7">
+                    {[78, 62, 88, 54].map((w, k) => (
+                      <div key={k} className="h-4 rounded-full bg-white/10 animate-pulse" style={{ width: `${w}%`, animationDelay: `${k * 120}ms` }} />
+                    ))}
+                  </div>
+                </div>
+              ) : (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 py-20" aria-busy="true">
                 <Bars className="h-7 w-8 text-amber-400 mb-4" />
                 <h3 className="text-lg sm:text-xl font-semibold text-white mb-2">
@@ -645,6 +659,7 @@ function KaraokeLyricsModal({
                   Back to Canvas
                 </button>
               </div>
+              )
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center px-4 py-20">
                 <div className="w-14 h-14 rounded-full bg-amber-500/10 border border-amber-500/25 flex items-center justify-center mb-4">
@@ -750,7 +765,7 @@ function KaraokeLyricsModal({
         </main>
 
         {/* Floating Playback Dock Bar */}
-        <footer className="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black via-black/85 to-transparent">
+        {!PHASE_ONE && (<footer className="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-black via-black/85 to-transparent">
           <div className="max-w-xl mx-auto flex flex-col gap-3 px-5 py-3.5 rounded-3xl bg-ios-sheet/90 backdrop-blur-2xl border border-ios-elevated/60">
             {/* Top Row: Track Scrubber & Time Display */}
             <div className="flex items-center gap-3 w-full">
@@ -913,7 +928,7 @@ function KaraokeLyricsModal({
               </button>
             </div>
           </div>
-        </footer>
+        </footer>)}
       </motion.div>
     </AnimatePresence>
   );

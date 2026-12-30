@@ -6,6 +6,7 @@ import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
 import SectionRail from './components/SectionRail';
 import { usePinchZoom } from './hooks/usePinchZoom';
+import { PHASE_ONE } from './phaseOne';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
@@ -349,6 +350,11 @@ export default function App() {
   const [isLiveLyricsOpen, setIsLiveLyricsOpen] = useState<boolean>(false);
   const isLiveLyricsOpenRef = useRef<boolean>(false);
   useEffect(() => { isLiveLyricsOpenRef.current = isLiveLyricsOpen; }, [isLiveLyricsOpen]);
+  useEffect(() => {
+    if (!PHASE_ONE) return;
+    document.documentElement.classList.add('lq-phase-one');
+    return () => document.documentElement.classList.remove('lq-phase-one');
+  }, []);
   const [isDockMinimized, setIsDockMinimized] = useState<boolean>(true);
   const workspaceScrollRef = useRef<HTMLElement | null>(null);
   // Zoom: 'in' = one section per screen (default), 'out' = the whole song at once.
@@ -356,7 +362,7 @@ export default function App() {
   const onZoomIn = useCallback(() => setZoom('in'), []);
   const onZoomOut = useCallback(() => setZoom('out'), []);
   const onToggleZoom = useCallback(() => setZoom(z => (z === 'in' ? 'out' : 'in')), []);
-  usePinchZoom(workspaceScrollRef, onZoomOut, onZoomIn, viewMode);
+  usePinchZoom(workspaceScrollRef, PHASE_ONE ? () => {} : onZoomOut, PHASE_ONE ? () => {} : onZoomIn, viewMode);
   // Each section is as tall as the visible writing area (above the dock).
   useEffect(() => {
     const el = workspaceScrollRef.current;
@@ -2280,13 +2286,13 @@ export default function App() {
           totalSectionsCount={sections.length}
           onUpdateText={onSectionUpdateText}
           onUpdateType={onSectionUpdateType}
-          onCycleLoopState={onSectionCycleLoop}
+          onCycleLoopState={PHASE_ONE ? undefined : onSectionCycleLoop}
           onDelete={onSectionDelete}
           onDeleteEmptyAndFocusPrev={onSectionDeleteEmptyPrev}
           onDuplicate={onSectionDuplicate}
           onAddSectionBelow={onSectionAddBelow}
           onSuggestNextLines={suggestionsAvailable ? onSectionSuggestNextLines : undefined}
-          onToggleRhymes={onToolbarToggleRhyme}
+          onToggleRhymes={PHASE_ONE ? undefined : onToolbarToggleRhyme}
           isGeneratingLyrics={isGeneratingLyrics}
           onFocus={onSectionFocus}
           onBlur={onSectionBlur}
@@ -2299,7 +2305,7 @@ export default function App() {
           showRhymes={showRhymes}
           rhymeWordMap={rhymeWordMap}
           isReorderMode={isReorderMode}
-          onEnterReorderMode={onEnterReorderMode}
+          onEnterReorderMode={PHASE_ONE ? undefined : onEnterReorderMode}
           focusRequest={focusRequest}
         />
       ))}
@@ -2392,7 +2398,7 @@ export default function App() {
             onOpenLibrary={handleOpenLibrary}
             isAnalyzingBeatExternal={isAnalyzingBeatBg}
             onReanalyzeBeat={handleExplicitReanalyzeBeat}
-            onSetBeatTempo={handleSetBeatTempo}
+            onSetBeatTempo={PHASE_ONE ? undefined : handleSetBeatTempo}
             hideBeatButton={hasNoBeatOrTakes}
           />
 
@@ -2501,10 +2507,12 @@ export default function App() {
             hideCollapsedPill={keyboardInsetPx > 0 && !isGlobalPlaying && !isRecording && !isCountingDown}
             bpm={bpm}
             snapToGrid={snapToGrid}
-            onToggleSnapToGrid={() => setSnapToGrid(v => !v)}
+            onToggleSnapToGrid={PHASE_ONE ? undefined : () => setSnapToGrid(v => !v)}
             onCommitSectionBoundary={handleCommitSectionBoundary}
             onToggleSectionLoop={onSectionCycleLoop}
             isBlankSong={isBlankSong}
+            onDeleteTake={onDockDeleteTake}
+            aboveLyrics={PHASE_ONE && isLiveLyricsOpen}
           />
 
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}

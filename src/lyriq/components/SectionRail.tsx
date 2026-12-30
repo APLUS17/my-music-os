@@ -39,17 +39,19 @@ function SectionRail({ sections, containerRef, zoom, onToggleZoom, onJump }: Sec
   if (sections.length < 2) return null;
 
   return (
-    <div className="fixed right-1 top-[calc(5.5rem+env(safe-area-inset-top))] z-20 flex flex-col items-center gap-0.5">
-      <button
-        type="button"
-        onClick={onToggleZoom}
-        aria-label={zoom === 'in' ? 'Zoom out to the whole song' : 'Zoom in to one section'}
-        className="w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-90 transition-all cursor-pointer"
-      >
-        {zoom === 'in' ? <Minimize2 className="w-[18px] h-[18px]" /> : <Maximize2 className="w-[18px] h-[18px]" />}
-      </button>
+    <>
+      <div className="fixed right-1 top-[calc(5.5rem+env(safe-area-inset-top))] z-20">
+        <button
+          type="button"
+          onClick={onToggleZoom}
+          aria-label={zoom === 'in' ? 'Zoom out to the whole song' : 'Zoom in to one section'}
+          className="w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-90 transition-all cursor-pointer"
+        >
+          {zoom === 'in' ? <Minimize2 className="w-[18px] h-[18px]" /> : <Maximize2 className="w-[18px] h-[18px]" />}
+        </button>
+      </div>
       {zoom === 'in' && (
-        <nav aria-label="Sections" className="flex flex-col items-center">
+        <nav aria-label="Sections" className="fixed right-1 top-1/2 -translate-y-1/2 z-20 flex flex-col items-center">
           {sections.map((s) => {
             const on = s.id === nearestId;
             return (
@@ -70,7 +72,7 @@ function SectionRail({ sections, containerRef, zoom, onToggleZoom, onJump }: Sec
           })}
         </nav>
       )}
-    </div>
+    </>
   );
 }
 

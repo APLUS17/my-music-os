@@ -85,6 +85,8 @@
   --lq-ink: #f5f5f7;
   --lq-ink-rgb: 245 245 247;
   --lq-muted: #9a9aa0;
+  --lq-lyric-size: 17px;
+  --lq-lyric-size-sm: 19px;
   --lq-accent: #2997ff;
   --lq-accent-strong: #0071e3;
   --lq-accent-rgb: 41 151 255;
@@ -391,3 +393,12 @@ button, [role='button'], summary, .lq-dock {
 
 /* The writing area owns two-finger pinch (zoom in/out of sections). One finger still scrolls. */
 .lq-pinch-area { touch-action: pan-x pan-y; overscroll-behavior: contain; }
+
+/* Phase 1 look: lighter quiet text (neutral, same lightness as Expo's) and bigger lyrics. */
+.lq-phase-one {
+  --lq-muted: #b0b0b5;
+  --color-zinc-500: #a1a1a6;
+  --color-zinc-400: #b0b0b5;
+  --lq-lyric-size: 20px;
+  --lq-lyric-size-sm: 22px;
+}
