@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   description: "Write lyrics, record vocal takes over your beat, and see them timed line by line.",
   manifest: "/manifest.webmanifest",
   openGraph: {
+    images: ["/launch/og.png"],
     title: "LYRIQ",
     description: "Write lyrics, record vocal takes over your beat, and see them timed line by line.",
   },
@@ -44,7 +45,11 @@ export default function LyriqRootLayout({ children }: Readonly<{ children: React
           rel="stylesheet"
         />
       </head>
-      <body className="bg-ios-bg text-ios-text font-sans antialiased">{children}</body>
+      <body className="bg-ios-bg text-ios-text font-sans antialiased">
+        {children}
+        {/* Vercel Web Analytics: page views only, no cookies, no song data. Does nothing until Analytics is switched on in Vercel. */}
+        <script defer src="/_vercel/insights/script.js" />
+      </body>
     </html>
   );
 }
