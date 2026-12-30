@@ -4,7 +4,11 @@ import { NextRequest } from 'next/server';
 import { resetRateLimits } from '@/lib/server/apiGuard';
 
 const embedContent = vi.fn();
-vi.mock('@google/genai', () => ({ GoogleGenAI: class { models = { embedContent }; } }));
+vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+    const body = JSON.parse(init.body);
+    const out = await embedContent({ contents: body.requests.map((r: { content: { parts: { text: string }[] } }) => r.content.parts[0].text) });
+    return { ok: true, json: async () => out };
+});
 const { POST } = await import('../embed/route');
 
 const req = (body: unknown) => new NextRequest('http://localhost/api/embed', {
