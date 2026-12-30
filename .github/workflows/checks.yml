@@ -26,9 +26,6 @@ jobs:
       - name: Tests
         run: npm test -- --run
       - name: Lint
-        # Not blocking yet: main still has 2 lint errors that PR 179 fixes. After 179 merges,
-        # delete the next line so lint blocks merges too.
-        continue-on-error: true
         run: npx eslint src --max-warnings=9999
       - name: Production build
         run: npm run build
