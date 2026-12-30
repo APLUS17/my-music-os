@@ -29,6 +29,9 @@ export default function PrivacyPage() {
       <p className={p}>
         Your browser also loads fonts from Google Fonts, and the 3D player at /player loads its models from cdn.mint.gg. Those requests show your IP address to those hosts. No song data goes with them.
       </p>
+      <p className={p}>
+        The first time you open LYRIQ it asks for your email. We store it so we can tell you about LYRIQ, and nothing else is attached to it, not your songs. We do not verify it or create an account. To have it removed, use Send feedback in the app menu and say so.
+      </p>
       <p className={p}>If you join the waitlist or send feedback, only what you type there is sent.</p>
 
       <h2 className={h2}>Your work is yours</h2>

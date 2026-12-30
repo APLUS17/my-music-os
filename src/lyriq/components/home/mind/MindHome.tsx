@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useDragControls } from 'framer-motion';
 import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
-import { ChevronLeft, Download, Menu, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
+import { AudioLines, ChevronLeft, Download, Menu, Mic, Music2, PenLine, Settings2, Square, Upload, Waypoints, Loader2 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
 import { useHomePrefs } from '../../../utils/homePrefs';
@@ -224,8 +224,10 @@ export default function MindHome(props: MindHomeProps) {
         <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="everything">
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(7rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
-              <div data-testid="empty-home">
-                <p className="pointer-events-none mt-[22vh] text-center text-[22px] font-light italic text-[rgb(var(--lq-ink-rgb)/0.55)]" style={{ fontFamily: SERIF }}>Your ideas will show up here.</p>
+              <div data-testid="empty-home" className="mt-6 rounded-3xl bg-[var(--lq-elevated)] px-6 py-10 text-center">
+                <AudioLines className="mx-auto h-10 w-10 text-[var(--lq-accent)]" aria-hidden />
+                <p className="mt-4 text-[24px]" style={{ fontFamily: SERIF }}>Nothing here yet.</p>
+                <p className="mt-1 text-[16px] text-[rgb(var(--lq-ink-rgb)/0.7)]">Hit record to get started.</p>
               </div>
             ) : (
               <>
@@ -335,7 +337,21 @@ export default function MindHome(props: MindHomeProps) {
         </button>
       ) : null}
 
-      {view === 'everything' && !isRecordingNow ? (
+      {view === 'everything' && !isRecordingNow && isBrandNew ? (
+        <div className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 flex -translate-x-1/2 items-center gap-8" data-testid="empty-actions">
+          <button type="button" onClick={() => setBeatsOpen(true)} aria-label="Add a beat" className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--lq-elevated)] text-[var(--lq-ink)] cursor-pointer">
+            <Music2 className="h-6 w-6" />
+          </button>
+          <button type="button" onClick={() => leaveFor(onQuickRecord)} aria-label="Record" className="flex h-[88px] w-[88px] items-center justify-center rounded-full bg-[var(--lq-accent-strong,var(--lq-accent))] text-white shadow-2xl cursor-pointer">
+            <Mic className="h-9 w-9" />
+          </button>
+          <button type="button" onClick={() => leaveFor(onCreateSong)} aria-label="Write lyrics" className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--lq-elevated)] text-[var(--lq-ink)] cursor-pointer">
+            <PenLine className="h-6 w-6" />
+          </button>
+        </div>
+      ) : null}
+
+      {view === 'everything' && !isRecordingNow && !isBrandNew ? (
         <AddFab
           onLyrics={() => leaveFor(onCreateSong)}
           onBeats={() => setBeatsOpen(true)}
