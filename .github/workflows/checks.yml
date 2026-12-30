@@ -1,0 +1,36 @@
+name: Checks
+
+# Runs on every pull request and on main. Red here means: do not merge yet.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm test -- --run
+      - name: Lint
+        # Not blocking yet: main still has 2 lint errors that PR 179 fixes. After 179 merges,
+        # delete the next line so lint blocks merges too.
+        continue-on-error: true
+        run: npx eslint src --max-warnings=9999
+      - name: Production build
+        run: npm run build
+      - name: Dependency audit (production only)
+        run: npm audit --omit=dev --audit-level=high
