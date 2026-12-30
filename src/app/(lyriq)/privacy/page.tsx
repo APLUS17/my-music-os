@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Privacy and terms · LYRIQ',
@@ -11,7 +12,7 @@ const p = 'mt-2 text-[15px] leading-relaxed text-[var(--lq-muted)]';
 export default function PrivacyPage() {
   return (
     <main className="mx-auto min-h-svh max-w-xl bg-[var(--lq-bg)] px-6 py-12 text-[var(--lq-ink)]">
-      <a href="/" className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--lq-muted)] underline underline-offset-4">Back to LYRIQ</a>
+      <Link href="/" className="inline-flex min-h-[44px] items-center text-[13px] text-[var(--lq-muted)] underline underline-offset-4">Back to LYRIQ</Link>
       <h1 className="mt-6 text-[28px] font-semibold tracking-tight">Privacy and terms</h1>
       <p className={p}>LYRIQ is a beta. Here is the plain version of what happens to your songs.</p>
 
@@ -28,6 +29,9 @@ export default function PrivacyPage() {
       </p>
       <p className={p}>
         Your browser also loads fonts from Google Fonts, and the 3D player at /player loads its models from cdn.mint.gg. Those requests show your IP address to those hosts. No song data goes with them.
+      </p>
+      <p className={p}>
+        We count visits (which page, rough country, device type) with Vercel Web Analytics. It sets no cookies and sees none of your songs.
       </p>
       <p className={p}>If you join the waitlist or send feedback, only what you type there is sent.</p>
 
