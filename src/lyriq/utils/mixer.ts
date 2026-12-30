@@ -219,6 +219,38 @@ function releaseVocal(v: NonNullable<typeof activeVocal>, endAt: number, fadeSec
   try { v.source.stop(Math.max(endAt, begin) + 0.003); } catch { /* already stopped or never started */ }
 }
 
+/** Loudest sample a take should reach on playback (about -3 dB). */
+const VOCAL_TARGET_PEAK = 0.7;
+/** Most a quiet take is lifted on playback, so a near-silent take is not turned into hiss. */
+const VOCAL_MAX_MAKEUP = 4;
+
+/**
+ * Extra playback gain that lifts a quiet take toward a sensible peak. It never turns a take down,
+ * and it only affects what you hear: the saved recording is untouched.
+ */
+export function vocalMakeupGain(peak: number): number {
+  if (!Number.isFinite(peak) || peak <= 0.0005) return 1;
+  return Math.min(VOCAL_MAX_MAKEUP, Math.max(1, VOCAL_TARGET_PEAK / peak));
+}
+
+const makeupByBuffer = new WeakMap<AudioBuffer, number>();
+
+function makeupFor(buffer: AudioBuffer): number {
+  const cached = makeupByBuffer.get(buffer);
+  if (cached !== undefined) return cached;
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i] < 0 ? -data[i] : data[i];
+      if (v > peak) peak = v;
+    }
+  }
+  const g = vocalMakeupGain(peak);
+  makeupByBuffer.set(buffer, g);
+  return g;
+}
+
 function getVocalGainNode(): GainNode | null {
   if (!ctx || ctx.state === 'closed') return null;
   if (!vocalGainNode || vocalGainNode.context !== ctx) {
@@ -424,10 +456,14 @@ export function syncVocalBufferPlayback(
 
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.connect(fader);
+  const makeup = ctx.createGain();
+  makeup.gain.value = makeupFor(buffer);
+  source.connect(makeup);
+  makeup.connect(fader);
   source.onended = () => {
     if (activeVocal?.source === source) activeVocal = null;
     try { source.disconnect(); } catch { /* already disconnected */ }
+    try { makeup.disconnect(); } catch { /* already disconnected */ }
     try { fader.disconnect(); } catch { /* already disconnected */ }
   };
   source.start(startAt, startOffset);
