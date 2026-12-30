@@ -4,6 +4,8 @@ import Header, { type BeatImportOptions } from './components/Header';
 import LyricToolbar from './components/LyricToolbar';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import MasterPlaybackDock from './components/MasterPlaybackDock';
+import SectionRail from './components/SectionRail';
+import { usePinchZoom } from './hooks/usePinchZoom';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
@@ -349,6 +351,22 @@ export default function App() {
   useEffect(() => { isLiveLyricsOpenRef.current = isLiveLyricsOpen; }, [isLiveLyricsOpen]);
   const [isDockMinimized, setIsDockMinimized] = useState<boolean>(true);
   const workspaceScrollRef = useRef<HTMLElement | null>(null);
+  // Zoom: 'in' = one section per screen (default), 'out' = the whole song at once.
+  const [zoom, setZoom] = useState<'in' | 'out'>('in');
+  const onZoomIn = useCallback(() => setZoom('in'), []);
+  const onZoomOut = useCallback(() => setZoom('out'), []);
+  const onToggleZoom = useCallback(() => setZoom(z => (z === 'in' ? 'out' : 'in')), []);
+  usePinchZoom(workspaceScrollRef, onZoomOut, onZoomIn, viewMode);
+  // Each section is as tall as the visible writing area (above the dock).
+  useEffect(() => {
+    const el = workspaceScrollRef.current;
+    if (!el) return;
+    const apply = () => el.style.setProperty('--lq-zoom-h', `${Math.max(240, el.clientHeight - 24 - 64)}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [viewMode]);
   const [isAutoScrollPausedByUser, setIsAutoScrollPausedByUser] = useState<boolean>(false);
   const userScrollResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingAtRef = useRef<number>(0);
@@ -2254,7 +2272,7 @@ export default function App() {
     !isLiveLyricsOpen;
 
   const sectionList = useMemo(() => (
-    <Reorder.Group axis="y" values={sections} onReorder={handleReorderSections} className="flex flex-col">
+    <Reorder.Group axis="y" values={sections} onReorder={handleReorderSections} className="lq-sections flex flex-col">
       {sections.map(section => (
         <SectionBlock
           key={section.id}
@@ -2398,6 +2416,20 @@ export default function App() {
             onClick={(e) => {
               if (isReorderMode) return;
               const target = e.target as HTMLElement;
+              // Zoomed out: tapping a stanza zooms back into it.
+              if (zoom === 'out') {
+                const block = target.closest('[id^="section-block-"]');
+                if (block) {
+                  const id = block.id.replace('section-block-', '');
+                  setZoom('in');
+                  setActiveSectionId(id);
+                  requestAnimationFrame(() => requestAnimationFrame(() => {
+                    document.getElementById(`section-block-${id}`)?.scrollIntoView({ block: 'start' });
+                    requestFocusSection(id, 'end');
+                  }));
+                  return;
+                }
+              }
               if (target === e.currentTarget || target.id === 'apple-notes-workspace') {
                 const last = sections[sections.length - 1];
                 if (last) {
@@ -2407,12 +2439,25 @@ export default function App() {
                 }
               }
             }}
-            className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-48 sm:pb-[38vh] overflow-y-auto cursor-text"
+            className={`flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-48 sm:pb-[38vh] overflow-y-auto cursor-text lq-pinch-area ${zoom === 'in' && !isReorderMode ? 'lq-zoom-in' : ''}`}
           >
             <div id="apple-notes-workspace" className="flex flex-col min-h-full">
               {sectionList}
             </div>
           </main>
+
+          {!isReorderMode && (
+            <SectionRail
+              sections={sections}
+              containerRef={workspaceScrollRef}
+              zoom={zoom}
+              onToggleZoom={onToggleZoom}
+              onJump={(id) => {
+                document.getElementById(`section-block-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                setActiveSectionId(id);
+              }}
+            />
+          )}
 
           {/* Contextual Keyboard Accessory Bar (hidden until actively typing) */}
           <LyricToolbar

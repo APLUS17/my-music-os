@@ -2,15 +2,13 @@ import { lazy, memo, Suspense, useRef, useEffect, useState, useCallback, useMemo
 import {
   Play,
   Pause,
-  ChevronLeft,
-  ChevronRight,
   Volume2,
   VolumeX,
   MoreHorizontal,
   SlidersHorizontal,
   Magnet,
   RotateCw,
-  Mic
+  Mic,
 } from 'lucide-react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { SongSection, ImportedBeat, SectionType, getSectionTakeCode } from '../types';
@@ -63,7 +61,7 @@ export interface MasterPlaybackDockProps {
   snapToGrid?: boolean;
   onToggleSnapToGrid?: () => void;
   onCommitSectionBoundary?: (boundaryIndex: number, newTimeSec: number) => void;
-  /** Unused by the dock since the redesign: loop a section from its menu in the editor. */
+  /** Section pills in the opened sheet loop a section with this. */
   onToggleSectionLoop?: (sectionId: string) => void;
   /** No beat, no take, nothing recording: show "upload beat" bottom-left and a floating mic bottom-right instead. */
   isBlankSong?: boolean;
@@ -154,6 +152,7 @@ function MasterPlaybackDock({
   snapToGrid = true,
   onToggleSnapToGrid,
   onCommitSectionBoundary,
+  onToggleSectionLoop,
   isBlankSong = false,
 }: MasterPlaybackDockProps) {
   const dragControls = useDragControls();
@@ -161,6 +160,9 @@ function MasterPlaybackDock({
   // Starts minimized as the floating pill at the bottom
   const [isMinimized, setIsMinimized] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  /** The section pill you tapped in the sheet: it loops, and its two edges get big drag handles. */
+  const [selectedPillId, setSelectedPillId] = useState<string | null>(null);
+  const pillRowRef = useRef<HTMLDivElement>(null);
   const isMenuOpenRef = useRef(false);
   useEffect(() => {
     isMenuOpenRef.current = isMenuOpen;
@@ -790,6 +792,29 @@ function MasterPlaybackDock({
     [onCommitSectionBoundary, scheduleDraw]
   );
 
+  /** Starts dragging the boundary between sections hitIdx-1 and hitIdx. Shared by the waveform lines and the big pill handles. */
+  const beginBoundaryDrag = useCallback(
+    (hitIdx: number, clientX: number, freeOverride: boolean): boolean => {
+      const left = sectionTimings[hitIdx - 1];
+      const right = sectionTimings[hitIdx];
+      if (!left || !right) return false;
+      const minSec = getMinSectionSec(activeBeatGrid);
+      const minBound = round3(left.start + minSec);
+      const maxBound = round3(right.end - minSec);
+      if (minBound >= maxBound) return false;
+      boundaryDragRef.current = {
+        index: hitIdx,
+        timeSec: right.start,
+        minSec: minBound,
+        maxSec: maxBound,
+        snapped: false,
+      };
+      updateBoundaryDrag(clientX, freeOverride);
+      return true;
+    },
+    [sectionTimings, activeBeatGrid, updateBoundaryDrag]
+  );
+
   // Cancel any in-flight boundary drag or scrub immediately if recording/count-in starts
   useEffect(() => {
     if (isRecording || isCountingDown) {
@@ -946,24 +971,9 @@ function MasterPlaybackDock({
         if (isRecording || isCountingDown) return;
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
         const hitIdx = hitTestBoundary(e.clientX, e.pointerType);
-        if (hitIdx !== null) {
-          const minSec = getMinSectionSec(activeBeatGrid);
-          const left = sectionTimings[hitIdx - 1];
-          const right = sectionTimings[hitIdx];
-          const minBound = round3(left.start + minSec);
-          const maxBound = round3(right.end - minSec);
-          if (minBound < maxBound) {
-            boundaryDragRef.current = {
-              index: hitIdx,
-              timeSec: right.start,
-              minSec: minBound,
-              maxSec: maxBound,
-              snapped: false,
-            };
-            setIsBoundaryCursor(true);
-            updateBoundaryDrag(e.clientX, e.altKey);
-            return;
-          }
+        if (hitIdx !== null && beginBoundaryDrag(hitIdx, e.clientX, e.altKey)) {
+          setIsBoundaryCursor(true);
+          return;
         }
         isDraggingRef.current = true;
         handleScrub(e.clientX, true);
@@ -1013,6 +1023,36 @@ function MasterPlaybackDock({
       }}
     />
   );
+
+  // --- SECTION PILLS (opened sheet) ---
+  const selectedIdx = selectedPillId ? sectionTimings.findIndex(t => t.id === selectedPillId) : -1;
+  const sectionName = (sec: SongSection) =>
+    sec.type !== 'none' ? sec.type.charAt(0).toUpperCase() + sec.type.slice(1) : 'Stanza';
+
+  /** Tap a pill: jump there and loop it. Tap it again: stop looping and close its handles. */
+  const handlePillTap = (sec: SongSection) => {
+    if (isRecording || isCountingDown) return;
+    if (selectedPillId === sec.id) {
+      if (sec.isLooping) onToggleSectionLoop?.(sec.id);
+      setSelectedPillId(null);
+      return;
+    }
+    for (const other of sections) {
+      if (other.isLooping && other.id !== sec.id) onToggleSectionLoop?.(other.id);
+    }
+    if (!sec.isLooping) onToggleSectionLoop?.(sec.id);
+    setSelectedPillId(sec.id);
+    const timing = sectionTimings.find(t => t.id === sec.id);
+    if (timing) onSeekToTime(timing.start);
+  };
+
+  // Keep the section you are in centered in the pill row.
+  const currentPillId = activeSection?.id;
+  useEffect(() => {
+    if (isMinimized) return;
+    const el = pillRowRef.current?.querySelector<HTMLElement>(`[data-pill="${currentPillId}"]`);
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [currentPillId, isMinimized]);
 
   const renderPlayButton = (compact: boolean) => (
     <button
@@ -1085,8 +1125,9 @@ function MasterPlaybackDock({
   const hasRetryOption = Boolean(
     isCurrentTakeTranscriptionFailed && takeSection && currentTake && onRetryTranscription
   );
-  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
   const canSwipeUpForLyrics = Boolean(onOpenLiveLyrics && activeTakes.length > 0);
+  // Opened sheet only: the take switcher and lyrics live behind the ··· menu.
+  const hasMenuItems = hasSnapOption || hasMuteOption || hasRetryOption;
   const canTapForLyrics = canSwipeUpForLyrics && !isRecording && !isCountingDown;
 
   /** Expanded dock, bottom left: opens the timed lyrics, same as swiping the sheet up. */
@@ -1103,13 +1144,13 @@ function MasterPlaybackDock({
     </button>
   );
 
-  const renderMenuButton = (compact: boolean) => (
+  const renderMenuButton = (compact: boolean, dropDown = false) => (
     <div className="relative shrink-0" ref={menuWrapRef}>
       {isMenuOpen && (
         <div
           role="menu"
           aria-label="Dock options"
-          className="absolute bottom-full right-0 mb-2 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn"
+          className={`absolute right-0 ${dropDown ? 'top-full mt-2' : 'bottom-full mb-2'} w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-ios-sheet border border-ios-elevated p-1 z-50 animate-fadeIn`}
         >
           {hasMuteOption && (
             <button
@@ -1357,93 +1398,46 @@ function MasterPlaybackDock({
 
           <div className="w-full flex flex-col">
 
-            {/* 1. Active section. Looping lives in each section's menu in the editor. */}
+            {/* 1. Section pills: tap to jump and loop, then drag the two handles. */}
             <div
-              className="flex items-center gap-2 min-w-0 h-9 touch-none"
-              onPointerDown={(e) => {
-                if (!isRecording && !isCountingDown) dragControls.start(e);
-              }}
+              ref={pillRowRef}
+              className={`${isRecording || isCountingDown ? 'hidden' : 'flex'} items-center gap-2 overflow-x-auto no-scrollbar -mx-[18px] px-[18px] pt-3 pb-1 snap-x touch-pan-x`}
+              onPointerDown={(e) => e.stopPropagation()}
             >
-              {activeSection && (
-                <span
-                  className={`w-[9px] h-[9px] rounded-full shrink-0 transition-colors ${isPlaying ? 'animate-pulse' : ''}`}
-                  style={{
-                    backgroundColor: getSectionColorPalette(activeSection.type).solid,
-                    boxShadow: isPlaying ? `0 0 8px ${getSectionColorPalette(activeSection.type).solid}` : undefined,
-                  }}
-                />
-              )}
-              <span className="font-bold uppercase tracking-[0.12em] text-[13px] text-white truncate">
-                {sectionLabel}
-              </span>
+              {sections.map((sec) => {
+                const isCurrent = sec.id === activeSection?.id;
+                const isSelected = sec.id === selectedPillId;
+                return (
+                  <button
+                    key={sec.id}
+                    type="button"
+                    data-pill={sec.id}
+                    onClick={() => handlePillTap(sec)}
+                    aria-pressed={isSelected}
+                    aria-label={`${sectionName(sec)} section${sec.isLooping ? ', looping' : ''}`}
+                    className={`relative shrink-0 snap-center min-h-[40px] px-4 rounded-[14px] text-[15px] font-semibold flex items-center gap-2 border transition-all cursor-pointer active:scale-95 ${
+                      isSelected && sec.isLooping
+                        ? 'border-teal-400 border-[1.5px] bg-teal-400/15 text-white scale-[1.03]'
+                        : isCurrent
+                          ? 'border-white/35 bg-white/[0.11] text-white'
+                          : 'border-white/10 bg-white/[0.06] text-zinc-400'
+                    }`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: getSectionColorPalette(sec.type).solid }}
+                    />
+                    {sectionName(sec)}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* 2. Lanes: names on the left (take switcher, Beat), waveform on the right */}
-            <div className="flex items-stretch mt-2.5">
-              {(hasBeatAudio || activeTakes.length > 0) && (
-                <div
-                  className={`w-[74px] shrink-0 flex flex-col gap-2 ${hasBeatAudio ? 'h-[88px]' : 'h-10'}`}
-                  onPointerDown={(e) => e.stopPropagation()}
-                >
-                  <div className="flex-1 flex items-center min-w-0">
-                    {isRecording || isCountingDown ? (
-                      <span className="text-[13px] font-semibold text-red-400 tabular-nums truncate">
-                        {isCountingDown ? '' : `REC ${recordingTakeCode}`}
-                      </span>
-                    ) : activeTakes.length > 0 ? (
-                      <div className="flex items-center -ml-1.5">
-                        {activeTakes.length > 1 && (<button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, -1); }}
-                          disabled={activeTakes.length <= 1}
-                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
-                          title="Previous take"
-                          aria-label="Previous take"
-                        >
-                          <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                        </button>)}
-                        <button
-                          type="button"
-                          onClick={() => onOpenLiveLyrics?.()}
-                          aria-busy={isCurrentTakeTranscribing || undefined}
-                          style={{ color: isVocalMuted ? undefined : getSectionColorPalette(takeSection?.type).solid }}
-                          className={`hit-44 relative z-10 min-w-[34px] justify-center h-10 inline-flex items-center gap-1 text-[15px] font-semibold px-0.5 cursor-pointer whitespace-nowrap active:scale-95 ${
-                            isVocalMuted ? 'text-zinc-500 line-through' : ''
-                          }`}
-                          title={isCurrentTakeTranscribing ? 'Transcribing take…' : 'View timed lyrics'}
-                          aria-label={`Take ${currentTakeCode}${isVocalMuted ? ' (muted)' : ''}. View timed lyrics`}
-                        >
-                          <span>{currentTakeCode}</span>
-                          {isCurrentTakeTranscribing && <Bars className="h-2.5 w-3" />}
-                        </button>
-                        {activeTakes.length > 1 && (<button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); if (takeSection) onCycleTake(takeSection.id, 1); }}
-                          disabled={activeTakes.length <= 1}
-                          className="hit-44 w-5 h-10 flex items-center justify-center text-zinc-400 hover:text-white disabled:opacity-25 disabled:cursor-not-allowed active:scale-90 transition-all cursor-pointer"
-                          title="Next take"
-                          aria-label="Next take"
-                        >
-                          <ChevronRight className="w-[18px] h-[18px]" strokeWidth={1.75} />
-                        </button>)}
-                      </div>
-                    ) : (
-                      <span className="text-[15px] text-zinc-600">Vocal</span>
-                    )}
-                  </div>
-                  {hasBeatAudio && (
-                    <div className="flex-1 flex items-center gap-[7px] text-[15px] text-zinc-400">
-                      <span aria-hidden="true">&#x266B;</span>
-                      <span>Beat</span>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Waveform: dual-lane display, section splits and draggable boundaries */}
+            {/* 2. One waveform for the whole song. The picked pill's two edges get big handles. */}
+            <div className="mt-3">
               <div
                 onPointerDown={(e) => e.stopPropagation()}
-                className={`relative flex-1 min-w-0 ${hasBeatAudio ? 'h-[88px]' : 'h-10'} overflow-visible group touch-none ${
+                className={`relative w-full ${hasBeatAudio ? 'h-[88px]' : 'h-14'} overflow-visible group touch-none ${
                   isRecording || isCountingDown
                     ? 'cursor-default'
                     : isBoundaryCursor
@@ -1452,7 +1446,7 @@ function MasterPlaybackDock({
                 }`}
               >
                 {dragBoundaryFeedback !== null && (
-                  <div className="pointer-events-none absolute -top-7 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-zinc-900/95 border border-amber-500/40 text-[11px] font-mono text-amber-300 shadow-lg whitespace-nowrap">
+                  <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-zinc-900/95 border border-amber-500/40 text-[11px] font-mono text-amber-300 shadow-lg whitespace-nowrap">
                     {formatTime(dragBoundaryFeedback.timeSec)}
                     {dragBoundaryFeedback.snapped ? ' • Bar' : ''}
                   </div>
@@ -1460,22 +1454,87 @@ function MasterPlaybackDock({
                 <div className="relative w-full h-full touch-none">
                   {renderCanvas('w-full h-full block touch-none')}
                 </div>
+                {boundaryEditable && selectedIdx >= 0 &&
+                  [selectedIdx, selectedIdx + 1]
+                    .filter((bi) => bi > 0 && bi < sectionTimings.length)
+                    .map((bi) => {
+                      const live =
+                        boundaryDragRef.current?.index === bi ? boundaryDragRef.current.timeSec : sectionTimings[bi].start;
+                      const endDrag = (commit: boolean) => {
+                        if (boundaryDragRef.current) finishBoundaryDrag(commit);
+                        setIsBoundaryCursor(false);
+                      };
+                      return (
+                        <div
+                          key={bi}
+                          role="slider"
+                          aria-label={bi === selectedIdx ? 'Section start' : 'Section end'}
+                          aria-valuemin={0}
+                          aria-valuemax={Math.round(effectiveDuration)}
+                          aria-valuenow={Math.round(live)}
+                          aria-valuetext={formatTime(live)}
+                          style={{ left: `${Math.min(100, Math.max(0, (live / effectiveDuration) * 100))}%` }}
+                          className="absolute -top-2 -bottom-2 w-11 -ml-[22px] z-10 flex justify-center touch-none cursor-ew-resize"
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                            try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+                            if (beginBoundaryDrag(bi, e.clientX, e.altKey)) setIsBoundaryCursor(true);
+                          }}
+                          onPointerMove={(e) => {
+                            if (boundaryDragRef.current) updateBoundaryDrag(e.clientX, e.altKey);
+                          }}
+                          onPointerUp={(e) => {
+                            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+                            endDrag(true);
+                          }}
+                          onPointerCancel={(e) => {
+                            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
+                            endDrag(false);
+                          }}
+                        >
+                          <div className="w-3 h-full rounded-full bg-white shadow-[0_0_0_2px_rgba(0,0,0,0.6)]" />
+                        </div>
+                      );
+                    })}
               </div>
             </div>
 
-            {/* 3. Time, centered */}
-            <div className="mt-1.5 text-center text-[15px] whitespace-nowrap tabular-nums">
-              <span className="text-zinc-300">{formatTime(displayedTime)}</span>
-              <span className="text-zinc-500"> / </span>
-              <span className="text-zinc-500">{hasTimeline ? formatTime(totalDuration) : '–:––'}</span>
+            {/* 3. Time: elapsed on the left, remaining on the right */}
+            {(isRecording || isCountingDown) && (
+              <div className="mt-3 text-center font-mono text-[28px] tabular-nums text-white" aria-live="off">
+                {isCountingDown ? `Starting in ${countdownVal ?? 3}` : formatTime(displayedTime)}
+              </div>
+            )}
+            <div className={`mt-2 ${isRecording || isCountingDown ? 'hidden' : 'flex'} justify-between text-[13px] font-mono tabular-nums text-zinc-400`}>
+              <span>{formatTime(displayedTime)}</span>
             </div>
 
-            {/* 4. Transport: lyrics, record, play. Dock options live on the collapsed bar's dots. */}
-            <div className="grid grid-cols-3 items-center px-[26px] pt-3.5">
-              <div className="flex justify-start">{renderLyricsButton()}</div>
-              <div className="flex justify-center">{renderRecordButton(false)}</div>
-              <div className="flex justify-end">{renderPlayButton(false)}</div>
-            </div>
+            {/* 4. Transport. Playing: take chip left, previous / play / next centred, record right.
+                Recording: one big stop button, nothing else to tap by mistake. */}
+            {isRecording || isCountingDown ? (
+              <div className="flex items-center justify-center pt-5 pb-1">
+                <div className="scale-[1.5] origin-center">{renderRecordButton(true)}</div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">
+                <div className="justify-self-start">
+                  {activeTakes.length > 0 && takeSection && (
+                    <button
+                      type="button"
+                      onClick={() => onCycleTake(takeSection.id, 1)}
+                      aria-label={`Take ${currentTakeIdx + 1} of ${activeTakes.length}${activeTakes.length > 1 ? ', tap for next take' : ''}`}
+                      className="min-h-[40px] px-3.5 rounded-full border border-white/15 bg-white/[0.08] text-[14px] font-semibold text-white active:scale-95 transition-transform cursor-pointer"
+                    >
+                      {currentTakeCode}
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center gap-5">
+                  {renderPlayButton(false)}
+                </div>
+                <div className="justify-self-end">{renderRecordButton(true)}</div>
+              </div>
+            )}
 
           </div>
         </motion.div>
