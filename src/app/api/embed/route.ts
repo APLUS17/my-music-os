@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GoogleGenAI } from '@google/genai';
 import { embeddingsEnabled, geminiKey, jsonError, rateLimit } from '@/lib/server/apiGuard';
 
 export const maxDuration = 30;
@@ -28,13 +27,22 @@ export async function POST(req: NextRequest) {
     if (texts.length > MAX_TEXTS) return jsonError(413, 'too_many', `At most ${MAX_TEXTS} texts per call.`);
 
     try {
-        const ai = new GoogleGenAI({ apiKey });
-        const res = await ai.models.embedContent({
-            model: EMBED_MODEL,
-            // gemini-embedding-2 takes the task as a prefix; clustering, symmetric on both sides.
-            contents: texts.map(t => `task: clustering | query: ${t.slice(0, MAX_CHARS) || ' '}`),
-            config: { outputDimensionality: EMBED_DIMS },
+        // Plain REST call, so the app needs no Google SDK.
+        const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:batchEmbedContents`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+                requests: texts.map(t => ({
+                    model: `models/${EMBED_MODEL}`,
+                    // gemini-embedding-2 takes the task as a prefix; clustering, symmetric on both sides.
+                    content: { parts: [{ text: `task: clustering | query: ${t.slice(0, MAX_CHARS) || ' '}` }] },
+                    outputDimensionality: EMBED_DIMS,
+                })),
+            }),
+            signal: AbortSignal.timeout(25_000),
         });
+        if (!upstream.ok) throw new Error(`upstream ${upstream.status}`);
+        const res = (await upstream.json()) as { embeddings?: { values?: number[] }[] };
         const vectors = (res.embeddings ?? []).map(e => normalize(e.values ?? []));
         if (vectors.length !== texts.length) return jsonError(502, 'upstream', 'Embedding service returned a partial result.');
         return NextResponse.json({ model: EMBED_MODEL, dims: EMBED_DIMS, vectors });
