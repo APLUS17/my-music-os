@@ -53,7 +53,8 @@ const nextConfig: NextConfig = {
   },
   // The static landing page lives in public/launch/. Serve it at /launch.
   async rewrites() {
-    return [{ source: '/launch', destination: '/launch/index.html' }];
+    // /ig, /threads, /reddit and /dm show the same page; the address tells Web Analytics which channel a visit came from.
+    return ['/launch', '/ig', '/threads', '/reddit', '/dm'].map((source) => ({ source, destination: '/launch/index.html' }));
   },
   // Lets src/app/global-not-found.tsx answer unknown addresses (LYRIQ's layout lives in a route group).
   experimental: { globalNotFound: true },
