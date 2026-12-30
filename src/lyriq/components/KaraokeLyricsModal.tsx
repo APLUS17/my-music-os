@@ -584,12 +584,14 @@ function KaraokeLyricsModal({
                 type="button"
                 disabled={allAdded}
                 onClick={() => onInsertAll(insertTarget.id, sungLines)}
-                className={`h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${
+                className={PHASE_ONE
+                  ? `h-9 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 border border-white/15 transition-all ${allAdded ? 'text-zinc-300' : 'text-[var(--lq-accent)] active:scale-95 cursor-pointer'}`
+                  : `h-11 px-4 rounded-full text-sm font-semibold whitespace-nowrap flex items-center gap-1.5 transition-all ${
                   allAdded ? 'bg-white/10 text-zinc-300' : 'bg-amber-500 text-white active:scale-95 cursor-pointer'
                 }`}
               >
                 {allAdded && <Check className="w-4 h-4" />}
-                {allAdded ? `Added to ${targetName}` : `Add all to ${targetName}`}
+                {PHASE_ONE ? (allAdded ? 'Added' : '+ Add all') : allAdded ? `Added to ${targetName}` : `Add all to ${targetName}`}
               </button>
             )}
           </div>

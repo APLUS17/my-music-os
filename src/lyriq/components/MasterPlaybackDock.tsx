@@ -169,6 +169,8 @@ function MasterPlaybackDock({
   const [isMinimized, setIsMinimized] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [confirmDeleteTake, setConfirmDeleteTake] = useState(false);
+  // Phase 1: with the lyrics sheet open, only the small playback bar shows (it sits above the sheet).
+  useEffect(() => { if (aboveLyrics) setIsMinimized(true); }, [aboveLyrics]);
   useEffect(() => { if (!isMenuOpen) setConfirmDeleteTake(false); }, [isMenuOpen]);
   /** The section pill you tapped in the sheet: it loops, and its two edges get big drag handles. */
   const [selectedPillId, setSelectedPillId] = useState<string | null>(null);
@@ -618,7 +620,7 @@ function MasterPlaybackDock({
           ctx.stroke();
 
           // Subtle top/bottom handle caps so draggable boundaries are discoverable
-          if (boundaryEditable) {
+          if (boundaryEditable && !PHASE_ONE) {
             ctx.fillStyle = isDragged
               ? accent()
               : isHovered
@@ -763,7 +765,7 @@ function MasterPlaybackDock({
   // --- SECTION BOUNDARY DRAGGING (60fps ref preview -> commit on pointerup) ---
   const hitTestBoundary = useCallback(
     (clientX: number, pointerType: string): number | null => {
-      if (!boundaryEditable) return null;
+      if (!boundaryEditable || PHASE_ONE) return null;
       const canvas = canvasRef.current;
       if (!canvas) return null;
       const rect = canvas.getBoundingClientRect();
@@ -1056,7 +1058,9 @@ function MasterPlaybackDock({
   );
 
   // --- SECTION PILLS (opened sheet) ---
-  const selectedIdx = selectedPillId ? sectionTimings.findIndex(t => t.id === selectedPillId) : -1;
+  // Phase 1: no pills, so the big handles follow the section you are zoomed into.
+  const handleSectionId = selectedPillId ?? (PHASE_ONE ? activeSectionId : null);
+  const selectedIdx = handleSectionId ? sectionTimings.findIndex(t => t.id === handleSectionId) : -1;
   const sectionName = (sec: SongSection) =>
     sec.type !== 'none' ? sec.type.charAt(0).toUpperCase() + sec.type.slice(1) : 'Stanza';
 
@@ -1370,7 +1374,7 @@ function MasterPlaybackDock({
                 setIsMinimized(false);
               }
             }}
-            className="lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto ${aboveLyrics ? 'z-[55]' : 'z-40'} h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x"
+            className={`lq-dock fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-5 inset-x-3 sm:inset-x-6 max-w-xl mx-auto ${aboveLyrics ? 'z-[55]' : 'z-40'} h-14 rounded-full bg-ios-sheet border border-ios-elevated/60 px-1.5 flex items-center gap-1 select-none touch-pan-x`}
           >
             {settingsPanel}
 
@@ -1565,6 +1569,12 @@ function MasterPlaybackDock({
             {isRecording || isCountingDown ? (
               <div className="flex items-center justify-center pt-5 pb-1">
                 <div className="scale-[1.5] origin-center">{renderRecordButton(true)}</div>
+              </div>
+            ) : PHASE_ONE ? (
+              <div className="grid grid-cols-3 items-center px-[26px] pt-3.5">
+                <div className="flex justify-start">{canSwipeUpForLyrics ? renderLyricsButton() : <span className="block w-11 h-11" aria-hidden="true" />}</div>
+                <div className="flex justify-center">{renderRecordButton(false)}</div>
+                <div className="flex justify-end">{renderPlayButton(false)}</div>
               </div>
             ) : (
               <div className="grid grid-cols-[1fr_auto_1fr] items-center pt-2">

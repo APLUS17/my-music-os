@@ -359,6 +359,7 @@ export default function App() {
   const workspaceScrollRef = useRef<HTMLElement | null>(null);
   // Zoom: 'in' = one section per screen (default), 'out' = the whole song at once.
   const [zoom, setZoom] = useState<'in' | 'out'>('in');
+  const p1EmptyOut = PHASE_ONE && zoom === 'out' && sections.every(s => !s.text.trim());
   const onZoomIn = useCallback(() => setZoom('in'), []);
   const onZoomOut = useCallback(() => setZoom('out'), []);
   const onToggleZoom = useCallback(() => setZoom(z => (z === 'in' ? 'out' : 'in')), []);
@@ -2445,12 +2446,22 @@ export default function App() {
                 }
               }
             }}
-            className={`flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-48 sm:pb-[38vh] overflow-y-auto cursor-text lq-pinch-area ${zoom === 'in' && !isReorderMode ? 'lq-zoom-in' : ''}`}
+            className={`flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-48 sm:pb-[38vh] overflow-y-auto cursor-text lq-pinch-area ${p1EmptyOut ? 'invisible' : ''} ${zoom === 'in' && !isReorderMode ? 'lq-zoom-in' : ''}`}
           >
             <div id="apple-notes-workspace" className="flex flex-col min-h-full">
               {sectionList}
             </div>
           </main>
+
+          {p1EmptyOut && (
+            <button
+              type="button"
+              onClick={onZoomIn}
+              className="absolute left-0 right-0 top-24 z-10 mx-auto max-w-3xl px-5 text-left text-[17px] text-zinc-400 cursor-pointer"
+            >
+              Nothing written yet. Tap to start.
+            </button>
+          )}
 
           {!isReorderMode && (
             <SectionRail
