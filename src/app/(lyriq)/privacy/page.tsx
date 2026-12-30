@@ -29,6 +29,9 @@ export default function PrivacyPage() {
       <p className={p}>
         Your browser also loads fonts from Google Fonts, and the 3D player at /player loads its models from cdn.mint.gg. Those requests show your IP address to those hosts. No song data goes with them.
       </p>
+      <p className={p}>
+        We count visits (which page, rough country, device type) with Vercel Web Analytics. It sets no cookies and sees none of your songs.
+      </p>
       <p className={p}>If you join the waitlist or send feedback, only what you type there is sent.</p>
 
       <h2 className={h2}>Your work is yours</h2>
