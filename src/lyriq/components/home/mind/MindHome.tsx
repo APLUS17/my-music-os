@@ -3,19 +3,20 @@
  * sleek full-screen Home Recording Overlay → Take Receipt flow, and a balanced multi-column grid with even gutters.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { motion, useDragControls } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
 import {
   ChevronLeft,
   Download,
+  HardDrive,
   LayoutGrid,
-  Menu,
   Mic,
   Music2,
   PenLine,
   Search,
   Settings,
   Upload,
+  User,
   X,
 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
@@ -288,15 +289,16 @@ export default function MindHome(props: MindHomeProps) {
         data-testid="beat-file-input"
       />
 
-      {/* AudioPen-inspired 3-Slot Top Bar: Menu/Library (left) | LYRIQ (center) | Settings Gear (right) */}
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-2">
+      {/* Top Utility Bar: [Account] (left) | LYRIQ (center) | [Settings] (right) */}
+      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1.5">
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
-          aria-label="Menu and backups"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] active:scale-95 transition-transform cursor-pointer"
+          aria-label="Account"
+          data-testid="home-account-btn"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
-          <Menu className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          <User className="h-[18px] w-[18px]" strokeWidth={1.9} />
         </button>
 
         <button
@@ -308,7 +310,7 @@ export default function MindHome(props: MindHomeProps) {
           }}
           aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
           data-testid="layout-toggle"
-          className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[18px] font-semibold tracking-[0.16em] cursor-pointer"
+          className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[18px] font-semibold tracking-[0.16em] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           LYRIQ
@@ -318,48 +320,82 @@ export default function MindHome(props: MindHomeProps) {
           type="button"
           onClick={() => setLookOpen(true)}
           aria-label="Settings"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] active:scale-95 transition-transform cursor-pointer"
+          data-testid="home-settings-btn"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
         </button>
       </header>
 
-      {/* Quiet secondary Search row right under Settings (AudioPen style) when library has items */}
-      {!isBrandNew && view === 'everything' && (
-        <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-end px-4 pb-1">
-          {searchOpen ? (
-            <div className="flex w-full items-center gap-2 rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-3 py-1.5">
-              <Search className="h-4 w-4 text-[var(--lq-muted)] shrink-0" />
-              <input
-                type="search"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search songs, lyrics, takes…"
-                autoFocus
-                className="flex-1 bg-transparent text-sm text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)] outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setQuery('');
-                  setSearchOpen(false);
-                }}
-                aria-label="Close search"
-                className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer"
+      {/* Quiet Search Utility right below Settings (AudioPen top-right stack) */}
+      {view === 'everything' && (
+        <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-end px-4 pb-2">
+          <AnimatePresence mode="wait" initial={false}>
+            {searchOpen ? (
+              <motion.div
+                key="search-bar"
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="flex w-full min-h-[44px] items-center gap-2 rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-3.5 py-1.5 shadow-sm focus-within:border-[var(--lq-accent)]/60 transition-colors"
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search library"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-muted)] hover:text-[var(--lq-ink)] active:scale-95 transition-all cursor-pointer"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-          )}
+                <Search className="h-4 w-4 text-[var(--lq-muted)] shrink-0" aria-hidden="true" />
+                <input
+                  type="text"
+                  inputMode="search"
+                  enterKeyHint="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Escape') {
+                      setQuery('');
+                      setSearchOpen(false);
+                    }
+                  }}
+                  placeholder="Search songs, lyrics, beats…"
+                  aria-label="Search songs, lyrics, and beats"
+                  data-testid="home-search-input"
+                  autoFocus
+                  className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)] outline-none"
+                />
+                {query.trim().length > 0 && !isBrandNew && (
+                  <span className="text-[11px] tabular-nums text-[var(--lq-muted)] shrink-0">
+                    {shown.length}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (query) {
+                      setQuery('');
+                    } else {
+                      setSearchOpen(false);
+                    }
+                  }}
+                  aria-label={query ? 'Clear search' : 'Close search'}
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer shrink-0"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </motion.div>
+            ) : (
+              <motion.button
+                key="search-btn"
+                type="button"
+                initial={{ opacity: 0, scale: 0.92 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.92 }}
+                transition={{ duration: 0.14 }}
+                onClick={() => setSearchOpen(true)}
+                aria-label="Search library"
+                data-testid="home-search-btn"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+              >
+                <Search className="h-[17px] w-[17px]" strokeWidth={1.9} />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       )}
 
@@ -368,34 +404,40 @@ export default function MindHome(props: MindHomeProps) {
           <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               /* AudioPen-inspired Empty State Card */
-              <div data-testid="empty-home" className="mx-auto mt-[10vh] max-w-sm">
-                <div className="rounded-[24px] bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-7 py-10 text-center flex flex-col items-center">
-                  {/* Subtle coral sine-wave motif */}
-                  <svg
-                    width="112"
-                    height="26"
-                    viewBox="0 0 112 26"
-                    fill="none"
-                    aria-hidden="true"
-                    className="mb-5"
-                  >
-                    <path
-                      d="M2 13 C8 13, 10 11, 14 13 C18 15, 20 9, 25 13 C30 17, 32 6, 37 13 C42 20, 44 4, 49 13 C54 22, 56 3, 61 13 C66 23, 68 5, 73 13 C78 21, 80 7, 85 13 C90 19, 92 10, 97 13 C101 15, 104 12, 110 13"
-                      stroke="#E26D45"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <p
-                    className="text-[22px] leading-snug text-[var(--lq-ink)]"
-                    style={{ fontFamily: SERIF }}
-                  >
-                    Your ideas will show up here.
+              <div data-testid="empty-home" className={`mx-auto max-w-sm transition-[margin] duration-200 ${searchOpen ? 'mt-[4vh]' : 'mt-[8vh]'}`}>
+                {query.trim() ? (
+                  <p className="mt-8 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
+                    No ideas matching &ldquo;{query.trim()}&rdquo; yet.
                   </p>
-                  <p className="mt-2 text-xs text-[var(--lq-muted)]">
-                    Tap Record or Lyrics to start.
-                  </p>
-                </div>
+                ) : (
+                  <div className="rounded-[24px] bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-7 py-10 text-center flex flex-col items-center">
+                    {/* Subtle coral sine-wave motif */}
+                    <svg
+                      width="112"
+                      height="26"
+                      viewBox="0 0 112 26"
+                      fill="none"
+                      aria-hidden="true"
+                      className="mb-5"
+                    >
+                      <path
+                        d="M2 13 C8 13, 10 11, 14 13 C18 15, 20 9, 25 13 C30 17, 32 6, 37 13 C42 20, 44 4, 49 13 C54 22, 56 3, 61 13 C66 23, 68 5, 73 13 C78 21, 80 7, 85 13 C90 19, 92 10, 97 13 C101 15, 104 12, 110 13"
+                        stroke="#E26D45"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                    <p
+                      className="text-[22px] leading-snug text-[var(--lq-ink)]"
+                      style={{ fontFamily: SERIF }}
+                    >
+                      Your ideas will show up here.
+                    </p>
+                    <p className="mt-2 text-xs text-[var(--lq-muted)]">
+                      Tap Record or Lyrics to start.
+                    </p>
+                  </div>
+                )}
               </div>
             ) : (
               <>
@@ -503,9 +545,10 @@ export default function MindHome(props: MindHomeProps) {
               type="button"
               onClick={() => setBeatsOpen(true)}
               aria-label="Pick a beat"
-              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group"
+              data-testid="home-beats-btn"
+              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] transition-colors">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
                 <Music2 className="h-5 w-5" strokeWidth={1.9} />
               </span>
               <span className="text-[11px] font-medium text-[var(--lq-muted)]">Beats</span>
@@ -517,9 +560,9 @@ export default function MindHome(props: MindHomeProps) {
               onClick={() => leaveFor(onQuickRecord)}
               aria-label="Record voice idea"
               data-testid="home-record-btn"
-              className="flex flex-col items-center gap-1.5 -translate-y-1 active:scale-95 transition-transform cursor-pointer"
+              className="flex flex-col items-center gap-1.5 -translate-y-1 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
             >
-              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#E26D45] hover:bg-[#eb7850] text-white shadow-[0_8px_28px_rgba(226,109,69,0.42)] transition-colors">
+              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#E26D45] hover:bg-[#eb7850] text-white shadow-[0_10px_28px_rgba(226,109,69,0.42)] group-focus-visible:ring-2 group-focus-visible:ring-white/70 transition-colors">
                 <Mic className="h-7 w-7" strokeWidth={2.1} />
               </span>
               <span className="text-[11px] font-semibold text-[var(--lq-ink)]">Record</span>
@@ -531,9 +574,9 @@ export default function MindHome(props: MindHomeProps) {
               onClick={() => leaveFor(onCreateSong)}
               aria-label="Write new lyrics"
               data-testid="home-lyrics-btn"
-              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group"
+              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] transition-colors">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
                 <PenLine className="h-5 w-5" strokeWidth={1.9} />
               </span>
               <span className="text-[11px] font-medium text-[var(--lq-muted)]">Lyrics</span>
@@ -575,7 +618,21 @@ export default function MindHome(props: MindHomeProps) {
         }}
       />
 
-      <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Library">
+      <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Account">
+        <div className="mb-3 flex items-center gap-3 rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-3.5 py-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--lq-elevated)] text-[var(--lq-ink)]">
+            <HardDrive className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium text-[var(--lq-ink)] truncate">Local Studio</p>
+            <p className="text-xs text-[var(--lq-muted)] tabular-nums truncate">
+              {items.length === 0
+                ? 'On this device · No sign-in required'
+                : `${items.length} ${items.length === 1 ? 'idea' : 'ideas'} · ${beats.length} ${beats.length === 1 ? 'beat' : 'beats'} on device`}
+            </p>
+          </div>
+        </div>
+
         <div className="py-1">
           {!isBrandNew ? (
             <button

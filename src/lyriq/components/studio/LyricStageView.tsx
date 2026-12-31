@@ -124,7 +124,9 @@ function LyricStageView({
   onInsertAll,
 }: LyricStageViewProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pillStripRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const scrubberRef = useRef<HTMLDivElement>(null);
   const miniWaveRef = useRef<HTMLCanvasElement>(null);
   const scrubbingRef = useRef(false);
@@ -206,16 +208,22 @@ function LyricStageView({
     return pickActiveLine(stageLines, currentTime, syncSettings.lyricOffsetMs);
   }, [stageLines, currentTime, syncSettings.lyricOffsetMs]);
 
-  // Auto-scroll active lyric line smoothly to center while playing or recording
+  // Auto-scroll active lyric line smoothly inside ONLY scrollRef (never touches outer horizontal pager)
   const lastScrolledIdxRef = useRef(-1);
   useEffect(() => {
     if (!isVisible) return;
     if ((!isPlaying && !isRecording) || activeLineIndex < 0) return;
     if (activeLineIndex === lastScrolledIdxRef.current) return;
     lastScrolledIdxRef.current = activeLineIndex;
+    const container = scrollRef.current;
     const el = lineRefs.current[activeLineIndex];
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (container && el) {
+      const containerRect = container.getBoundingClientRect();
+      const elRect = el.getBoundingClientRect();
+      const delta = (elRect.top - containerRect.top) + elRect.height / 2 - containerRect.height / 2;
+      const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      const nextTop = Math.max(0, Math.min(maxTop, container.scrollTop + delta));
+      container.scrollTo({ top: nextTop, behavior: 'smooth' });
     }
   }, [activeLineIndex, isPlaying, isRecording, isVisible]);
 
@@ -265,6 +273,18 @@ function LyricStageView({
     const hit = sectionTimings.find(st => currentTime >= st.start && currentTime < st.end);
     return hit?.id ?? sectionTimings[sectionTimings.length - 1]?.id ?? sections[0]?.id ?? null;
   }, [sectionTimings, currentTime, sections]);
+
+  // Keep the active Moises section pill centered inside ONLY pillStripRef (never scrolls outer pager!)
+  useEffect(() => {
+    if (!isVisible || !currentTimingSectionId) return;
+    const strip = pillStripRef.current;
+    const pill = pillRefs.current[currentTimingSectionId];
+    if (strip && pill) {
+      const targetLeft = pill.offsetLeft - (strip.clientWidth - pill.offsetWidth) / 2;
+      const maxLeft = Math.max(0, strip.scrollWidth - strip.clientWidth);
+      strip.scrollTo({ left: Math.max(0, Math.min(maxLeft, targetLeft)), behavior: 'smooth' });
+    }
+  }, [isVisible, currentTimingSectionId]);
 
   const loopedSectionTiming = useMemo(() => {
     const looped = sections.find(s => s.isLooping);
@@ -355,10 +375,10 @@ function LyricStageView({
       {/* Synced Moises-style Large Lyrics Stage */}
       <div
         ref={scrollRef}
-        className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-6 sm:px-10 py-6 space-y-5 scroll-smooth [mask-image:linear-gradient(to_bottom,transparent_0%,black_7%,black_87%,transparent_100%)]"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar px-6 sm:px-10 pt-8 pb-16 space-y-5 scroll-smooth [mask-image:linear-gradient(to_bottom,transparent_0%,black_7%,black_87%,transparent_100%)]"
       >
         {stageLines.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center px-4 py-16">
+          <div className="h-full flex flex-col items-center justify-center text-center px-4 py-12">
             <div className="w-12 h-12 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] flex items-center justify-center mb-3 text-[var(--lq-muted)]">
               <Mic className="w-5 h-5" />
             </div>
@@ -366,6 +386,14 @@ function LyricStageView({
             <p className="text-xs text-[var(--lq-muted)] mt-1 max-w-xs leading-relaxed">
               Write on the Writer screen or record a take — your synced lyrics will appear here as the music plays.
             </p>
+            <button
+              type="button"
+              onClick={onBackToWriter}
+              className="mt-5 h-10 px-4 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Write lyrics</span>
+            </button>
           </div>
         ) : (
           <div className="max-w-2xl mx-auto flex flex-col gap-5 pb-10">
@@ -386,15 +414,15 @@ function LyricStageView({
                   }}
                   className={`group flex items-start justify-between gap-3 transition-all duration-300 ${
                     line.isFirstInSection && idx > 0 ? 'pt-3' : ''
-                  } ${isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer'}`}
+                  } ${isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer active:scale-[0.985]'}`}
                 >
                   <p
                     className={`flex-1 leading-snug tracking-[-0.02em] transition-all duration-300 ${
                       isCurrent
                         ? 'text-[24px] sm:text-[28px] font-bold text-[var(--lq-ink)] opacity-100'
                         : isPast
-                          ? 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-30'
-                          : 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-50 hover:opacity-80'
+                          ? 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-35'
+                          : 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-55 hover:opacity-85'
                     }`}
                   >
                     {line.text}
@@ -455,7 +483,8 @@ function LyricStageView({
       {sections.length > 0 && (
         <div className="w-full max-w-xl mx-auto shrink-0 pt-1">
           <div
-            className="flex items-center gap-2 overflow-x-auto no-scrollbar px-5 pt-2.5 pb-1"
+            ref={pillStripRef}
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar px-5 pt-2.5 pb-1 relative"
             role="tablist"
             aria-label="Song sections"
           >
@@ -467,6 +496,9 @@ function LyricStageView({
               return (
                 <button
                   key={sec.id}
+                  ref={el => {
+                    pillRefs.current[sec.id] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={isCurrent}
@@ -478,7 +510,7 @@ function LyricStageView({
                         ? `Tap to loop ${label}`
                         : `Jump to ${label}`
                   }
-                  className={`relative shrink-0 px-4 py-2 rounded-xl text-[13px] font-medium border-[1.5px] transition-all active:scale-95 cursor-pointer ${
+                  className={`relative shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-medium border-[1.5px] transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 ${
                     isLooped
                       ? 'border-[#22D3EE] bg-[#22D3EE]/12 text-[#22D3EE]'
                       : isCurrent
@@ -528,7 +560,17 @@ function LyricStageView({
           onPointerMove={handleScrubMove}
           onPointerUp={handleScrubUp}
           onPointerCancel={handleScrubUp}
-          className={`w-full h-5 flex items-center relative touch-none ${
+          onKeyDown={e => {
+            if (isRecording || isCountingDown) return;
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              onSeekToTime(Math.min(effectiveDuration, currentTime + 5));
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              onSeekToTime(Math.max(0, currentTime - 5));
+            }
+          }}
+          className={`w-full h-7 flex items-center relative touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 rounded-md ${
             isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer'
           }`}
         >
@@ -543,11 +585,13 @@ function LyricStageView({
               />
             )}
             <div
-              className="h-full rounded-full relative bg-[#22D3EE]"
+              className="h-full rounded-full bg-[#22D3EE]"
               style={{ width: `${progressPct}%` }}
-            >
-              <span className="w-2.5 h-2.5 rounded-full absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 bg-[var(--lq-ink)] shadow" />
-            </div>
+            />
+            <span
+              className="w-2.5 h-2.5 rounded-full absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-[var(--lq-ink)] shadow pointer-events-none"
+              style={{ left: `clamp(5px, ${progressPct}%, calc(100% - 5px))` }}
+            />
           </div>
         </div>
         <div className="flex items-center justify-between text-xs tabular-nums text-[var(--lq-muted)] mt-0.5">
@@ -557,14 +601,14 @@ function LyricStageView({
       </div>
 
       {/* Bare Bottom Row — NO DOCK, NO LOOP ICON (Demo photo-3!) */}
-      <footer className="max-w-xl mx-auto w-full px-6 pt-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)] shrink-0 select-none">
+      <footer className="max-w-xl mx-auto w-full px-6 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)] shrink-0 select-none">
         {/* Left: Open Lyric Studio minimal mixer/tracks sheet */}
         <button
           type="button"
           onClick={onToggleMixerSheet}
           aria-label="Open tracks and recording sheet"
           title="Tracks & takes"
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
         </button>
@@ -577,7 +621,7 @@ function LyricStageView({
             isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause' : 'Play'
           }
           title={isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-          className="w-12 h-12 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          className="w-12 h-12 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           {isRecording || isCountingDown ? (
             <Square className="w-5 h-5 fill-current" />
@@ -594,7 +638,7 @@ function LyricStageView({
           onClick={onToggleRecord}
           aria-label={isCountingDown ? 'Cancel count-in' : isRecording ? 'Stop recording' : 'Record take'}
           title={isRecording ? 'Stop recording' : 'Record'}
-          className="w-10 h-10 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <span
             className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center ${
@@ -621,7 +665,7 @@ function LyricStageView({
           onClick={onBackToWriter}
           aria-label="Back to Writer screen"
           title="Back to Writer"
-          className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer"
+          className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <FileText className="w-5 h-5" strokeWidth={1.85} />
           <ChevronRight className="w-4 h-4" strokeWidth={2} />

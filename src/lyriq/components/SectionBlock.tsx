@@ -113,6 +113,8 @@ function SectionBlock({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTypeDropdownOpen, setIsTypeDropdownOpen] = useState(false);
+  const [typeDropUp, setTypeDropUp] = useState(false);
+  const [menuDropUp, setMenuDropUp] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const typeDropdownRef = useRef<HTMLDivElement>(null);
 
@@ -157,21 +159,29 @@ function SectionBlock({
     }
   }, [section.text]);
 
-  // Close menus on outside click
+  // Close menus on outside pointerdown or Escape (iOS Safari + keyboard friendly)
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+    if (!isMenuOpen && !isTypeDropdownOpen) return;
+    const handleOutside = (event: PointerEvent | MouseEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setIsMenuOpen(false);
       }
-      if (typeDropdownRef.current && !typeDropdownRef.current.contains(event.target as Node)) {
+      if (typeDropdownRef.current && !typeDropdownRef.current.contains(target)) {
         setIsTypeDropdownOpen(false);
       }
     };
-    if (isMenuOpen || isTypeDropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    const handleKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+        setIsTypeDropdownOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside as EventListener);
+    document.addEventListener('keydown', handleKey);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('pointerdown', handleOutside as EventListener);
+      document.removeEventListener('keydown', handleKey);
     };
   }, [isMenuOpen, isTypeDropdownOpen]);
 
@@ -343,24 +353,32 @@ function SectionBlock({
                     return;
                   }
                   if (isReorderMode) return;
+                  if (!isTypeDropdownOpen) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setTypeDropUp(typeof window !== 'undefined' && rect.bottom > window.innerHeight * 0.56);
+                  }
                   setIsTypeDropdownOpen(!isTypeDropdownOpen);
                 }}
                 data-lq="section-label"
-                className={`hit-44 flex items-center gap-1 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap ${
+                className={`hit-44 flex items-center gap-1 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60 rounded-md ${
                   isCurrentlyPlaying
-                    ? 'text-zinc-100'
-                    : 'text-zinc-500 hover:text-amber-400'
+                    ? 'text-[var(--lq-ink)]'
+                    : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'
                 }`}
                 title={totalSectionsCount > 1 ? 'Change section type (hold to reorder)' : 'Change section type'}
               >
                 <span>{formatSectionLabel(section.type)}</span>
                 {!isReorderMode && (
-                  <ChevronDown className="w-3 h-3 text-zinc-600 group-hover:text-zinc-400 transition-colors" />
+                  <ChevronDown className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" />
                 )}
               </button>
 
               {isTypeDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 w-40 max-w-[calc(100vw-2.5rem)] max-h-[55dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn">
+                <div
+                  className={`absolute left-0 z-40 w-40 max-w-[calc(100vw-2.5rem)] max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn ${
+                    typeDropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                  }`}
+                >
                   {SECTION_TYPES.map((t) => (
                     <button
                       key={t}
@@ -370,14 +388,14 @@ function SectionBlock({
                         onUpdateType(section.id, t);
                         setIsTypeDropdownOpen(false);
                       }}
-                      className={`flex items-center justify-between w-full min-h-[44px] px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                      className={`flex items-center justify-between w-full min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors ${
                         section.type === t
-                          ? 'text-amber-400 bg-white/[0.08]'
-                          : 'text-zinc-200 hover:bg-white/[0.04]'
+                          ? 'text-[var(--lq-accent)] bg-[var(--lq-elevated)]'
+                          : 'text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)]/70'
                       }`}
                     >
                       <span>{formatSectionLabel(t)}</span>
-                      {section.type === t && <Check className="w-3 h-3 text-amber-400" />}
+                      {section.type === t && <Check className="w-3.5 h-3.5 text-[var(--lq-accent)]" />}
                     </button>
                   ))}
                 </div>
@@ -407,8 +425,14 @@ function SectionBlock({
           <div className="relative shrink-0" ref={menuRef}>
             <button
               type="button"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="hit-44 p-1.5 -mr-1.5 rounded-lg text-zinc-600 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer opacity-60 hover:opacity-100 focus:opacity-100"
+              onClick={(e) => {
+                if (!isMenuOpen) {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setMenuDropUp(typeof window !== 'undefined' && rect.bottom > window.innerHeight * 0.56);
+                }
+                setIsMenuOpen(!isMenuOpen);
+              }}
+              className="hit-44 p-1.5 -mr-1.5 rounded-lg text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-surface)] transition-colors cursor-pointer opacity-75 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
               title="Stanza actions"
               aria-label="Stanza actions"
             >
@@ -416,7 +440,11 @@ function SectionBlock({
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-40 w-48 max-w-[calc(100vw-2.5rem)] max-h-[55dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn">
+              <div
+                className={`absolute right-0 z-40 w-48 max-w-[calc(100vw-2.5rem)] max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn ${
+                  menuDropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                }`}
+              >
                 {onSuggestNextLines && (
                   <button
                     type="button"
@@ -425,7 +453,7 @@ function SectionBlock({
                       onSuggestNextLines(section.id);
                       setIsMenuOpen(false);
                     }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-text hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] cursor-pointer disabled:opacity-50"
                   >
                     <Wand2 className="w-3.5 h-3.5 text-amber-400" />
                     <span>{isGeneratingLyrics ? 'Thinking…' : 'Suggest Next Lines'}</span>
@@ -438,8 +466,8 @@ function SectionBlock({
                       onToggleRhymes();
                       setIsMenuOpen(false);
                     }}
-                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs hover:bg-white/[0.06] cursor-pointer ${
-                      showRhymes ? 'text-amber-400 font-medium' : 'text-ios-text'
+                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--lq-elevated)] cursor-pointer ${
+                      showRhymes ? 'text-[var(--lq-accent)] font-medium' : 'text-[var(--lq-ink)]'
                     }`}
                   >
                     <Equal className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -447,7 +475,7 @@ function SectionBlock({
                   </button>
                 )}
                 {(onSuggestNextLines || onToggleRhymes) && (
-                  <div className="my-1 border-t border-white/[0.08]" />
+                  <div className="my-1 border-t border-[var(--lq-keyline)]" />
                 )}
                 <button
                   type="button"
@@ -455,7 +483,7 @@ function SectionBlock({
                     onDuplicate(section.id);
                     setIsMenuOpen(false);
                   }}
-                  className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-text hover:bg-white/[0.06] cursor-pointer"
+                  className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] cursor-pointer"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Duplicate Stanza</span>
@@ -467,11 +495,11 @@ function SectionBlock({
                       onCycleLoopState(section.id);
                       setIsMenuOpen(false);
                     }}
-                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs hover:bg-white/[0.06] cursor-pointer transition ${
-                      section.isLooping ? 'text-amber-400 font-medium' : 'text-ios-text'
+                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--lq-elevated)] cursor-pointer transition ${
+                      section.isLooping ? 'text-[var(--lq-accent)] font-medium' : 'text-[var(--lq-ink)]'
                     }`}
                   >
-                    <Repeat className={`w-3.5 h-3.5 ${section.isLooping ? 'text-amber-400' : ''}`} />
+                    <Repeat className={`w-3.5 h-3.5 ${section.isLooping ? 'text-[var(--lq-accent)]' : ''}`} />
                     <span>{section.isLooping ? 'Loop: On' : 'Loop: Off'}</span>
                   </button>
                 )}
@@ -482,9 +510,9 @@ function SectionBlock({
                       setIsMenuOpen(false);
                       onEnterReorderMode();
                     }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-text hover:bg-white/[0.06] cursor-pointer"
+                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] cursor-pointer"
                   >
-                    <ArrowUpDown className="w-3.5 h-3.5 text-zinc-400" />
+                    <ArrowUpDown className="w-3.5 h-3.5 text-[var(--lq-muted)]" />
                     <span>Reorder Stanzas</span>
                   </button>
                 )}
@@ -495,7 +523,7 @@ function SectionBlock({
                       onDelete(section.id);
                       setIsMenuOpen(false);
                     }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-lg text-xs text-ios-red hover:bg-ios-red/10 cursor-pointer"
+                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs text-[#E25845] hover:bg-[#E25845]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete Stanza</span>

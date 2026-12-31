@@ -9,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Share,
   X,
@@ -31,6 +32,7 @@ import { findVocalAtTime, takeAnchorSec } from '../../utils/timeline';
 import type { SyncSettings } from '../../utils/settings';
 import { shareAudioFile } from '../../hooks/usePwaCapabilities';
 import { Bars } from '../Bars';
+import { shortBeatTitle } from '../home/BeatsSheet';
 
 export type MixerSheetState = 'closed' | 'half' | 'full';
 
@@ -398,8 +400,11 @@ function MinimalMixerSheet({
 
   const isOpen = sheetState !== 'closed';
   const isFull = sheetState === 'full';
+  const draggedSheetRef = useRef(false);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -416,7 +421,13 @@ function MinimalMixerSheet({
           dragListener={false}
           dragConstraints={{ top: 0, bottom: 0 }}
           dragElastic={0.18}
+          onDragStart={() => {
+            draggedSheetRef.current = true;
+          }}
           onDragEnd={(_, info) => {
+            window.setTimeout(() => {
+              draggedSheetRef.current = false;
+            }, 60);
             if (isRecording || isCountingDown) return;
             if (info.offset.y > 48 || info.velocity.y > 320) {
               if (isFull) onChangeSheetState('half');
@@ -436,14 +447,17 @@ function MinimalMixerSheet({
             onPointerDown={e => {
               if (!isRecording && !isCountingDown) dragControls.start(e);
             }}
-            onClick={() => onChangeSheetState(isFull ? 'half' : 'full')}
-            className="w-full pt-3 pb-1.5 flex items-center justify-center cursor-pointer touch-none shrink-0 group"
+            onClick={() => {
+              if (draggedSheetRef.current) return;
+              onChangeSheetState(isFull ? 'half' : 'full');
+            }}
+            className="w-full pt-3 pb-2 flex items-center justify-center cursor-pointer touch-none shrink-0 group focus-visible:outline-none"
           >
             <span className="w-10 h-1 rounded-full bg-white/25 group-hover:bg-white/50 transition-colors" />
           </button>
 
           {/* Symmetric 3-Column Header: Share (left) | T1 T2 (dead-center!) | Close (right) */}
-          <div className="px-5 pt-1 pb-2 grid grid-cols-3 items-center shrink-0">
+          <div className="px-5 pt-0.5 pb-2 grid grid-cols-3 items-center shrink-0">
             <div className="flex justify-start">
               <button
                 type="button"
@@ -451,7 +465,7 @@ function MinimalMixerSheet({
                 disabled={isRecording || isCountingDown}
                 aria-label="Share take or song"
                 title="Share"
-                className="w-9 h-9 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35"
+                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <Share className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -472,7 +486,7 @@ function MinimalMixerSheet({
                         type="button"
                         disabled={isRecording || isCountingDown}
                         onClick={() => takeSection && onSelectTakeIndex(takeSection.id, idx)}
-                        className={`px-3 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 ${
+                        className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50 ${
                           isSelected
                             ? 'bg-[#F5F5F0] text-[#121211]'
                             : 'text-[#8A8A84] hover:text-[#F5F5F0]'
@@ -498,7 +512,7 @@ function MinimalMixerSheet({
                 onClick={() => onChangeSheetState('closed')}
                 aria-label="Close mixer sheet"
                 title="Close"
-                className="w-9 h-9 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35"
+                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <X className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -519,12 +533,12 @@ function MinimalMixerSheet({
               <canvas ref={canvasRef} className="w-full h-full block" />
 
               {/* Left Track Labels */}
-              <div className="absolute left-1 top-1/2 -translate-y-1/2 flex flex-col gap-5 pointer-events-none">
+              <div className="absolute left-1 top-1/2 -translate-y-1/2 flex flex-col gap-4 pointer-events-none">
                 <button
                   type="button"
                   onClick={onToggleMuteVocal}
                   title={isVocalMuted ? 'Unmute vocal' : 'Mute vocal'}
-                  className="pointer-events-auto flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
+                  className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
                 >
                   <Mic className="w-4 h-4 text-[#C496FF] shrink-0" strokeWidth={2} />
                   <span
@@ -541,11 +555,11 @@ function MinimalMixerSheet({
                     type="button"
                     onClick={onOpenBeatPicker}
                     title="Change backing beat"
-                    className="pointer-events-auto flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
+                    className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
                   >
                     <Music className="w-4 h-4 text-[#8A8A84] shrink-0" strokeWidth={2} />
                     <span className="text-xs font-medium text-[#8A8A84] truncate max-w-[82px]">
-                      {importedBeat.name}
+                      {shortBeatTitle(importedBeat.name)}
                     </span>
                   </button>
                 )}
@@ -559,7 +573,7 @@ function MinimalMixerSheet({
                   }}
                   aria-label={importedBeat ? 'Record new take' : 'Add backing beat'}
                   title={importedBeat ? 'Record new take' : 'Add backing beat'}
-                  className="pointer-events-auto w-7 h-7 rounded-full flex items-center justify-center text-[#F5F5F0]/75 hover:text-[#F5F5F0] hover:bg-white/[0.08] active:scale-95 transition-all cursor-pointer disabled:opacity-30"
+                  className="pointer-events-auto w-9 h-9 -ml-1 rounded-full bg-white/[0.04] flex items-center justify-center text-[#F5F5F0]/80 hover:text-[#F5F5F0] hover:bg-white/[0.1] active:scale-95 transition-all cursor-pointer disabled:opacity-30"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2} />
                 </button>
@@ -680,7 +694,7 @@ function MinimalMixerSheet({
                 }}
                 aria-label="Recording options"
                 aria-expanded={optionsOpen}
-                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   isRecording || isCountingDown
                     ? 'opacity-0 pointer-events-none'
                     : optionsOpen
@@ -704,7 +718,7 @@ function MinimalMixerSheet({
                       ? 'Stop recording'
                       : 'Start recording'
                 }
-                className="w-20 h-11 rounded-full bg-[#1E1E1C] hover:bg-[#2A2A27] border border-white/[0.09] flex items-center justify-center cursor-pointer active:scale-95 transition-all"
+                className="w-20 h-11 rounded-full bg-[#1E1E1C] hover:bg-[#2A2A27] border border-white/[0.09] flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 {isCountingDown ? (
                   <span className="text-sm font-bold tabular-nums text-amber-400 animate-pulse">
@@ -727,7 +741,7 @@ function MinimalMixerSheet({
                 onClick={onTogglePlay}
                 disabled={isRecording || isCountingDown}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   isRecording || isCountingDown
                     ? 'opacity-0 pointer-events-none'
                     : 'text-[#F5F5F0]/85 hover:text-[#F5F5F0]'
@@ -743,7 +757,8 @@ function MinimalMixerSheet({
           </div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
 

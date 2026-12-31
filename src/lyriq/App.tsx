@@ -2106,6 +2106,9 @@ export default function App() {
   const onDockDeleteTake = useStableCallback(handleDeleteTake);
   const onDockToggleMuteVocal = useCallback(() => setIsVocalMuted(m => !m), []);
   const onOpenLiveLyrics = useCallback(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     setMixerSheetState('closed');
     setIsLiveLyricsOpen(true);
   }, []);
@@ -2113,7 +2116,12 @@ export default function App() {
     setIsLiveLyricsOpen(false);
   }, []);
   const onToggleMixerSheet = useCallback(() => {
-    setMixerSheetState(prev => (prev === 'closed' ? 'half' : 'closed'));
+    setMixerSheetState(prev => {
+      if (prev === 'closed' && document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+      return prev === 'closed' ? 'half' : 'closed';
+    });
   }, []);
   const onTriggerBeatPicker = useCallback(() => {
     setBeatSheetTrigger(n => n + 1);
@@ -2174,7 +2182,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-hidden overscroll-none w-full select-text">
+    <div className="bg-ios-bg text-ios-text font-sans h-dvh flex flex-col relative overflow-x-clip overflow-y-hidden overscroll-none w-full select-text">
       {viewMode === 'library' ? (
         hydrated ? (
           <motion.div
@@ -2217,20 +2225,21 @@ export default function App() {
       ) : (
         <motion.div
           key="editor"
-          className="flex min-h-0 w-full flex-1 flex-col relative overflow-hidden"
+          className="flex min-h-0 w-full flex-1 flex-col relative overflow-x-clip overflow-y-hidden"
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 42 }}
         >
           {/* Horizontal 2-Screen Pager: Left = Lyric View (Demo's Chords slot), Right = Writer (default) */}
           <div
-            className="flex w-[200%] flex-1 min-h-0 transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            className="flex w-[200%] flex-1 min-h-0 transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
             style={{ transform: isLiveLyricsOpen ? 'translateX(0%)' : 'translateX(-50%)' }}
           >
             {/* ==================== LEFT PANE: LYRIC VIEW ==================== */}
             <section
               aria-label="Lyric View"
               aria-hidden={!isLiveLyricsOpen}
+              inert={!isLiveLyricsOpen}
               className="w-1/2 h-full shrink-0 flex flex-col bg-[var(--lq-bg)] relative"
               style={{
                 backgroundImage:
@@ -2294,6 +2303,7 @@ export default function App() {
             <section
               aria-label="Writer"
               aria-hidden={isLiveLyricsOpen}
+              inert={isLiveLyricsOpen}
               className="w-1/2 h-full shrink-0 flex flex-col bg-[var(--lq-bg)] relative"
             >
               <StudioTopBar

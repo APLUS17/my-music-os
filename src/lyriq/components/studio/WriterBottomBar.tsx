@@ -95,30 +95,42 @@ function WriterBottomBar({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className={`w-full h-5 flex items-center relative touch-none ${
+          onKeyDown={e => {
+            if (isRecording || isCountingDown) return;
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              onSeekToTime(Math.min(effectiveDuration, currentTime + 5));
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              onSeekToTime(Math.max(0, currentTime - 5));
+            }
+          }}
+          className={`w-full h-7 flex items-center relative touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--lq-accent)]/60 ${
             isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer'
           }`}
         >
-          <div className="w-full h-[3.5px] relative overflow-visible">
+          <div className="w-full h-[3px] relative overflow-visible bg-[var(--lq-keyline)]/75">
             <div
-              className="h-full rounded-r-full relative bg-[var(--lq-ink)]"
+              className="h-full rounded-r-full bg-[var(--lq-ink)]"
               style={{ width: `${pct}%` }}
-            >
-              <span className="w-2.5 h-2.5 rounded-full absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 bg-[var(--lq-ink)]" />
-            </div>
+            />
+            <span
+              className="w-2.5 h-2.5 rounded-full absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-[var(--lq-ink)] shadow-sm pointer-events-none"
+              style={{ left: `clamp(5px, ${pct}%, calc(100% - 5px))` }}
+            />
           </div>
         </div>
       </div>
 
       {/* Bare bottom row — no floating dock container */}
-      <footer className="max-w-xl mx-auto w-full px-6 pt-1.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)]">
+      <footer className="max-w-xl mx-auto w-full px-6 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)]">
         {/* Left: Flip to Lyric View (< ≡) */}
         <button
           type="button"
           onClick={onOpenLyricView}
           aria-label="Switch to Lyric View"
           title="Lyric View"
-          className="h-11 px-2 -ml-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer"
+          className="h-11 px-2 -ml-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <ChevronLeft className="w-4 h-4" strokeWidth={2} />
           <svg
@@ -143,7 +155,7 @@ function WriterBottomBar({
           onClick={onToggleMixerSheet}
           aria-label="Open tracks and recording sheet"
           title="Tracks & takes"
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
         </button>
@@ -155,7 +167,7 @@ function WriterBottomBar({
           disabled={isRecording || isCountingDown}
           aria-label={isPlaying ? 'Pause' : 'Play'}
           title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           {isPlaying && !isRecording ? (
             <Pause className="w-5 h-5 fill-current" />
@@ -176,7 +188,7 @@ function WriterBottomBar({
                 : 'Start recording'
           }
           title={isRecording ? 'Stop recording' : 'Record take'}
-          className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+          className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <span
             className={`w-8 h-8 rounded-full border-[1.5px] flex items-center justify-center transition-colors ${

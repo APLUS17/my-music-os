@@ -27,6 +27,7 @@ import {
   validateBeatFile,
 } from '../../services/beatImport';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { shortBeatTitle } from '../home/BeatsSheet';
 
 const SyncSettingsPanel = lazy(() => import('../SyncSettingsPanel'));
 const LookSettingsSheet = lazy(() => import('../LookSettingsSheet'));
@@ -226,6 +227,7 @@ function StudioTopBar({
   };
 
   const displayBpm = Math.round(importedBeat?.bpm ?? bpm);
+  const displayBeatName = importedBeat ? shortBeatTitle(importedBeat.name) : '';
   const halfBpm = Math.round(displayBpm / 2);
   const doubleBpm = Math.round(displayBpm * 2);
   const isBusyBeat = isReadingBeat || isAnalyzingBeatExternal;
@@ -251,7 +253,7 @@ function StudioTopBar({
           <button
             type="button"
             onClick={onExitReorderMode}
-            className="h-10 px-4 rounded-full bg-[var(--lq-accent)] text-[var(--lq-on-accent)] text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
+            className="h-10 px-4 rounded-full bg-[var(--lq-accent)] text-[var(--lq-on-accent)] text-xs font-semibold cursor-pointer active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             Done
           </button>
@@ -261,7 +263,7 @@ function StudioTopBar({
             onClick={onOpenLibrary}
             aria-label="Back to songs"
             title="Home"
-            className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:opacity-90 shrink-0"
+            className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <Home className="w-[18px] h-[18px]" strokeWidth={2} />
           </button>
@@ -272,8 +274,8 @@ function StudioTopBar({
           <button
             type="button"
             onClick={() => setIsBeatSheetOpen(true)}
-            aria-label={importedBeat ? `Beat ${importedBeat.name}, ${displayBpm} BPM` : 'Add beat'}
-            className="min-h-[40px] max-w-[min(58vw,240px)] px-3.5 py-1.5 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+            aria-label={importedBeat ? `Beat ${displayBeatName}, ${displayBpm} BPM` : 'Add beat'}
+            className="min-h-[40px] max-w-[min(58vw,240px)] px-3.5 py-1.5 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             {isBusyBeat ? (
               <RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin text-[var(--lq-ink)]" />
@@ -281,14 +283,14 @@ function StudioTopBar({
               <Music className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
             )}
             <span className="truncate tabular-nums">
-              {importedBeat ? `${importedBeat.name} · ${displayBpm} BPM` : 'Add beat'}
+              {importedBeat ? `${displayBeatName} · ${displayBpm} BPM` : 'Add beat'}
             </span>
           </button>
         ) : (
           <button
             type="button"
             onClick={() => setIsBeatSheetOpen(true)}
-            className="min-w-0 max-w-[min(58vw,260px)] flex flex-col items-center px-2 py-1 rounded-2xl cursor-pointer hover:bg-white/[0.04] transition-colors"
+            className="min-w-0 max-w-[min(58vw,260px)] flex flex-col items-center px-2.5 py-1 rounded-2xl cursor-pointer hover:bg-[var(--lq-surface)]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
             title="Beat options"
           >
             <div className="flex items-center gap-1.5 max-w-full">
@@ -303,9 +305,9 @@ function StudioTopBar({
               {isCountingDown
                 ? `Count-in ${countdownVal ?? 4}`
                 : isRecording
-                  ? `Recording · ${importedBeat ? `${importedBeat.name} ${displayBpm} BPM` : 'Acapella'}`
+                  ? `Recording · ${importedBeat ? `${displayBeatName} ${displayBpm} BPM` : 'Acapella'}`
                   : importedBeat
-                    ? `${importedBeat.name} · ${displayBpm} BPM`
+                    ? `${displayBeatName} · ${displayBpm} BPM`
                     : 'Acapella'}
             </span>
           </button>
@@ -317,9 +319,9 @@ function StudioTopBar({
           onClick={() => setIsSettingsOpen(true)}
           aria-label="Studio settings"
           title="Audio, sync & theme settings"
-          className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:opacity-90 shrink-0"
+          className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
-          <Settings className="w-[18px] h-[18px]" strokeWidth={1.9} />
+          <Settings className="w-[18px] h-[18px]" strokeWidth={2} />
         </button>
       </header>
 
