@@ -1,9 +1,11 @@
 import { useScreenWakeLock, useMediaSessionControls, checkLowStorage } from './hooks/usePwaCapabilities';
-import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import Header, { type BeatImportOptions } from './components/Header';
-import LyricToolbar from './components/LyricToolbar';
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import type { BeatImportOptions } from './components/Header';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
-import MasterPlaybackDock from './components/MasterPlaybackDock';
+import StudioTopBar from './components/studio/StudioTopBar';
+import WriterBottomBar from './components/studio/WriterBottomBar';
+import LyricStageView from './components/studio/LyricStageView';
+import MinimalMixerSheet, { type MixerSheetState } from './components/studio/MinimalMixerSheet';
 import MindHome from './components/home/mind/MindHome';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
 import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
@@ -69,15 +71,12 @@ import {
   insertSectionNonDestructive,
   deleteSectionNonDestructive,
   reorderSectionsNonDestructive,
-  moveSectionBoundary,
   applyReanalyzedArrangement,
 } from './utils/timeline';
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
 import { LocateFixed } from 'lucide-react';
 import { MotionConfig, Reorder, motion } from 'framer-motion';
-
-const KaraokeLyricsModal = lazy(() => import('./components/KaraokeLyricsModal'));
 
 
 /** How long a notice with an action button (Undo) stays up. */
@@ -192,7 +191,7 @@ export default function App() {
   const [importedBeat, setImportedBeat] = useState<ImportedBeat | null>(null);
   const [bpm, setBpm] = useState<number>(120);
   const [arrangementSource, setArrangementSource] = useState<ArrangementSource>('even');
-  const [snapToGrid, setSnapToGrid] = useState<boolean>(true);
+  const snapToGrid = true;
   const [isAnalyzingBeatBg, setIsAnalyzingBeatBg] = useState<boolean>(false);
   const [pendingReanalysis, setPendingReanalysis] = useState<{
     beat: ImportedBeat;
@@ -326,9 +325,6 @@ export default function App() {
   const continuationAbortRef = useRef<AbortController | null>(null);
   const [isReorderMode, setIsReorderMode] = useState<boolean>(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
-  const [isTextareaFocused, setIsTextareaFocused] = useState<boolean>(false);
-  const [hasUserInteractedWithCanvas, setHasUserInteractedWithCanvas] = useState<boolean>(false);
-  const [keyboardInsetPx, setKeyboardInsetPx] = useState<number>(0);
   const blurClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialBlankFocusDoneRef = useRef<boolean>(false);
 
@@ -347,7 +343,9 @@ export default function App() {
   const [isLiveLyricsOpen, setIsLiveLyricsOpen] = useState<boolean>(false);
   const isLiveLyricsOpenRef = useRef<boolean>(false);
   useEffect(() => { isLiveLyricsOpenRef.current = isLiveLyricsOpen; }, [isLiveLyricsOpen]);
-  const [isDockMinimized, setIsDockMinimized] = useState<boolean>(true);
+  const [mixerSheetState, setMixerSheetState] = useState<MixerSheetState>('closed');
+  const [beatSheetTrigger, setBeatSheetTrigger] = useState<number>(0);
+  const isDockMinimized = mixerSheetState === 'closed';
   const workspaceScrollRef = useRef<HTMLElement | null>(null);
   const [isAutoScrollPausedByUser, setIsAutoScrollPausedByUser] = useState<boolean>(false);
   const userScrollResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -563,7 +561,6 @@ export default function App() {
     pauseVocal,
     stopPlayback,
     resetPlayback,
-    jumpWithLoopFade,
   } = useAudioEngine({
     sections,
     importedBeat,
@@ -654,6 +651,8 @@ export default function App() {
     isRecording,
     recordingSectionId,
     transcribingTakeIds,
+    liveWaveformRef,
+    recordingStartSecRef,
     isBusyRecording,
     handleToggleRecord,
     abortTakeTranscription,
@@ -685,6 +684,13 @@ export default function App() {
     showNotice,
   });
 
+  // Auto-raise Lyric Studio half-sheet when recording starts on the Writer screen so lyrics stay visible above
+  useEffect(() => {
+    if ((isRecording || isCountingDown) && !isLiveLyricsOpenRef.current) {
+      setMixerSheetState(prev => (prev === 'closed' ? 'half' : prev));
+    }
+  }, [isRecording, isCountingDown]);
+
   // Phone-friendly extras: keep the screen on while recording or playing, lock-screen controls, low-space heads-up.
   useScreenWakeLock(isRecording || isCountingDown || isGlobalPlaying);
   useMediaSessionControls({ title: currentSession?.title ?? '', playing: isGlobalPlaying, onTogglePlay: handleTogglePlay });
@@ -710,13 +716,13 @@ export default function App() {
     };
   }, []);
 
-  const handleCycleTake = (sectionId: string, direction: 1 | -1) => {
+  const handleSelectTakeIndex = (sectionId: string, takeIndex: number) => {
     if (isBusyRecording()) return showNotice('Stop recording before switching takes.');
     const sec = sectionsRef.current.find(s => s.id === sectionId);
     const total = sec?.voiceNotes?.length ?? 0;
     if (!sec || total === 0) return;
-    setActiveTakeIndices(prev => ({ ...prev, [sectionId]: ((prev[sectionId] ?? 0) + direction + total) % total }));
-    // The clock loop picks up the new take on its next tick while playing.
+    const clamped = Math.max(0, Math.min(total - 1, takeIndex));
+    setActiveTakeIndices(prev => ({ ...prev, [sectionId]: clamped }));
   };
 
   const reclaimOrphanedDeferredTakes = useCallback(
@@ -902,9 +908,15 @@ export default function App() {
   };
 
   const handleCycleLoopState = (id: string) => {
-    setSections(prev =>
-      prev.map(s => (s.id === id ? { ...s, isLooping: !s.isLooping, repetitions: 1 } : s))
-    );
+    setSections(prev => {
+      const target = prev.find(s => s.id === id);
+      const nextLoop = !target?.isLooping;
+      return prev.map(s => ({
+        ...s,
+        isLooping: s.id === id ? nextLoop : false,
+        repetitions: 1,
+      }));
+    });
   };
 
   const handleDeleteSection = (id: string) => {
@@ -997,49 +1009,6 @@ export default function App() {
       setArrangementSource('manual');
     }
   }, [realTimelineDuration]);
-
-  const handleCommitSectionBoundary = useCallback(
-    (boundaryIndex: number, newTimeSec: number) => {
-      if (isBusyRecording()) return;
-      const current = sectionsRef.current;
-      const effectiveDur = realTimelineDuration > 0 ? realTimelineDuration : totalDurationRef.current;
-      if (!(effectiveDur > 0) || boundaryIndex <= 0 || boundaryIndex >= current.length) return;
-
-      pushUndoSnapshot(current);
-      const updated = moveSectionBoundary(
-        current,
-        boundaryIndex,
-        newTimeSec,
-        effectiveDur,
-        activeBeatGrid,
-        snapToGrid
-      );
-      setSections(updated);
-      setArrangementSource('manual');
-
-      // Seamless mid-playback adaptation if a looping section's bounds shifted past/before the playhead
-      if (isPlayingRef.current) {
-        const nextTimings = resolveSectionTimings(updated, effectiveDur);
-        const nowTime = currentTimeRef.current;
-        const leftSec = updated[boundaryIndex - 1];
-        const rightSec = updated[boundaryIndex];
-        const leftTiming = nextTimings[boundaryIndex - 1];
-        const rightTiming = nextTimings[boundaryIndex];
-
-        let targetJump: number | null = null;
-        if (leftSec?.isLooping && leftTiming && nowTime >= leftTiming.end && nowTime <= rightTiming.end) {
-          targetJump = leftTiming.start;
-        } else if (rightSec?.isLooping && rightTiming && nowTime < rightTiming.start && nowTime >= leftTiming.start) {
-          targetJump = rightTiming.start;
-        }
-
-        if (targetJump !== null) {
-          jumpWithLoopFade(targetJump);
-        }
-      }
-    },
-    [realTimelineDuration, activeBeatGrid, snapToGrid, pushUndoSnapshot, jumpWithLoopFade]
-  );
 
   // --- Beat import & Library beat catalog ---
   const upsertBeatInLibrary = useCallback((beat: ImportedBeat) => {
@@ -1445,8 +1414,8 @@ export default function App() {
     setPendingReanalysis(null);
     resetPlayback();
     setIsReorderMode(false);
-    setIsTextareaFocused(false);
-    setHasUserInteractedWithCanvas(false);
+    setIsLiveLyricsOpen(false);
+    setMixerSheetState('closed');
     setActiveSessionId(target.id);
     setSections(target.sections);
     setImportedBeat(target.importedBeat);
@@ -1933,6 +1902,8 @@ export default function App() {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
     stopPlayback();
     setIsReorderMode(false);
+    setIsLiveLyricsOpen(false);
+    setMixerSheetState('closed');
     setViewMode('library');
   }, [showNotice, stopPlayback]);
 
@@ -2068,21 +2039,7 @@ export default function App() {
       blurClearTimerRef.current = null;
     }
     setActiveSectionId(id);
-    setIsTextareaFocused(true);
   });
-  const onSectionBlur = useStableCallback(() => {
-    if (blurClearTimerRef.current) clearTimeout(blurClearTimerRef.current);
-    blurClearTimerRef.current = setTimeout(() => {
-      const el = document.activeElement as HTMLElement | null;
-      if (el?.tagName?.toLowerCase() !== 'textarea') {
-        setIsTextareaFocused(false);
-        setHasUserInteractedWithCanvas(false);
-      }
-    }, 120);
-  });
-  const onCanvasUserInteract = useCallback(() => {
-    setHasUserInteractedWithCanvas(true);
-  }, []);
   const onEnterReorderMode = useCallback(() => {
     if (isBusyRecording()) {
       showNotice('Stop recording before reordering sections.');
@@ -2091,19 +2048,10 @@ export default function App() {
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
-    setIsTextareaFocused(false);
-    setHasUserInteractedWithCanvas(false);
     setIsReorderMode(true);
   }, [isBusyRecording, showNotice]);
   const onExitReorderMode = useCallback(() => {
     setIsReorderMode(false);
-  }, []);
-  const onAccessoryDone = useCallback(() => {
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-    setIsTextareaFocused(false);
-    setHasUserInteractedWithCanvas(false);
   }, []);
   const onSectionJump = useStableCallback(handleJumpToSection);
   const playingSectionId = isGlobalPlaying ? currentlyPlayingSection?.id ?? null : null;
@@ -2140,13 +2088,11 @@ export default function App() {
     const targetCenterInView = (targetRect.top - containerRect.top) + targetRect.height / 2;
     let visibleHeight = containerRect.height;
     if (!isDockMinimized && typeof window !== 'undefined') {
-      const dockEl = document.getElementById('master-playback-dock');
-      let dockTop = window.innerHeight - 196;
-      if (dockEl && dockEl.offsetHeight > 0) {
-        const dockBottom = parseFloat(window.getComputedStyle(dockEl).bottom) || 12;
-        dockTop = window.innerHeight - dockBottom - dockEl.offsetHeight;
-      }
-      const unobstructed = dockTop - containerRect.top;
+      const sheetEl = document.getElementById('minimal-mixer-sheet');
+      const sheetTop = sheetEl && sheetEl.offsetHeight > 0
+        ? window.innerHeight - sheetEl.offsetHeight
+        : window.innerHeight - 348;
+      const unobstructed = sheetTop - containerRect.top;
       if (unobstructed > 80 && unobstructed < visibleHeight) {
         visibleHeight = unobstructed;
       }
@@ -2182,13 +2128,6 @@ export default function App() {
     if (Date.now() - lastTypingAtRef.current < 2500) return;
 
     scrollWorkspaceToActiveLine('smooth');
-
-    // When expanding the dock, AnimatePresence mounts #master-playback-dock after ~180ms;
-    // re-align once it's in the DOM so we use its exact rendered height.
-    if (!isDockMinimized && !document.getElementById('master-playback-dock')) {
-      const timer = setTimeout(() => scrollWorkspaceToActiveLine('smooth'), 220);
-      return () => clearTimeout(timer);
-    }
   }, [
     isGlobalPlaying,
     isAutoScrollPausedByUser,
@@ -2214,11 +2153,7 @@ export default function App() {
     requestAnimationFrame(() => scrollWorkspaceToActiveLine('smooth'));
   }, [resumeAutoScrollNow, scrollWorkspaceToActiveLine]);
 
-  // Stable callback wrappers for memoized Header, Keyboard Accessory Bar, Dock, and Modal
-  const onHeaderRenameSession = useStableCallback((title: string) => handleRenameSession(activeSessionId, title));
-  const onHeaderSelectSession = useStableCallback(handleSelectSession);
-  const onHeaderCreateSession = useStableCallback(handleCreateNewSession);
-  const onHeaderDeleteSession = useStableCallback(handleDeleteSession);
+  // Stable callback wrappers for redesigned Studio Top Bar, Writer, Lyric View, and Mixer Sheet
   const onHeaderChangeBpm = useCallback((nextBpm: number) => {
     if (isBusyRecording()) {
       showNotice('Stop recording before changing tempo.');
@@ -2229,7 +2164,6 @@ export default function App() {
     }
   }, [isBusyRecording, showNotice]);
   const onToolbarToggleRhyme = useCallback(() => setShowRhymes(prev => !prev), []);
-  const onToolbarMagicWand = useStableCallback(() => { void handleGenerateNextLines(); });
   // The Suggest button only exists when the server can actually serve it.
   const [aiFeatures, setAiFeatures] = useState<AiFeatures | null>(null);
   useEffect(() => {
@@ -2238,20 +2172,29 @@ export default function App() {
     return () => { alive = false; };
   }, []);
   const suggestionsAvailable = aiFeatures?.suggestions === true;
-  const onToolbarAddSection = useStableCallback(() => handleAddSectionBelow(activeSectionId || undefined));
   const onDockToggleRecord = useCallback(() => { void handleToggleRecord(); }, [handleToggleRecord]);
-  const onDockCycleTake = useStableCallback(handleCycleTake);
+  const onSelectTakeIndex = useStableCallback(handleSelectTakeIndex);
   const onDockDeleteTake = useStableCallback(handleDeleteTake);
   const onDockToggleMuteVocal = useCallback(() => setIsVocalMuted(m => !m), []);
-  const onOpenLiveLyrics = useCallback(() => setIsLiveLyricsOpen(true), []);
-  const onCloseLiveLyrics = useCallback(() => setIsLiveLyricsOpen(false), []);
+  const onOpenLiveLyrics = useCallback(() => {
+    setMixerSheetState('closed');
+    setIsLiveLyricsOpen(true);
+  }, []);
+  const onCloseLiveLyrics = useCallback(() => {
+    setIsLiveLyricsOpen(false);
+  }, []);
+  const onToggleMixerSheet = useCallback(() => {
+    setMixerSheetState(prev => (prev === 'closed' ? 'half' : 'closed'));
+  }, []);
+  const onTriggerBeatPicker = useCallback(() => {
+    setBeatSheetTrigger(n => n + 1);
+  }, []);
+  const onShareCurrentSong = useStableCallback(() => {
+    void handleShareSession(activeSessionId);
+  });
 
-  const isAccessoryBarVisible =
-    isTextareaFocused &&
-    hasUserInteractedWithCanvas &&
-    !isReorderMode &&
-    isDockMinimized &&
-    !isLiveLyricsOpen;
+  // Editable song title right at the top of the open Writer canvas
+  const activeTitleDisplay = isUntitledTrack ? '' : (currentSession?.title || '');
 
   const sectionList = useMemo(() => (
     <Reorder.Group axis="y" values={sections} onReorder={handleReorderSections} className="flex flex-col">
@@ -2271,8 +2214,6 @@ export default function App() {
           onToggleRhymes={onToolbarToggleRhyme}
           isGeneratingLyrics={isGeneratingLyrics}
           onFocus={onSectionFocus}
-          onBlur={onSectionBlur}
-          onUserInteract={onCanvasUserInteract}
           onSelectSection={onSectionSelect}
           onJumpToSection={onSectionJump}
           isCurrentlyPlaying={playingSectionId === section.id}
@@ -2291,19 +2232,16 @@ export default function App() {
     isReorderMode, isGeneratingLyrics, focusRequest, suggestionsAvailable,
     onSectionUpdateText, onSectionUpdateType, onSectionCycleLoop, onSectionDelete, onSectionDeleteEmptyPrev, onSectionDuplicate,
     onSectionAddBelow, onSectionSuggestNextLines, onToolbarToggleRhyme,
-    onSectionFocus, onSectionBlur, onCanvasUserInteract, onSectionSelect, onSectionJump, onEnterReorderMode,
+    onSectionFocus, onSectionSelect, onSectionJump, onEnterReorderMode,
   ]);
 
-  // Blank song: no beat, no take, nothing recording. The dock shows "upload beat" (left) and a
-  // floating mic (right) instead of the transport, and the header drops its "Add Beat" button.
-  // The header stays without "Add Beat" through the first take's count-in and recording too.
   // Home slides back in only after leaving an editor, never on the first paint.
   const cameFromEditor = useRef(false);
   if (viewMode === 'studio') cameFromEditor.current = true;
   const homeSlide = cameFromEditor.current;
 
-  const hasNoBeatOrTakes = !importedBeat && !sections.some(s => (s.voiceNotes?.length || 0) > 0);
-  const isBlankSong = hasNoBeatOrTakes && !isRecording && !isCountingDown && recordingSectionId === null;
+  const hasAnyAudio = Boolean(importedBeat) || sections.some(s => (s.voiceNotes?.length || 0) > 0);
+  const takeInProgress = isRecording || isCountingDown || recordingSectionId !== null;
 
   return (
     <MotionConfig reducedMotion="user">
@@ -2345,95 +2283,188 @@ export default function App() {
       ) : (
         <motion.div
           key="editor"
-          className="flex min-h-0 w-full flex-1 flex-col"
+          className="flex min-h-0 w-full flex-1 flex-col relative overflow-hidden"
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           transition={{ type: 'spring', stiffness: 420, damping: 42 }}
         >
-          <Header
-            activeSessionTitle={currentSession?.title || 'Untitled Track'}
-            isUntitled={isUntitledTrack}
-            isReorderMode={isReorderMode}
-            onExitReorderMode={onExitReorderMode}
-            onRenameSession={onHeaderRenameSession}
-            sessions={liveSessions}
-            activeSessionId={activeSessionId}
-            onSelectSession={onHeaderSelectSession}
-            onCreateSession={onHeaderCreateSession}
-            onDeleteSession={onHeaderDeleteSession}
-            bpm={bpm}
-            onChangeBpm={onHeaderChangeBpm}
-            importedBeat={importedBeat}
-            onImportBeat={handleImportBeat}
-            onRemoveBeat={handleRemoveBeat}
-            onWipeAudioAndBeat={handleWipeAudioAndBeat}
-            onNotify={showNotice}
-            isGlobalPlaying={isGlobalPlaying}
-            onToggleGlobalPlayback={handleTogglePlay}
-            isTakeInProgress={isRecording || isCountingDown || recordingSectionId !== null}
-            onOpenLibrary={handleOpenLibrary}
-            isAnalyzingBeatExternal={isAnalyzingBeatBg}
-            onReanalyzeBeat={handleExplicitReanalyzeBeat}
-            onSetBeatTempo={handleSetBeatTempo}
-            hideBeatButton={hasNoBeatOrTakes}
-          />
-
-          {isGlobalPlaying && isAutoScrollPausedByUser && !isLiveLyricsOpen && (
-            <div className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 animate-fadeIn">
-              <button
-                type="button"
-                onClick={handleRecenterWorkspace}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-amber-500/40 text-xs font-medium text-amber-300 hover:text-amber-200 hover:bg-amber-500/15 shadow-xl cursor-pointer transition-all active:scale-95"
-              >
-                <LocateFixed className="w-3.5 h-3.5" />
-                <span>Recenter active line</span>
-              </button>
-            </div>
-          )}
-
-          <main
-            ref={workspaceScrollRef}
-            onWheel={handleManualWorkspaceScroll}
-            onTouchMove={handleManualWorkspaceScroll}
-            onClick={(e) => {
-              if (isReorderMode) return;
-              const target = e.target as HTMLElement;
-              if (target === e.currentTarget || target.id === 'apple-notes-workspace') {
-                const last = sections[sections.length - 1];
-                if (last) {
-                  setActiveSectionId(last.id);
-                  setHasUserInteractedWithCanvas(true);
-                  requestFocusSection(last.id, 'end');
-                }
-              }
-            }}
-            className="flex-1 max-w-3xl w-full mx-auto px-5 sm:px-8 pt-6 sm:pt-10 pb-48 sm:pb-[38vh] overflow-y-auto cursor-text"
+          {/* Horizontal 2-Screen Pager: Left = Lyric View (Demo's Chords slot), Right = Writer (default) */}
+          <div
+            className="flex w-[200%] flex-1 min-h-0 transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+            style={{ transform: isLiveLyricsOpen ? 'translateX(0%)' : 'translateX(-50%)' }}
           >
-            <div id="apple-notes-workspace" className="flex flex-col min-h-full">
-              {sectionList}
-            </div>
-          </main>
+            {/* ==================== LEFT PANE: LYRIC VIEW ==================== */}
+            <section
+              aria-label="Lyric View"
+              aria-hidden={!isLiveLyricsOpen}
+              className="w-1/2 h-full shrink-0 flex flex-col bg-[var(--lq-bg)] relative"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 16%, rgba(34, 211, 238, 0.06), transparent 60%)',
+              }}
+            >
+              <StudioTopBar
+                mode="lyric"
+                songTitle={currentSession?.title || 'Untitled Track'}
+                bpm={bpm}
+                onChangeBpm={onHeaderChangeBpm}
+                importedBeat={importedBeat}
+                onImportBeat={handleImportBeat}
+                onRemoveBeat={handleRemoveBeat}
+                onWipeAudioAndBeat={handleWipeAudioAndBeat}
+                onReanalyzeBeat={handleExplicitReanalyzeBeat}
+                onSetBeatTempo={handleSetBeatTempo}
+                isAnalyzingBeatExternal={isAnalyzingBeatBg}
+                isTakeInProgress={takeInProgress}
+                isRecording={isRecording}
+                isCountingDown={isCountingDown}
+                countdownVal={countdownVal}
+                onOpenLibrary={handleOpenLibrary}
+                onNotify={showNotice}
+                syncSettings={syncSettings}
+                onChangeSyncSettings={updateSyncSettings}
+                onResetSyncSettings={resetSyncSettings}
+              />
 
-          {/* Contextual Keyboard Accessory Bar (hidden until actively typing) */}
-          <LyricToolbar
-            visible={isAccessoryBarVisible}
-            onMagicWand={suggestionsAvailable ? onToolbarMagicWand : undefined}
-            onRhymeStructure={onToolbarToggleRhyme}
-            onAddSection={onToolbarAddSection}
-            onDone={onAccessoryDone}
-            isRhymeActive={showRhymes}
-            isGenerating={isGeneratingLyrics}
-            onKeyboardInsetChange={setKeyboardInsetPx}
-          />
+              <LyricStageView
+                sections={sections}
+                sectionTimings={resolvedSectionTimings}
+                activeSection={effectiveLiveSection}
+                activeTake={effectiveLiveTake}
+                currentTakeIndex={effectiveLiveTakeIdx}
+                isTranscribingTake={Boolean(effectiveLiveTake && transcribingTakeIds[effectiveLiveTake.id])}
+                currentTime={currentTime}
+                totalDuration={totalDuration}
+                isPlaying={isGlobalPlaying}
+                isRecording={isRecording}
+                isCountingDown={isCountingDown}
+                countdownVal={countdownVal}
+                importedBeat={importedBeat}
+                syncSettings={syncSettings}
+                liveWaveformRef={liveWaveformRef}
+                isVisible={isLiveLyricsOpen}
+                onSeekToTime={handleUserSeek}
+                onSeekToLine={handleSeekToLine}
+                onJumpToSection={onSectionJump}
+                onToggleSectionLoop={onSectionCycleLoop}
+                onTogglePlay={handleTogglePlay}
+                onToggleRecord={onDockToggleRecord}
+                onToggleMixerSheet={onToggleMixerSheet}
+                onBackToWriter={onCloseLiveLyrics}
+                onInsertLine={handleInsertLyricLine}
+                onInsertAll={handleInsertAllLyricLines}
+              />
+            </section>
 
-          {/* Single Centered Bottom Audio Capture & Playback Dock */}
-          <MasterPlaybackDock
+            {/* ==================== RIGHT PANE: WRITER SCREEN (DEFAULT) ==================== */}
+            <section
+              aria-label="Writer"
+              aria-hidden={isLiveLyricsOpen}
+              className="w-1/2 h-full shrink-0 flex flex-col bg-[var(--lq-bg)] relative"
+            >
+              <StudioTopBar
+                mode="writer"
+                songTitle={currentSession?.title || 'Untitled Track'}
+                bpm={bpm}
+                onChangeBpm={onHeaderChangeBpm}
+                importedBeat={importedBeat}
+                onImportBeat={handleImportBeat}
+                onRemoveBeat={handleRemoveBeat}
+                onWipeAudioAndBeat={handleWipeAudioAndBeat}
+                onReanalyzeBeat={handleExplicitReanalyzeBeat}
+                onSetBeatTempo={handleSetBeatTempo}
+                isAnalyzingBeatExternal={isAnalyzingBeatBg}
+                isTakeInProgress={takeInProgress}
+                isRecording={isRecording}
+                isCountingDown={isCountingDown}
+                countdownVal={countdownVal}
+                isReorderMode={isReorderMode}
+                onExitReorderMode={onExitReorderMode}
+                onOpenLibrary={handleOpenLibrary}
+                onNotify={showNotice}
+                syncSettings={syncSettings}
+                onChangeSyncSettings={updateSyncSettings}
+                onResetSyncSettings={resetSyncSettings}
+                beatSheetTrigger={beatSheetTrigger}
+                mountFileInput
+              />
+
+              {isGlobalPlaying && isAutoScrollPausedByUser && !isLiveLyricsOpen && (
+                <div className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 animate-fadeIn">
+                  <button
+                    type="button"
+                    onClick={handleRecenterWorkspace}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-white/15 text-xs font-medium text-[var(--lq-ink)] shadow-xl cursor-pointer transition-all active:scale-95"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    <span>Recenter active line</span>
+                  </button>
+                </div>
+              )}
+
+              <main
+                ref={workspaceScrollRef}
+                onWheel={handleManualWorkspaceScroll}
+                onTouchMove={handleManualWorkspaceScroll}
+                onClick={(e) => {
+                  if (isReorderMode) return;
+                  const target = e.target as HTMLElement;
+                  if (target === e.currentTarget || target.id === 'apple-notes-workspace') {
+                    const last = sections[sections.length - 1];
+                    if (last) {
+                      setActiveSectionId(last.id);
+                      requestFocusSection(last.id, 'end');
+                    }
+                  }
+                }}
+                className={`flex-1 max-w-2xl w-full mx-auto px-6 sm:px-8 pt-3 sm:pt-6 overflow-y-auto no-scrollbar cursor-text ${
+                  mixerSheetState !== 'closed' ? 'pb-[390px]' : 'pb-24'
+                }`}
+              >
+                <div id="apple-notes-workspace" className="flex flex-col min-h-full">
+                  {/* Open Minimal Editable Song Title (Demo + Lyric Studio style) */}
+                  <input
+                    type="text"
+                    value={activeTitleDisplay}
+                    onChange={(e) => handleRenameSession(activeSessionId, e.target.value)}
+                    placeholder="Untitled Song"
+                    aria-label="Song title"
+                    className="w-full bg-transparent border-0 outline-none focus:outline-none text-[30px] sm:text-[34px] font-semibold tracking-tight leading-tight text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)]/50 mb-4"
+                  />
+
+                  {sectionList}
+                </div>
+              </main>
+
+              {/* Demo-inspired Edge-to-Edge Playback Line + Bare Bottom Row (No Dock!) */}
+              <WriterBottomBar
+                currentTime={currentTime}
+                totalDuration={totalDuration}
+                hasAudio={hasAnyAudio}
+                isPlaying={isGlobalPlaying}
+                isRecording={isRecording}
+                isCountingDown={isCountingDown}
+                countdownVal={countdownVal}
+                onSeekToTime={handleUserSeek}
+                onOpenLyricView={onOpenLiveLyrics}
+                onToggleMixerSheet={onToggleMixerSheet}
+                onTogglePlay={handleTogglePlay}
+                onToggleRecord={onDockToggleRecord}
+              />
+            </section>
+          </div>
+
+          {/* Lyric Studio Minimal Recording & Tracks Sheet (closed by default; half/full height) */}
+          <MinimalMixerSheet
+            sheetState={mixerSheetState}
+            onChangeSheetState={setMixerSheetState}
+            songTitle={currentSession?.title || 'Untitled Track'}
             sections={sections}
+            sectionTimings={resolvedSectionTimings}
             activeSectionId={activeSectionId}
             currentlyPlayingSectionId={recordingSectionId ?? (isGlobalPlaying ? currentlyPlayingSection?.id || null : null)}
             currentTime={currentTime}
             totalDuration={totalDuration}
-            sectionTimings={resolvedSectionTimings}
             isPlaying={isGlobalPlaying}
             isRecording={isRecording}
             isCountingDown={isCountingDown}
@@ -2441,25 +2472,20 @@ export default function App() {
             importedBeat={importedBeat}
             activeTakeIndices={activeTakeIndices}
             transcribingTakeIds={transcribingTakeIds}
+            isVocalMuted={isVocalMuted}
+            syncSettings={syncSettings}
+            liveWaveformRef={liveWaveformRef}
+            recordingStartSecRef={recordingStartSecRef}
+            onChangeSyncSettings={updateSyncSettings}
             onSeekToTime={handleUserSeek}
             onTogglePlay={handleTogglePlay}
             onToggleRecord={onDockToggleRecord}
-            onCycleTake={onDockCycleTake}
-            onRetryTranscription={handleRetryTakeTranscription}
-            isVocalMuted={isVocalMuted}
+            onSelectTakeIndex={onSelectTakeIndex}
             onToggleMuteVocal={onDockToggleMuteVocal}
-            onOpenLiveLyrics={onOpenLiveLyrics}
-            syncSettings={syncSettings}
-            onChangeSyncSettings={updateSyncSettings}
-            onResetSyncSettings={resetSyncSettings}
-            onMinimizedChange={setIsDockMinimized}
-            hideCollapsedPill={keyboardInsetPx > 0 && !isGlobalPlaying && !isRecording && !isCountingDown}
-            bpm={bpm}
-            snapToGrid={snapToGrid}
-            onToggleSnapToGrid={() => setSnapToGrid(v => !v)}
-            onCommitSectionBoundary={handleCommitSectionBoundary}
-            onToggleSectionLoop={onSectionCycleLoop}
-            isBlankSong={isBlankSong}
+            onDeleteTake={onDockDeleteTake}
+            onRetryTranscription={handleRetryTakeTranscription}
+            onOpenBeatPicker={onTriggerBeatPicker}
+            onShareSong={onShareCurrentSong}
           />
 
           {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
@@ -2512,40 +2538,6 @@ export default function App() {
                 </div>
               </div>
             </div>
-          )}
-
-          {isLiveLyricsOpen && (
-            <Suspense fallback={null}>
-              <KaraokeLyricsModal
-                isOpen={isLiveLyricsOpen}
-                onClose={onCloseLiveLyrics}
-                sections={sections}
-                activeSection={effectiveLiveSection}
-                displaySection={rawLiveSection}
-                activeTake={effectiveLiveTake}
-                currentTakeIndex={effectiveLiveTakeIdx}
-                totalTakesCount={effectiveLiveSection?.voiceNotes?.length || 0}
-                isTranscribingTake={Boolean(effectiveLiveTake && transcribingTakeIds[effectiveLiveTake.id])}
-                currentTime={currentTime}
-                totalDuration={totalDuration}
-                isPlaying={isGlobalPlaying}
-                isRecording={isRecording}
-                isCountingDown={isCountingDown}
-                countdownVal={countdownVal}
-                onTogglePlay={handleTogglePlay}
-                onToggleRecord={onDockToggleRecord}
-                onSeekToTime={handleUserSeek}
-                onSeekToLine={handleSeekToLine}
-                onInsertLine={handleInsertLyricLine}
-                onInsertAll={handleInsertAllLyricLines}
-                onCycleTake={onDockCycleTake}
-                onDeleteTake={onDockDeleteTake}
-                importedBeat={importedBeat}
-                syncSettings={syncSettings}
-                onChangeSyncSettings={updateSyncSettings}
-                onResetSyncSettings={resetSyncSettings}
-              />
-            </Suspense>
           )}
         </motion.div>
       )}

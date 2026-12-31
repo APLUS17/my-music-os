@@ -72,6 +72,10 @@ export interface UseVoiceRecorderReturn {
   isRecording: boolean;
   recordingSectionId: string | null;
   transcribingTakeIds: Readonly<Record<string, true>>;
+  /** Live normalized mic RMS peaks (0..1) captured during the current recording (~12–20 Hz). */
+  liveWaveformRef: RefObject<number[]>;
+  /** Song-timeline start second for the active recording's live waveform. */
+  recordingStartSecRef: RefObject<number>;
   isBusyRecording: () => boolean;
   cancelCountIn: () => void;
   handleToggleRecord: (requestedSectionId?: string) => Promise<void>;
@@ -112,6 +116,8 @@ export function useVoiceRecorder({
   const recordingBusyRef = useRef<boolean>(false);
   /** True while the recorder is spinning up after the count-in. */
   const startingCaptureRef = useRef<boolean>(false);
+  const liveWaveformRef = useRef<number[]>([]);
+  const recordingStartSecRef = useRef<number>(0);
   const isBusyRecording = useCallback(
     () => takeInProgressRef.current || isRecordingRef.current || isCountingDownRef.current || startingCaptureRef.current,
     [takeInProgressRef, isRecordingRef, isCountingDownRef]
@@ -460,6 +466,8 @@ export function useVoiceRecorder({
 
       firstChunkTimelineRef.current = null;
       playbackLatencyRef.current = null;
+      liveWaveformRef.current = [];
+      recordingStartSecRef.current = startSec;
 
       const recorder = new UniversalVoiceRecorder();
       recorderRef.current = recorder;
@@ -469,11 +477,30 @@ export function useVoiceRecorder({
       }
       await recorder.start({
         headphones: settingsRef.current.headphones,
-        onChunk: pushRescueChunk,
+        onChunk: (chunk, sampleRate) => {
+          pushRescueChunk(chunk, sampleRate);
+          // Compute quick RMS peak for live scrolling waveform visualization
+          let sumSq = 0;
+          const step = Math.max(1, Math.floor(chunk.length / 256));
+          let count = 0;
+          for (let i = 0; i < chunk.length; i += step) {
+            const v = chunk[i];
+            sumSq += v * v;
+            count++;
+          }
+          const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+          const level = Math.min(1, Math.max(0.06, Math.pow(rms * 4.2, 0.72)));
+          liveWaveformRef.current.push(level);
+          if (liveWaveformRef.current.length > 18000) {
+            liveWaveformRef.current.shift();
+          }
+        },
         onFirstChunk: () => {
           const b = globalBeatAudioRef.current;
           const beatPlaying = Boolean(b && !b.paused);
-          firstChunkTimelineRef.current = beatPlaying ? b!.currentTime : currentTimeRef.current;
+          const anchor = beatPlaying ? b!.currentTime : currentTimeRef.current;
+          firstChunkTimelineRef.current = anchor;
+          recordingStartSecRef.current = anchor;
           // What the singer hears lags the beat's currentTime by the beat context's output delay.
           playbackLatencyRef.current = beatPlaying ? getPlaybackOutputLatencySec(b) : null;
         },
@@ -550,6 +577,17 @@ export function useVoiceRecorder({
       // From here until the take is saved or cancelled, earlier takes stay silent.
       takeInProgressRef.current = true;
       pauseVocal();
+
+      // Immediate capture when user turned Count-in off in mixer options
+      if (settingsRef.current.countIn === false) {
+        startingCaptureRef.current = true;
+        try {
+          await startCapture(startSec, false);
+        } finally {
+          startingCaptureRef.current = false;
+        }
+        return;
+      }
 
       // Exact 1-bar (4-count) pre-roll at the song tempo (no arbitrary second clamping so beat stays locked).
       const effectiveBpm = bpmRef.current >= 40 && bpmRef.current <= 240 ? bpmRef.current : 120;
@@ -653,6 +691,8 @@ export function useVoiceRecorder({
     isRecording,
     recordingSectionId,
     transcribingTakeIds,
+    liveWaveformRef,
+    recordingStartSecRef,
     isBusyRecording,
     cancelCountIn,
     handleToggleRecord,

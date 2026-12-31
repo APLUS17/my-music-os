@@ -18,6 +18,8 @@ export interface SyncSettings {
    * false = speakers: processing on so the beat bleeding into the mic is reduced.
    */
   headphones: boolean;
+  /** true = 1-bar beat-locked count-in before mic capture starts; false = immediate capture. */
+  countIn: boolean;
 }
 
 export const DEFAULT_SYNC_SETTINGS: SyncSettings = {
@@ -29,6 +31,7 @@ export const DEFAULT_SYNC_SETTINGS: SyncSettings = {
   beatVolume: 1,
   vocalVolume: 1,
   headphones: true,
+  countIn: true,
 };
 
 export const LYRIC_OFFSET_RANGE_MS = 1000;
@@ -99,6 +102,7 @@ export function sanitizeSyncSettings(input: unknown): SyncSettings {
     beatVolume: beat === null ? DEFAULT_SYNC_SETTINGS.beatVolume : clamp(beat, 0, 1),
     vocalVolume: vocal === null ? DEFAULT_SYNC_SETTINGS.vocalVolume : clamp(vocal, 0, 1),
     headphones: typeof src.headphones === 'boolean' ? src.headphones : DEFAULT_SYNC_SETTINGS.headphones,
+    countIn: typeof src.countIn === 'boolean' ? src.countIn : DEFAULT_SYNC_SETTINGS.countIn,
   };
 }
 
