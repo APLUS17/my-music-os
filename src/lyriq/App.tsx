@@ -359,6 +359,8 @@ export default function App() {
   const workspaceScrollRef = useRef<HTMLElement | null>(null);
   // Zoom: 'in' = one section per screen (default), 'out' = the whole song at once.
   const [zoom, setZoom] = useState<'in' | 'out'>('in');
+  // Phase 1: the section at the top of the editor. The header, the dots and the dock handles all name this one.
+  const [viewSectionId, setViewSectionId] = useState<string | null>(null);
   const p1EmptyOut = PHASE_ONE && zoom === 'out' && sections.every(s => !s.text.trim());
   const onZoomIn = useCallback(() => setZoom('in'), []);
   const onZoomOut = useCallback(() => setZoom('out'), []);
@@ -2086,6 +2088,27 @@ export default function App() {
   const onSectionDuplicate = useStableCallback(handleDuplicateSection);
   const onSectionAddBelow = useStableCallback(handleAddSectionBelow);
   const onSectionSuggestNextLines = useStableCallback((secId: string) => { void handleGenerateNextLines(secId); });
+  // Phase 1: follow the section at the top of the editor (what the header and dots show).
+  useEffect(() => {
+    if (!PHASE_ONE) return;
+    const el = workspaceScrollRef.current;
+    if (!el || zoom !== 'in') return;
+    const update = () => {
+      let best: string | null = null;
+      let bestDist = Infinity;
+      for (const s of sections) {
+        const block = document.getElementById(`section-block-${s.id}`);
+        if (!block) continue;
+        const d = Math.abs(block.offsetTop - el.offsetTop - el.scrollTop);
+        if (d < bestDist) { bestDist = d; best = s.id; }
+      }
+      setViewSectionId(best);
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    return () => el.removeEventListener('scroll', update);
+  }, [sections, zoom]);
+
   const onSectionSelect = useStableCallback((id: string) => setActiveSectionId(id));
   const onSectionFocus = useStableCallback((id: string) => {
     if (blurClearTimerRef.current) {
@@ -2492,6 +2515,7 @@ export default function App() {
           <MasterPlaybackDock
             sections={sections}
             activeSectionId={activeSectionId}
+            handleSectionId={PHASE_ONE ? viewSectionId : undefined}
             currentlyPlayingSectionId={recordingSectionId ?? (isGlobalPlaying ? currentlyPlayingSection?.id || null : null)}
             currentTime={currentTime}
             totalDuration={totalDuration}

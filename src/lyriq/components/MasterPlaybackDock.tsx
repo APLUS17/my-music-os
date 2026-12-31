@@ -54,6 +54,8 @@ export interface MasterPlaybackDockProps {
   onDeleteTake?: (sectionId: string, takeId: string) => void;
   /** Phase 1: the lyrics sheet is open, so the collapsed bar sits above it. */
   aboveLyrics?: boolean;
+  /** Phase 1: section the edge handles belong to (the one at the top of the editor). */
+  handleSectionId?: string | null;
   isVocalMuted?: boolean;
   onToggleMuteVocal?: () => void;
   onOpenLiveLyrics?: () => void;
@@ -148,6 +150,7 @@ function MasterPlaybackDock({
   onRetryTranscription,
   onDeleteTake,
   aboveLyrics = false,
+  handleSectionId: viewHandleSectionId,
   isVocalMuted = false,
   onToggleMuteVocal,
   onOpenLiveLyrics,
@@ -1059,7 +1062,7 @@ function MasterPlaybackDock({
 
   // --- SECTION PILLS (opened sheet) ---
   // Phase 1: no pills, so the big handles follow the section you are zoomed into.
-  const handleSectionId = selectedPillId ?? (PHASE_ONE ? activeSectionId : null);
+  const handleSectionId = selectedPillId ?? (PHASE_ONE ? (viewHandleSectionId ?? activeSectionId) : null);
   const selectedIdx = handleSectionId ? sectionTimings.findIndex(t => t.id === handleSectionId) : -1;
   const sectionName = (sec: SongSection) =>
     sec.type !== 'none' ? sec.type.charAt(0).toUpperCase() + sec.type.slice(1) : 'Stanza';
