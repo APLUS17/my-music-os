@@ -360,7 +360,7 @@ function SectionBlock({
               </button>
 
               {isTypeDropdownOpen && (
-                <div className="absolute left-0 top-full mt-1 z-40 w-36 max-h-[60dvh] overflow-y-auto rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
+                <div className="absolute left-0 top-full mt-1 z-40 w-40 max-w-[calc(100vw-2.5rem)] max-h-[55dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn">
                   {SECTION_TYPES.map((t) => (
                     <button
                       key={t}
@@ -416,7 +416,7 @@ function SectionBlock({
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-1 z-40 w-48 rounded-xl ios-glass border border-ios-border/80 shadow-2xl p-1 animate-fadeIn">
+              <div className="absolute right-0 top-full mt-1 z-40 w-48 max-w-[calc(100vw-2.5rem)] max-h-[55dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn">
                 {onSuggestNextLines && (
                   <button
                     type="button"

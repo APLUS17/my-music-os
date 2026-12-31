@@ -78,6 +78,8 @@ export interface UseVoiceRecorderReturn {
   recordingStartSecRef: RefObject<number>;
   isBusyRecording: () => boolean;
   cancelCountIn: () => void;
+  /** Stops and discards an in-flight recording or count-in without saving a take. */
+  cancelRecording: () => Promise<void>;
   handleToggleRecord: (requestedSectionId?: string) => Promise<void>;
   abortTakeTranscription: (takeId: string) => void;
   abortAllTakeTranscriptions: () => void;
@@ -440,6 +442,30 @@ export function useVoiceRecorder({
     }
   }, [clearCountdown, takeInProgressRef, isPlayingRef, setIsGlobalPlaying, globalBeatAudioRef]);
 
+  const cancelRecording = useCallback(async () => {
+    if (isCountingDownRef.current) {
+      cancelCountIn();
+      return;
+    }
+    const recorder = recorderRef.current;
+    recorderRef.current = null;
+    isRecordingRef.current = false;
+    setIsRecording(false);
+    setIsGlobalPlaying(false);
+    globalBeatAudioRef.current?.pause();
+    clearRescue();
+    liveWaveformRef.current = [];
+    if (recorder) {
+      try { await recorder.stop(); } catch { /* discard silently */ }
+    }
+    recordingTargetRef.current = null;
+    setRecordingSectionId(null);
+    firstChunkTimelineRef.current = null;
+    playbackLatencyRef.current = null;
+    recordingBusyRef.current = false;
+    takeInProgressRef.current = false;
+  }, [cancelCountIn, isCountingDownRef, isRecordingRef, setIsGlobalPlaying, globalBeatAudioRef, takeInProgressRef]);
+
   /** Starts the beat (if needed) and recorder at the downbeat. */
   const startCapture = useCallback(async (startSec: number, leadIn: boolean) => {
     const beat = globalBeatAudioRef.current;
@@ -695,6 +721,7 @@ export function useVoiceRecorder({
     recordingStartSecRef,
     isBusyRecording,
     cancelCountIn,
+    cancelRecording,
     handleToggleRecord,
     abortTakeTranscription,
     abortAllTakeTranscriptions,

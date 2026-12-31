@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Home,
   Music,
@@ -322,14 +323,14 @@ function StudioTopBar({
         </button>
       </header>
 
-      {/* Beat Management Sheet */}
-      {isBeatSheetOpen && (
+      {/* Beat Management Sheet (portaled to body so the 200% horizontal pager transform never shifts fixed sheets on mobile) */}
+      {isBeatSheetOpen && typeof document !== 'undefined' && createPortal(
         <div
           ref={beatDialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Backing beat"
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
         >
           <button
             type="button"
@@ -341,7 +342,8 @@ function StudioTopBar({
             }}
             className="absolute inset-0 cursor-default"
           />
-          <div className="relative z-10 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl">
+          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl">
+            <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-base font-semibold tracking-tight">Backing Beat</h2>
               <button
@@ -576,17 +578,18 @@ function StudioTopBar({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Studio Settings Sheet (Audio/Sync + Theme & Look) */}
-      {isSettingsOpen && (
+      {/* Studio Settings Sheet (portaled to body for clean mobile positioning outside transformed pager) */}
+      {isSettingsOpen && typeof document !== 'undefined' && createPortal(
         <div
           ref={settingsDialogRef}
           role="dialog"
           aria-modal="true"
           aria-label="Studio settings"
-          className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
         >
           <button
             type="button"
@@ -595,7 +598,8 @@ function StudioTopBar({
             onClick={() => setIsSettingsOpen(false)}
             className="absolute inset-0 cursor-default"
           />
-          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] p-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
+          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
+            <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold tracking-tight">Studio Settings</h2>
               <button
@@ -632,7 +636,8 @@ function StudioTopBar({
               <span className="text-[var(--lq-muted)]">Change</span>
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {isLookOpen && (

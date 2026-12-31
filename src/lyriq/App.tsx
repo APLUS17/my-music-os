@@ -1,5 +1,6 @@
 import { useScreenWakeLock, useMediaSessionControls, checkLowStorage } from './hooks/usePwaCapabilities';
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import type { BeatImportOptions } from './components/Header';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
 import StudioTopBar from './components/studio/StudioTopBar';
@@ -7,20 +8,10 @@ import WriterBottomBar from './components/studio/WriterBottomBar';
 import LyricStageView from './components/studio/LyricStageView';
 import MinimalMixerSheet, { type MixerSheetState } from './components/studio/MinimalMixerSheet';
 import MindHome from './components/home/mind/MindHome';
+import type { HomeReceiptData } from './components/home/mind/HomeCaptureOverlay';
 import type { SongInfoPatch } from './components/home/SongInfoSheet';
-import OnboardingFlow, { type SaveIdeaResult } from './components/onboarding/OnboardingFlow';
 import { readHomePrefs } from './utils/homePrefs';
-import {
-  hasRealSongs,
-  isOnboardingDone,
-  isReplayRequested,
-  isUntouchedBlankSong,
-  ONBOARDING_REPLAY_PARAM,
-  shouldShowOnboarding,
-  writeOnboardingState,
-  type FirstIdea,
-  type OnboardingGoal,
-} from './utils/onboarding';
+import { isUntouchedBlankSong } from './utils/onboarding';
 import {
   SongSection, SectionType, Take, ImportedBeat, SongSession, BeatAnalysis, ArrangementSource,
 } from './types';
@@ -30,7 +21,6 @@ import { analyzeBeatStructure, isFinalArrangement, toBeatAnalysis } from './serv
 import { markRepeatedLyricsAsHook } from './utils/structure';
 import {
   createImmediateBeat,
-  createStarterBeats,
   createStarterBeatsWhenIdle,
   decodeBeatFile,
   pickNameTempo,
@@ -229,23 +219,12 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
   const saveFailureShownRef = useRef(false);
 
-  // --- First-run onboarding ---
-  // null = not decided yet (waiting for IndexedDB), so nothing flashes before the intro.
-  const [onboardingReplay] = useState<boolean>(() => typeof window !== 'undefined' && isReplayRequested(window.location.search));
-  const [onboardingOpen, setOnboardingOpen] = useState<boolean | null>(() =>
-    isOnboardingDone() && !onboardingReplay ? false : null
-  );
-  const onboardingOpenRef = useRef<boolean | null>(onboardingOpen);
-  useEffect(() => { onboardingOpenRef.current = onboardingOpen; }, [onboardingOpen]);
-  const hasSavedSongsRef = useRef(false);
-
   useEffect(() => {
     let cancelled = false;
     let cancelStarters: (() => void) | undefined;
     loadWorkspace()
       .then(loaded => {
         if (cancelled) return;
-        hasSavedSongsRef.current = hasRealSongs(loaded?.workspace.sessions);
         if (loaded) {
           const rehydrated = rehydrateSessions(loaded);
           const { activeSessionId: restoredActive, beats: restoredBeats } = rehydrated;
@@ -302,14 +281,6 @@ export default function App() {
     return () => { cancelled = true; cancelStarters?.(); };
   }, [showNotice]);
 
-  useEffect(() => {
-    if (!hydrated || onboardingOpen !== null) return;
-    setOnboardingOpen(
-      shouldShowOnboarding({ done: isOnboardingDone(), hasSongs: hasSavedSongsRef.current, replay: onboardingReplay })
-    );
-  }, [hydrated, onboardingOpen, onboardingReplay]);
-
-
   // --- Writing assistance, focus & reorder mode ---
   const [undoStack, setUndoStack] = useState<SongSection[][]>([]);
   const [redoStack, setRedoStack] = useState<SongSection[][]>([]);
@@ -360,14 +331,14 @@ export default function App() {
 
   // Auto-focus blank canvas on initial load so the user can start typing immediately
   useEffect(() => {
-    if (!hydrated || initialBlankFocusDoneRef.current || onboardingOpen !== false) return;
+    if (!hydrated || initialBlankFocusDoneRef.current) return;
     initialBlankFocusDoneRef.current = true;
     if (viewMode !== 'studio') return;
     const isBlank = sections.every(s => !s.text.trim());
     if (isBlank && sections[0]) {
       requestFocusSection(sections[0].id, 'end');
     }
-  }, [hydrated, viewMode, sections, requestFocusSection, onboardingOpen]);
+  }, [hydrated, viewMode, sections, requestFocusSection]);
 
   // --- Shared recording state refs (read by useAudioEngine, driven by useVoiceRecorder) ---
   const isCountingDownRef = useRef<boolean>(false);
@@ -579,6 +550,10 @@ export default function App() {
     showNotice,
   });
 
+  // Home quick-record overlay -> Take Receipt state
+  const [homeReceipt, setHomeReceipt] = useState<HomeReceiptData | null>(null);
+  const homeRecordingSessionIdRef = useRef<string | null>(null);
+
   const addTakeToSection = useCallback((sectionId: string, take: Take) => {
     const existingCount = sectionsRef.current.find(s => s.id === sectionId)?.voiceNotes?.length ?? 0;
     setSections(prev => prev.map(sec => (sec.id === sectionId ? { ...sec, voiceNotes: [...(sec.voiceNotes || []), take] } : sec)));
@@ -587,6 +562,15 @@ export default function App() {
       takeIndicesRef.current = next;
       return next;
     });
+    if (viewModeRef.current === 'library' && homeRecordingSessionIdRef.current) {
+      const recSessionId = homeRecordingSessionIdRef.current;
+      homeRecordingSessionIdRef.current = null;
+      setHomeReceipt({
+        sessionId: recSessionId,
+        take,
+        takeNumber: existingCount + 1,
+      });
+    }
   }, []);
 
   const patchTake = useCallback((sectionId: string, takeId: string, patch: Partial<Take>) => {
@@ -597,6 +581,7 @@ export default function App() {
           : sec
       )
     );
+    setHomeReceipt(prev => (prev && prev.take.id === takeId ? { ...prev, take: { ...prev.take, ...patch } } : prev));
   }, []);
 
   // A take that was still being recorded when the page died (crash, reload, phone locked up)
@@ -655,6 +640,7 @@ export default function App() {
     recordingStartSecRef,
     isBusyRecording,
     handleToggleRecord,
+    cancelRecording,
     abortTakeTranscription,
     abortAllTakeTranscriptions,
     handleRetryTakeTranscription,
@@ -686,7 +672,7 @@ export default function App() {
 
   // Auto-raise Lyric Studio half-sheet when recording starts on the Writer screen so lyrics stay visible above
   useEffect(() => {
-    if ((isRecording || isCountingDown) && !isLiveLyricsOpenRef.current) {
+    if ((isRecording || isCountingDown) && viewModeRef.current === 'studio' && !isLiveLyricsOpenRef.current) {
       setMixerSheetState(prev => (prev === 'closed' ? 'half' : prev));
     }
   }, [isRecording, isCountingDown]);
@@ -855,7 +841,7 @@ export default function App() {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (viewModeRef.current !== 'studio' || onboardingOpenRef.current !== false) return;
+      if (viewModeRef.current !== 'studio') return;
       if (e.key === 'Escape' && isReorderMode) {
         e.preventDefault();
         setIsReorderMode(false);
@@ -879,7 +865,7 @@ export default function App() {
     };
     // Space activates a focused button on keyup; suppress that so it can't re-trigger Record.
     const onKeyUp = (e: KeyboardEvent) => {
-      if (viewModeRef.current !== 'studio' || onboardingOpenRef.current !== false) return;
+      if (viewModeRef.current !== 'studio') return;
       if (e.code === 'Space' && !isTypingTarget()) e.preventDefault();
     };
 
@@ -1432,6 +1418,7 @@ export default function App() {
   };
 
   const handleSelectSession = (id: string) => {
+    setHomeReceipt(null);
     const target = sessions.find(s => s.id === id);
     if (!target) return;
     if (id === activeSessionId) {
@@ -1451,7 +1438,7 @@ export default function App() {
     createSong();
   };
 
-  /** A blank song (or idea), optionally with line 1 and a name (first-run onboarding). Returns its id. */
+  /** A blank song (or idea), optionally with line 1 and a name. Returns its id. */
   const createSong = (opts: NewSongOptions = {}): string | null => {
     if (isBusyRecording()) {
       showNotice('Stop recording before starting a new song.');
@@ -1480,17 +1467,17 @@ export default function App() {
 
   // Home screen: "New song" reuses an untouched blank draft instead of piling up duplicates.
   const handleHomeNewSong = () => {
+    setHomeReceipt(null);
     const blankDraft = liveSessions.find(s => !isSessionStarted(s));
     if (blankDraft) return handleSelectSession(blankDraft.id);
     handleCreateNewSession();
   };
 
   // Deep link: `/?new=1` (the Home Screen widget) lands straight in the editor on a blank song.
-  // Waits for saved songs to load and the first-run intro to be out of the way, runs once, then
-  // drops the param so a refresh does not start another song.
+  // Waits for saved songs to load, runs once, then drops the param so a refresh does not start another song.
   const newSongLinkHandledRef = useRef(false);
   useEffect(() => {
-    if (!hydrated || onboardingOpen !== false || newSongLinkHandledRef.current) return;
+    if (!hydrated || newSongLinkHandledRef.current) return;
     if (typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     if (url.searchParams.get('new') !== '1') return;
@@ -1500,14 +1487,14 @@ export default function App() {
     handleHomeNewSong();
     // handleHomeNewSong is recreated each render; this effect is one-shot by design.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hydrated, onboardingOpen]);
+  }, [hydrated]);
 
-  // Home "Record" (Add menu, or the mic on an empty home): open the same blank idea, but quietly
-  // (no keyboard) and start the count-in as soon as it is on screen. The mixer and mic are woken
-  // here, inside the tap, because iOS only allows that during a gesture.
+  // Home "Record": opens a blank idea quietly in the background and launches the Home Recording Overlay.
+  // The mixer and mic are woken here, inside the tap, because iOS only allows that during a gesture.
   const [autoRecordId, setAutoRecordId] = useState<string | null>(null);
   const handleQuickRecord = () => {
     if (isBusyRecording()) return showNotice('Stop recording before starting a new one.');
+    setHomeReceipt(null);
     unlockMixer();
     UniversalVoiceRecorder.warmUp();
     const blankIdea = liveSessions.find(s => !isSessionStarted(s));
@@ -1518,13 +1505,32 @@ export default function App() {
     } else {
       id = createSong({ quiet: true, stayOnHome: true });
     }
-    if (id) setAutoRecordId(id);
+    if (id) {
+      homeRecordingSessionIdRef.current = id;
+      setAutoRecordId(id);
+    }
   };
   useEffect(() => {
     if (!autoRecordId || activeSessionId !== autoRecordId) return;
     setAutoRecordId(null);
     void handleToggleRecord();
   }, [autoRecordId, activeSessionId, handleToggleRecord]);
+
+  const handleCancelHomeRecord = useCallback(() => {
+    homeRecordingSessionIdRef.current = null;
+    setAutoRecordId(null);
+    void cancelRecording();
+  }, [cancelRecording]);
+
+  const handleDismissHomeReceipt = useCallback(() => {
+    setHomeReceipt(null);
+  }, []);
+
+  const handleDiscardHomeReceipt = (sessionId: string) => {
+    homeRecordingSessionIdRef.current = null;
+    setHomeReceipt(null);
+    handleDeleteSession(sessionId);
+  };
 
   // Home "Quick line": the line lands on the home as an idea card, without opening the editor.
   const handleKeepText = (text: string): string | null => {
@@ -1820,83 +1826,6 @@ export default function App() {
     }
     return newSession.id;
   };
-
-  // --- First-run onboarding: where the first idea lands ---
-  // The first idea lands in the home's Ideas inbox (with its beat, if one was picked); the flow
-  // just hands over a FirstIdea and waits for { saved }. "Turn into song" promotes it later.
-  const firstIdeaSessionIdRef = useRef<string | null>(null);
-  const saveFirstIdea = async (idea: FirstIdea): Promise<SaveIdeaResult> => {
-    const opts: NewSongOptions = {
-      firstLine: idea.firstLine || undefined,
-      // Let the line auto-title the song; a name typed on the Saved step becomes custom later.
-      title: undefined,
-      quiet: true,
-      replaceUntouchedBlanks: true,
-    };
-    let id: string | null = null;
-    if (idea.beat.kind === 'starter') {
-      const starterId = idea.beat.beatId;
-      const beat = onboardingStarterBeats.find(b => b.id === starterId);
-      if (beat) {
-        upsertBeatInLibrary(beat);
-        id = handleCreateSongWithBeat(beat, opts);
-      }
-    } else if (idea.beat.kind === 'file') {
-      try {
-        const beat = await decodeBeatFileForSong(idea.beat.file);
-        if (beat) {
-          upsertBeatInLibrary(beat);
-          id = handleCreateSongWithBeat(beat, opts);
-        }
-      } catch (err) {
-        console.warn('Onboarding beat import failed:', err);
-        showNotice('Could not read that beat. Your line is saved without it.', 'error');
-      }
-    }
-    // No beat (or the beat failed): a plain song, but only if there is something in it.
-    if (!id && idea.firstLine) id = createSong(opts);
-    firstIdeaSessionIdRef.current = id;
-    return { saved: Boolean(id) };
-  };
-
-  const closeOnboarding = (goals: OnboardingGoal[], skipped: boolean) => {
-    writeOnboardingState({ done: true, goals, finishedAt: Date.now(), skipped: skipped || undefined });
-    setOnboardingOpen(false);
-    if (onboardingReplay) {
-      // Drop ?onboarding=1 so a reload doesn't replay it again.
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.delete(ONBOARDING_REPLAY_PARAM);
-        window.history.replaceState(null, '', url.toString());
-      } catch { /* ignore */ }
-    }
-  };
-
-  const handleOnboardingFinish = ({ goals, title, saved }: { goals: OnboardingGoal[]; title: string; saved: boolean }) => {
-    const id = firstIdeaSessionIdRef.current;
-    if (saved && id && title) {
-      const current = liveSessions.find(s => s.id === id)?.title;
-      if (title !== current) handleRenameSession(id, title);
-    }
-    closeOnboarding(goals, false);
-    // The tour ends on the home, where the first idea is waiting as a card.
-    setViewMode('library');
-  };
-
-  // Skip lands on the projects home (its empty state on a first run), not in a blank editor.
-  const handleOnboardingSkip = (goals: OnboardingGoal[]) => {
-    closeOnboarding(goals, true);
-    setViewMode('library');
-  };
-
-  // Starter beats for the "Pick a beat" step. A replay on a device whose beat list has no
-  // starters (only uploads) makes a fresh set.
-  const onboardingStarterBeats = useMemo(() => {
-    if (!onboardingOpen) return [];
-    const starters = beats.filter(b => b.isStarter);
-    return starters.length > 0 ? starters : createStarterBeats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onboardingOpen, beats.length]);
 
   const handleOpenLibrary = useCallback(() => {
     if (isBusyRecording()) return showNotice('Stop recording before opening the Library.');
@@ -2263,7 +2192,12 @@ export default function App() {
             onQuickRecord={handleQuickRecord}
             recordState={isCountingDown ? 'countdown' : isRecording ? 'recording' : 'idle'}
             countdownVal={countdownVal}
+            liveWaveformRef={liveWaveformRef}
             onStopRecord={onDockToggleRecord}
+            onCancelRecord={handleCancelHomeRecord}
+            homeReceipt={homeReceipt}
+            onDismissReceipt={handleDismissHomeReceipt}
+            onDiscardReceipt={handleDiscardHomeReceipt}
             onKeepText={handleKeepText}
             onStartSongWithBeat={handleCreateSongWithBeat}
             onImportBeatFiles={handleImportBeatFilesToLibrary}
@@ -2390,7 +2324,7 @@ export default function App() {
               />
 
               {isGlobalPlaying && isAutoScrollPausedByUser && !isLiveLyricsOpen && (
-                <div className="fixed top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 animate-fadeIn">
+                <div className="absolute top-[calc(4rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-30 animate-fadeIn">
                   <button
                     type="button"
                     onClick={handleRecenterWorkspace}
@@ -2488,71 +2422,61 @@ export default function App() {
             onShareSong={onShareCurrentSong}
           />
 
-          {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal */}
-          {pendingReanalysis && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 lq-backdrop-in"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reanalyze-modal-title"
-            >
-              <div className="lq-sheet-in w-full max-w-md rounded-2xl bg-ios-sheet border border-white/12 p-5 text-white">
-                <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-white">
-                  Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
-                </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-zinc-400">
-                  This song already has lyrics, manual boundaries, or vocal takes. All recorded vocal takes will stay locked to their exact beat timestamps either way.
-                </p>
-                <div className="mt-4 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleConfirmReanalysis('markers-only')}
-                    className="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition-colors cursor-pointer"
-                  >
-                    <div className="text-xs font-semibold text-amber-300">
-                      Update Section Markers Only (Recommended)
-                    </div>
-                    <div className="text-[11px] text-zinc-300 mt-0.5">
-                      Keeps all written lyrics and vocal takes, updating section start/end markers to the new beat grid.
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleConfirmReanalysis('replace-layout')}
-                    className="w-full text-left px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 transition-colors cursor-pointer"
-                  >
-                    <div className="text-xs font-semibold text-zinc-200">
-                      Replace Section Layout (Keep Vocals)
-                    </div>
-                    <div className="text-[11px] text-zinc-400 mt-0.5">
-                      Resets stanza labels &amp; clears text for fresh AI sections while keeping all recorded vocal takes synced.
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingReanalysis(null)}
-                    className="w-full py-2 text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer mt-1"
-                  >
-                    Cancel
-                  </button>
+          {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal (portaled to body for mobile viewport safety) */}
+          {pendingReanalysis &&
+            typeof document !== 'undefined' &&
+            createPortal(
+              <div
+                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4 lq-backdrop-in"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="reanalyze-modal-title"
+              >
+                <div className="lq-sheet-in w-full max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-sheet)] border border-[var(--lq-border)] p-5 text-[var(--lq-ink)] shadow-2xl">
+                  <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-[var(--lq-ink)]">
+                    Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--lq-muted)]">
+                    This song already has lyrics, manual boundaries, or vocal takes. All recorded vocal takes will stay locked to their exact beat timestamps either way.
+                  </p>
+                  <div className="mt-4 flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmReanalysis('markers-only')}
+                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition-colors cursor-pointer"
+                    >
+                      <div className="text-xs font-semibold text-amber-300">
+                        Update Section Markers Only (Recommended)
+                      </div>
+                      <div className="text-[11px] text-[var(--lq-ink)]/80 mt-0.5">
+                        Keeps all written lyrics and vocal takes, updating section start/end markers to the new beat grid.
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleConfirmReanalysis('replace-layout')}
+                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-[var(--lq-surface)] hover:bg-[var(--lq-surface-2)] border border-[var(--lq-border)] transition-colors cursor-pointer"
+                    >
+                      <div className="text-xs font-semibold text-[var(--lq-ink)]">
+                        Replace Section Layout (Keep Vocals)
+                      </div>
+                      <div className="text-[11px] text-[var(--lq-muted)] mt-0.5">
+                        Resets stanza labels &amp; clears text for fresh AI sections while keeping all recorded vocal takes synced.
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPendingReanalysis(null)}
+                      className="w-full py-2 text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] transition-colors cursor-pointer mt-1"
+                    >
+                      Cancel
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </div>
-          )}
+              </div>,
+              document.body
+            )}
         </motion.div>
-      )}
-
-      {onboardingOpen === null && (
-        // Waiting to learn whether this is a first run: cover the editor so it never flashes.
-        <div className="fixed inset-0 z-[90] bg-ios-bg" aria-hidden />
-      )}
-      {onboardingOpen === true && (
-        <OnboardingFlow
-          starterBeats={onboardingStarterBeats}
-          onSaveIdea={saveFirstIdea}
-          onFinish={handleOnboardingFinish}
-          onSkip={handleOnboardingSkip}
-        />
       )}
 
       {notice && (

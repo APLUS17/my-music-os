@@ -585,7 +585,7 @@ function MinimalMixerSheet({
               <div
                 role="menu"
                 aria-label="Mixer options"
-                className="absolute bottom-full left-5 right-5 mb-2 rounded-2xl bg-[#1E1E1C] border border-white/[0.1] p-1.5 shadow-2xl z-50 flex flex-col gap-0.5"
+                className="absolute bottom-full left-5 right-5 mb-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#1E1E1C] border border-white/[0.1] p-1.5 shadow-2xl z-50 flex flex-col gap-0.5"
               >
                 <button
                   type="button"
