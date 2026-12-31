@@ -1342,7 +1342,7 @@ function MasterPlaybackDock({
           >
             <AddBeatIcon className="w-[26px] h-[26px]" />
           </label>
-          <span id="blank-add-beat-label" className="text-xs text-zinc-400">Add beat</span>
+          <span id="blank-add-beat-label" className={PHASE_ONE ? 'sr-only' : 'text-xs text-zinc-400'}>Add beat</span>
         </div>
         <div className="flex flex-col items-center gap-1.5">
           <button
@@ -1353,7 +1353,7 @@ function MasterPlaybackDock({
           >
             <Mic className="w-[26px] h-[26px]" strokeWidth={2} />
           </button>
-          <span id="blank-record-label" className="text-xs text-zinc-400">Record</span>
+          <span id="blank-record-label" className={PHASE_ONE ? 'sr-only' : 'text-xs text-zinc-400'}>Record</span>
         </div>
       </motion.div>
     );

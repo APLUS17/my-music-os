@@ -635,8 +635,8 @@ function KaraokeLyricsModal({
               PHASE_ONE ? (
                 <div aria-busy="true" className="pt-2">
                   <div className="flex items-center gap-2.5 mb-8 text-sm font-semibold text-zinc-300">
-                    <Bars className="h-3.5 w-4 text-amber-400 shrink-0" />
                     Transcribing...
+                    <Bars className="h-3.5 w-4 text-amber-400 shrink-0" />
                   </div>
                   <div className="flex flex-col gap-7">
                     {[78, 62, 88, 54].map((w, k) => (
