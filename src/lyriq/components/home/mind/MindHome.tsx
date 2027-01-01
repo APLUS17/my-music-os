@@ -560,7 +560,7 @@ export default function MindHome(props: MindHomeProps) {
           className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
           data-testid="everything"
         >
-          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
               /* AudioPen-inspired Empty State Card with Rotating Starting Prompts */
               <div
@@ -573,7 +573,7 @@ export default function MindHome(props: MindHomeProps) {
                   </p>
                 ) : (
                   <div className="rounded-[24px] bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-7 py-10 text-center flex flex-col items-center">
-                    {/* Subtle warm sine-wave motif */}
+                    {/* Subtle coral sine-wave motif */}
                     <svg
                       width="112"
                       height="26"
@@ -584,7 +584,7 @@ export default function MindHome(props: MindHomeProps) {
                     >
                       <path
                         d="M2 13 C8 13, 10 11, 14 13 C18 15, 20 9, 25 13 C30 17, 32 6, 37 13 C42 20, 44 4, 49 13 C54 22, 56 3, 61 13 C66 23, 68 5, 73 13 C78 21, 80 7, 85 13 C90 19, 92 10, 97 13 C101 15, 104 12, 110 13"
-                        stroke="#F59E0B"
+                        stroke="#E26D45"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                       />
@@ -707,48 +707,53 @@ export default function MindHome(props: MindHomeProps) {
         </div>
       )}
 
-      {/* Apple HIG Glassmorphism Thumb Capture Dock: [Beats]  [● Record (Primary Anchor)]  [Lyrics] */}
+      {/* AudioPen-inspired Direct 3-Action Thumb Capture Dock: Beats | Record (Hero, no glow) | Lyrics */}
       {view === 'everything' && !isRecordingNow && !homeReceipt ? (
         <nav
           aria-label="Quick capture"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-5 bg-gradient-to-t from-[var(--lq-bg)]/95 via-[var(--lq-bg)]/40 to-transparent select-none"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[var(--lq-bg)] via-[var(--lq-bg)]/90 to-transparent pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] select-none"
         >
-          <div className="pointer-events-auto mx-auto flex w-full max-w-[358px] items-center justify-between gap-2.5 rounded-full bg-[#141416]/82 backdrop-blur-2xl border border-white/[0.08] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.06)]">
-            {/* Left: Secondary Beats Slot */}
+          <div className="pointer-events-auto mx-auto flex max-w-xs items-end justify-between px-6">
+            {/* Left: Beats */}
             <button
               type="button"
               onClick={() => setBeatsOpen(true)}
               aria-label="Pick a beat"
               data-testid="home-beats-btn"
-              className="flex h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-[13px] font-medium text-white/75 hover:text-white active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]/60"
+              className="flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
             >
-              <Music2 className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
-              <span>Beats</span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
+                <Music2 className="h-5 w-5" strokeWidth={1.9} />
+              </span>
+              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Beats</span>
             </button>
 
-            {/* Center: Unmistakable Primary Record Focal Anchor (#F59E0B Amber Glass Glow) */}
+            {/* Center: Hero Record Button (flat, no glow) */}
             <button
               type="button"
               onClick={() => leaveFor(onQuickRecord)}
               aria-label="Record voice idea"
               data-testid="home-record-btn"
-              className="flex h-[50px] flex-1 min-w-[122px] items-center justify-center gap-2 rounded-full px-5 bg-[#F59E0B] hover:bg-[#FBBF24] border border-amber-300/45 text-[14px] font-semibold tracking-[-0.01em] text-[#141416] shadow-[0_6px_22px_rgba(245,158,11,0.34),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.97] transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+              className="flex flex-col items-center gap-1.5 -translate-y-1 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
             >
-              <span className="h-2 w-2 rounded-full bg-[#141416]/80 shrink-0" aria-hidden="true" />
-              <Mic className="h-[18px] w-[18px] shrink-0" strokeWidth={2.3} />
-              <span>Record</span>
+              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#E26D45] hover:bg-[#eb7850] text-white group-focus-visible:ring-2 group-focus-visible:ring-white/70 transition-colors">
+                <Mic className="h-7 w-7" strokeWidth={2.1} />
+              </span>
+              <span className="text-[11px] font-semibold text-[var(--lq-ink)]">Record</span>
             </button>
 
-            {/* Right: Tertiary Lyrics Slot */}
+            {/* Right: Lyrics */}
             <button
               type="button"
               onClick={() => leaveFor(onCreateSong)}
               aria-label="Write new lyrics"
               data-testid="home-lyrics-btn"
-              className="flex h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-[13px] font-medium text-white/75 hover:text-white active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]/60"
+              className="flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
             >
-              <PenLine className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
-              <span>Lyrics</span>
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
+                <PenLine className="h-5 w-5" strokeWidth={1.9} />
+              </span>
+              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Lyrics</span>
             </button>
           </div>
         </nav>
