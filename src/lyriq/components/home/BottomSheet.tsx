@@ -68,7 +68,7 @@ export default function BottomSheet({
             <div className="mx-auto mb-2 h-1 w-9 shrink-0 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" />
             <div className="flex shrink-0 items-center justify-between px-3 pb-1">
               <p
-                className="min-w-0 truncate text-lg font-semibold"
+                className="min-w-0 truncate text-[17px] font-semibold tracking-[-0.01em]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {title}

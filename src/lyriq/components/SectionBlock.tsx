@@ -8,7 +8,6 @@ import {
   Check,
   GripVertical,
   Wand2,
-  Equal,
   ArrowUpDown,
 } from 'lucide-react';
 import { Reorder, useDragControls } from 'framer-motion';
@@ -459,22 +458,7 @@ function SectionBlock({
                     <span>{isGeneratingLyrics ? 'Thinking…' : 'Suggest Next Lines'}</span>
                   </button>
                 )}
-                {onToggleRhymes && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleRhymes();
-                      setIsMenuOpen(false);
-                    }}
-                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--lq-elevated)] cursor-pointer ${
-                      showRhymes ? 'text-[var(--lq-accent)] font-medium' : 'text-[var(--lq-ink)]'
-                    }`}
-                  >
-                    <Equal className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>{showRhymes ? 'Hide Rhymes' : 'Highlight Rhymes'}</span>
-                  </button>
-                )}
-                {(onSuggestNextLines || onToggleRhymes) && (
+                {onSuggestNextLines && (
                   <div className="my-1 border-t border-[var(--lq-keyline)]" />
                 )}
                 <button

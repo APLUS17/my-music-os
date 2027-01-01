@@ -384,12 +384,12 @@ function LyricStageView({
             </div>
             <p className="text-base font-medium text-[var(--lq-ink)]">No lyrics yet</p>
             <p className="text-xs text-[var(--lq-muted)] mt-1 max-w-xs leading-relaxed">
-              Write on the Writer screen or record a take — your synced lyrics will appear here as the music plays.
+              Synced lines appear after recording or transcription
             </p>
             <button
               type="button"
               onClick={onBackToWriter}
-              className="mt-5 h-10 px-4 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+              className="mt-5 h-10 px-4 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Write lyrics</span>
@@ -481,7 +481,7 @@ function LyricStageView({
 
       {/* MOISES-STYLE LOOP SECTION PILLS (synthesized into Demo's lower chord-blocks slot) */}
       {sections.length > 0 && (
-        <div className="w-full max-w-xl mx-auto shrink-0 pt-1">
+        <div className="w-full max-w-xl mx-auto shrink-0 pb-1.5">
           <div
             ref={pillStripRef}
             className="flex items-center gap-2 overflow-x-auto no-scrollbar px-5 pt-2.5 pb-1 relative"
@@ -546,8 +546,8 @@ function LyricStageView({
         </div>
       )}
 
-      {/* BOTTOM PLAYBACK SCRUBBER LINE (below section pills, with elapsed & remaining time) */}
-      <div className="w-full max-w-xl mx-auto px-5 pt-1 pb-1 shrink-0 select-none">
+      {/* BOTTOM PLAYBACK SCRUBBER + BARE ROW (aligned pixel-for-pixel in height with WriterBottomBar) */}
+      <div className="w-full shrink-0 select-none bg-[var(--lq-bg)]">
         <div
           ref={scrubberRef}
           role="slider"
@@ -570,11 +570,11 @@ function LyricStageView({
               onSeekToTime(Math.max(0, currentTime - 5));
             }
           }}
-          className={`w-full h-7 flex items-center relative touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 rounded-md ${
+          className={`w-full h-7 flex items-center relative touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#22D3EE]/60 ${
             isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer'
           }`}
         >
-          <div className="w-full h-[3px] rounded-full relative overflow-visible bg-[var(--lq-keyline)]">
+          <div className="w-full h-[3px] relative overflow-visible bg-[var(--lq-keyline)]/75">
             {loopedSectionTiming && (
               <div
                 className="absolute top-0 bottom-0 rounded-full bg-[#22D3EE]/40"
@@ -585,92 +585,88 @@ function LyricStageView({
               />
             )}
             <div
-              className="h-full rounded-full bg-[#22D3EE]"
+              className="h-full rounded-r-full bg-[var(--lq-ink)]"
               style={{ width: `${progressPct}%` }}
             />
             <span
-              className="w-2.5 h-2.5 rounded-full absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-[var(--lq-ink)] shadow pointer-events-none"
+              className="w-2.5 h-2.5 rounded-full absolute top-1/2 -translate-y-1/2 -translate-x-1/2 bg-[var(--lq-ink)] shadow-sm pointer-events-none"
               style={{ left: `clamp(5px, ${progressPct}%, calc(100% - 5px))` }}
             />
           </div>
         </div>
-        <div className="flex items-center justify-between text-xs tabular-nums text-[var(--lq-muted)] mt-0.5">
-          <span>{formatTime(currentTime)}</span>
-          <span>-{formatTime(Math.max(0, effectiveDuration - currentTime))}</span>
-        </div>
-      </div>
 
-      {/* Bare Bottom Row — NO DOCK, NO LOOP ICON (Demo photo-3!) */}
-      <footer className="max-w-xl mx-auto w-full px-6 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)] shrink-0 select-none">
-        {/* Left: Open Lyric Studio minimal mixer/tracks sheet */}
-        <button
-          type="button"
-          onClick={onToggleMixerSheet}
-          aria-label="Open tracks and recording sheet"
-          title="Tracks & takes"
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
-        </button>
-
-        {/* Center: Play / Pause (or Stop if recording/counting in) */}
-        <button
-          type="button"
-          onClick={isRecording || isCountingDown ? onToggleRecord : onTogglePlay}
-          aria-label={
-            isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause' : 'Play'
-          }
-          title={isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-          className="w-12 h-12 rounded-full flex items-center justify-center active:scale-95 transition-transform cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          {isRecording || isCountingDown ? (
-            <Square className="w-5 h-5 fill-current" />
-          ) : isPlaying ? (
-            <Pause className="w-6 h-6 fill-current" />
-          ) : (
-            <Play className="w-6 h-6 fill-current ml-0.5" />
-          )}
-        </button>
-
-        {/* Center-right: Record punch-in */}
-        <button
-          type="button"
-          onClick={onToggleRecord}
-          aria-label={isCountingDown ? 'Cancel count-in' : isRecording ? 'Stop recording' : 'Record take'}
-          title={isRecording ? 'Stop recording' : 'Record'}
-          className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          <span
-            className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center ${
-              isCountingDown ? 'border-amber-400' : 'border-[var(--lq-ink)]'
-            }`}
+        {/* Bare Bottom Row — NO DOCK, NO LOOP ICON, identical height to WriterBottomBar */}
+        <footer className="max-w-xl mx-auto w-full px-6 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)] shrink-0 select-none">
+          {/* Left: Open Lyric Studio minimal mixer/tracks sheet */}
+          <button
+            type="button"
+            onClick={onToggleMixerSheet}
+            aria-label="Open tracks and recording sheet"
+            title="Tracks & takes"
+            className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-[0.97] transition-[transform,opacity] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
-            {isCountingDown ? (
-              <span className="text-[11px] font-bold tabular-nums text-amber-400 animate-pulse">
-                {countdownVal ?? 4}
-              </span>
-            ) : (
-              <span
-                className={`bg-[#E25845] transition-all duration-200 ${
-                  isRecording ? 'w-2.5 h-2.5 rounded-[3px] animate-pulse' : 'w-5 h-5 rounded-full'
-                }`}
-              />
-            )}
-          </span>
-        </button>
+            <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
+          </button>
 
-        {/* Right: Slide back to Writer Screen ([Doc] >) */}
-        <button
-          type="button"
-          onClick={onBackToWriter}
-          aria-label="Back to Writer screen"
-          title="Back to Writer"
-          className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          <FileText className="w-5 h-5" strokeWidth={1.85} />
-          <ChevronRight className="w-4 h-4" strokeWidth={2} />
-        </button>
-      </footer>
+          {/* Center: Play / Pause (or Stop if recording/counting in) */}
+          <button
+            type="button"
+            onClick={isRecording || isCountingDown ? onToggleRecord : onTogglePlay}
+            aria-label={
+              isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause' : 'Play'
+            }
+            title={isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+            className="w-11 h-11 rounded-full flex items-center justify-center active:scale-[0.97] transition-transform duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            {isRecording || isCountingDown ? (
+              <Square className="w-5 h-5 fill-current" />
+            ) : isPlaying ? (
+              <Pause className="w-6 h-6 fill-current" />
+            ) : (
+              <Play className="w-6 h-6 fill-current ml-0.5" />
+            )}
+          </button>
+
+          {/* Center-right: Record punch-in */}
+          <button
+            type="button"
+            onClick={onToggleRecord}
+            aria-label={isCountingDown ? 'Cancel count-in' : isRecording ? 'Stop recording' : 'Record take'}
+            title={isRecording ? 'Stop recording' : 'Record'}
+            className="w-11 h-11 rounded-full flex items-center justify-center active:scale-[0.97] transition-transform duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            <span
+              className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center ${
+                isCountingDown ? 'border-amber-400' : 'border-[var(--lq-ink)]'
+              }`}
+            >
+              {isCountingDown ? (
+                <span className="text-[11px] font-bold tabular-nums text-amber-400 animate-pulse">
+                  {countdownVal ?? 4}
+                </span>
+              ) : (
+                <span
+                  className={`bg-[#E25845] transition-all duration-200 ${
+                    isRecording ? 'w-2.5 h-2.5 rounded-[3px] animate-pulse' : 'w-5 h-5 rounded-full'
+                  }`}
+                />
+              )}
+            </span>
+          </button>
+
+          {/* Right: Slide back to Writer Screen ([Doc] >) */}
+          <button
+            type="button"
+            onClick={onBackToWriter}
+            aria-label="Back to Writer screen"
+            title="Back to Writer"
+            className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-[0.97] transition-[transform,opacity] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            <FileText className="w-5 h-5" strokeWidth={1.85} />
+            <ChevronRight className="w-4 h-4" strokeWidth={2} />
+          </button>
+        </footer>
+      </div>
     </div>
   );
 }

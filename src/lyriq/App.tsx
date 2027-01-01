@@ -2305,6 +2305,10 @@ export default function App() {
               aria-hidden={isLiveLyricsOpen}
               inert={isLiveLyricsOpen}
               className="w-1/2 h-full shrink-0 flex flex-col bg-[var(--lq-bg)] relative"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 50% 16%, rgba(34, 211, 238, 0.06), transparent 60%)',
+              }}
             >
               <StudioTopBar
                 mode="writer"

@@ -347,7 +347,7 @@ function StudioTopBar({
           <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl">
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold tracking-tight">Backing Beat</h2>
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Backing Beat</h2>
               <button
                 type="button"
                 onClick={() => {
@@ -603,7 +603,7 @@ function StudioTopBar({
           <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
             <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold tracking-tight">Studio Settings</h2>
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Studio Settings</h2>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}

@@ -56,7 +56,7 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
       <div className="lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" />
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Settings</h2>
+          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">Settings</h2>
           <button
             type="button"
             onClick={onClose}

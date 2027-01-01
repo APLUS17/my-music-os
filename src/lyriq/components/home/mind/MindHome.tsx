@@ -42,6 +42,16 @@ const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
 const DEVICE_NOTE = 'Songs are saved on this device only.';
 const PAGE = 60;
 
+const STARTING_PROMPTS = [
+  'Mumble a freestyle',
+  'Drop a beat',
+  'Jot an idea',
+  'Hum a melody',
+  'Start a song',
+] as const;
+
+const PULL_SEARCH_THRESHOLD_PX = 48;
+
 export interface MindHomeProps {
   sessions: SongSession[];
   beats: ImportedBeat[];
@@ -129,6 +139,9 @@ export default function MindHome(props: MindHomeProps) {
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpenedByKey, setSearchOpenedByKey] = useState(false);
+  const [pullPx, setPullPx] = useState(0);
+  const [promptIdx, setPromptIdx] = useState(0);
   const [query, setQuery] = useState('');
   const [infoId, setInfoId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -137,8 +150,17 @@ export default function MindHome(props: MindHomeProps) {
   const beatInputRef = useRef<HTMLInputElement | null>(null);
   const backupInputRef = useRef<HTMLInputElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const dragDepthRef = useRef(0);
+  const pullStateRef = useRef<{
+    startX: number;
+    startY: number;
+    startTime: number;
+    active: boolean;
+    cancelled: boolean;
+    lastDamped: number;
+  } | null>(null);
   const colCount = useColumnCount();
   const isMobile = colCount <= 2;
   const audio = useCardAudio();
@@ -161,6 +183,123 @@ export default function MindHome(props: MindHomeProps) {
   const piles = useMemo(() => buildPiles(items), [items]);
   const openPile = pileId ? piles.find(p => p.id === pileId) ?? null : null;
   const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
+
+  // Rotate starting prompts every 3.2s on the empty state (pauses when tab is hidden)
+  useEffect(() => {
+    if (items.length > 0 || view !== 'everything') return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setPromptIdx(i => (i + 1) % STARTING_PROMPTS.length);
+      }
+    }, 3200);
+    return () => window.clearInterval(id);
+  }, [items.length, view]);
+
+  // PWA-safe native pull-down-to-reveal Search on the Home scroll container.
+  // Guards against iOS Safari / standalone PWA pull-to-refresh by preventing default
+  // ONLY when pulling downward at scrollTop <= 0 with single-finger vertical intent.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || view !== 'everything' || searchOpen || recordState !== 'idle' || Boolean(homeReceipt)) {
+      setPullPx(0);
+      pullStateRef.current = null;
+      return;
+    }
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1 || el.scrollTop > 2) {
+        pullStateRef.current = null;
+        return;
+      }
+      const t = e.touches[0];
+      pullStateRef.current = {
+        startX: t.clientX,
+        startY: t.clientY,
+        startTime: performance.now(),
+        active: false,
+        cancelled: false,
+        lastDamped: 0,
+      };
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const st = pullStateRef.current;
+      if (!st || st.cancelled) return;
+      if (e.touches.length !== 1) {
+        st.cancelled = true;
+        setPullPx(0);
+        return;
+      }
+      const t = e.touches[0];
+      const dx = t.clientX - st.startX;
+      const dy = t.clientY - st.startY;
+
+      if (!st.active) {
+        if (dy < -4 || el.scrollTop > 2 || (Math.abs(dx) > 10 && Math.abs(dx) >= dy)) {
+          st.cancelled = true;
+          return;
+        }
+        if (dy > 8 && dy > Math.abs(dx) * 1.4) {
+          st.active = true;
+        } else {
+          return;
+        }
+      }
+
+      if (dy <= 0) {
+        st.lastDamped = 0;
+        setPullPx(0);
+        return;
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const damped = Math.min(72, Math.pow(dy, 0.82) * 1.45);
+      st.lastDamped = damped;
+      setPullPx(damped);
+    };
+
+    const finishPull = () => {
+      const st = pullStateRef.current;
+      pullStateRef.current = null;
+      if (!st || !st.active) {
+        setPullPx(0);
+        return;
+      }
+      const elapsed = Math.max(16, performance.now() - st.startTime);
+      const velocity = st.lastDamped / elapsed;
+      setPullPx(0);
+      if (st.lastDamped >= PULL_SEARCH_THRESHOLD_PX || (st.lastDamped >= 24 && velocity > 0.22)) {
+        setSearchOpenedByKey(false);
+        setSearchOpen(true);
+      }
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: true });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', finishPull, { passive: true });
+    el.addEventListener('touchcancel', finishPull, { passive: true });
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', finishPull);
+      el.removeEventListener('touchcancel', finishPull);
+    };
+  }, [view, searchOpen, recordState, homeReceipt]);
+
+  // Invisible keyboard shortcut (Cmd/Ctrl+K) for desktop users without adding chrome
+  useEffect(() => {
+    if (view !== 'everything') return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpenedByKey(true);
+        setSearchOpen(true);
+        window.setTimeout(() => searchInputRef.current?.focus(), 0);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [view]);
 
   useEffect(() => {
     if (pileId && !piles.some(p => p.id === pileId)) setPileId(null);
@@ -290,15 +429,15 @@ export default function MindHome(props: MindHomeProps) {
       />
 
       {/* Top Utility Bar: [Account] (left) | LYRIQ (center) | [Settings] (right) */}
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-1.5">
+      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 select-none">
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Account"
           data-testid="home-account-btn"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
-          <User className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          <User className="h-[19px] w-[19px]" strokeWidth={1.9} />
         </button>
 
         <button
@@ -310,7 +449,7 @@ export default function MindHome(props: MindHomeProps) {
           }}
           aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
           data-testid="layout-toggle"
-          className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[18px] font-semibold tracking-[0.16em] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[19px] font-semibold tracking-[0.22em] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           LYRIQ
@@ -321,97 +460,120 @@ export default function MindHome(props: MindHomeProps) {
           onClick={() => setLookOpen(true)}
           aria-label="Settings"
           data-testid="home-settings-btn"
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
-          <Settings className="h-[18px] w-[18px]" strokeWidth={1.9} />
+          <Settings className="h-[19px] w-[19px]" strokeWidth={1.9} />
         </button>
       </header>
 
-      {/* Quiet Search Utility right below Settings (AudioPen top-right stack) */}
+      {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed via downward pull at scrollTop === 0 or Cmd/Ctrl+K) */}
       {view === 'everything' && (
-        <div className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-end px-4 pb-2">
-          <AnimatePresence mode="wait" initial={false}>
-            {searchOpen ? (
+        <div className="mx-auto w-full max-w-5xl shrink-0 px-4">
+          {/* Live rubber-band pull indicator before snapping open */}
+          {!searchOpen && pullPx > 4 && (
+            <div
+              aria-hidden="true"
+              className="flex items-center justify-center overflow-hidden pointer-events-none"
+              style={{
+                height: `${Math.round(pullPx * 0.72)}px`,
+                opacity: Math.min(1, pullPx / PULL_SEARCH_THRESHOLD_PX),
+              }}
+            >
+              <div
+                className="flex items-center gap-2 rounded-full bg-[#141416]/80 backdrop-blur-xl border border-white/[0.08] px-3.5 py-1.5 text-xs font-medium text-white/75"
+                style={{
+                  transform: `scale(${0.92 + Math.min(0.08, (pullPx / PULL_SEARCH_THRESHOLD_PX) * 0.08)})`,
+                }}
+              >
+                <Search className="h-3.5 w-3.5 text-white/70" />
+                <span>{pullPx >= PULL_SEARCH_THRESHOLD_PX ? 'Release to search' : 'Pull to search'}</span>
+              </div>
+            </div>
+          )}
+
+          <AnimatePresence initial={false}>
+            {searchOpen && (
               <motion.div
-                key="search-bar"
-                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                key="pull-search-bar"
+                initial={searchOpenedByKey ? false : { opacity: 0, y: -10, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="flex w-full min-h-[44px] items-center gap-2 rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-3.5 py-1.5 shadow-sm focus-within:border-[var(--lq-accent)]/60 transition-colors"
+                exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                transition={{ duration: searchOpenedByKey ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
+                className="pb-2.5 flex items-center gap-2"
               >
-                <Search className="h-4 w-4 text-[var(--lq-muted)] shrink-0" aria-hidden="true" />
-                <input
-                  type="text"
-                  inputMode="search"
-                  enterKeyHint="search"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  onKeyDown={e => {
-                    if (e.key === 'Escape') {
-                      setQuery('');
-                      setSearchOpen(false);
-                    }
-                  }}
-                  placeholder="Search songs, lyrics, beats…"
-                  aria-label="Search songs, lyrics, and beats"
-                  data-testid="home-search-input"
-                  autoFocus
-                  className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)] outline-none"
-                />
-                {query.trim().length > 0 && !isBrandNew && (
-                  <span className="text-[11px] tabular-nums text-[var(--lq-muted)] shrink-0">
-                    {shown.length}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (query) {
-                      setQuery('');
-                    } else {
-                      setSearchOpen(false);
-                    }
-                  }}
-                  aria-label={query ? 'Clear search' : 'Close search'}
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer shrink-0"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex flex-1 min-h-[44px] items-center gap-2 rounded-2xl bg-[#141416]/85 backdrop-blur-xl border border-white/[0.08] px-3.5 py-1.5 shadow-[0_6px_20px_rgba(0,0,0,0.3)] focus-within:border-[#F59E0B]/50 transition-colors">
+                  <Search className="h-4 w-4 text-[var(--lq-muted)] shrink-0" aria-hidden="true" />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    inputMode="search"
+                    enterKeyHint="search"
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Escape') {
+                        setQuery('');
+                        setSearchOpen(false);
+                      }
+                    }}
+                    placeholder="Search songs, lyrics, beats…"
+                    aria-label="Search songs, lyrics, and beats"
+                    data-testid="home-search-input"
+                    autoFocus
+                    className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)] outline-none"
+                  />
+                  {query.trim().length > 0 && !isBrandNew && (
+                    <span className="text-[11px] tabular-nums text-[var(--lq-muted)] shrink-0">
+                      {shown.length}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (query) {
+                        setQuery('');
+                        searchInputRef.current?.focus();
+                      } else {
+                        setSearchOpen(false);
+                      }
+                    }}
+                    aria-label={query ? 'Clear search' : 'Close search'}
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-white/[0.08] active:scale-[0.97] transition-[transform,background-color,color] duration-150 cursor-pointer shrink-0"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </motion.div>
-            ) : (
-              <motion.button
-                key="search-btn"
-                type="button"
-                initial={{ opacity: 0, scale: 0.92 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.92 }}
-                transition={{ duration: 0.14 }}
-                onClick={() => setSearchOpen(true)}
-                aria-label="Search library"
-                data-testid="home-search-btn"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-              >
-                <Search className="h-[17px] w-[17px]" strokeWidth={1.9} />
-              </motion.button>
             )}
           </AnimatePresence>
         </div>
       )}
 
       {view === 'everything' ? (
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-testid="everything">
-          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
+        <div
+          ref={scrollRef}
+          onScroll={e => {
+            if (searchOpen && !query.trim() && e.currentTarget.scrollTop > 36) {
+              setSearchOpen(false);
+            }
+          }}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+          data-testid="everything"
+        >
+          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(6.75rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
-              /* AudioPen-inspired Empty State Card */
-              <div data-testid="empty-home" className={`mx-auto max-w-sm transition-[margin] duration-200 ${searchOpen ? 'mt-[4vh]' : 'mt-[8vh]'}`}>
+              /* AudioPen-inspired Empty State Card with Rotating Starting Prompts */
+              <div
+                data-testid="empty-home"
+                className={`mx-auto max-w-sm transition-[margin] duration-200 ${searchOpen ? 'mt-[4vh]' : 'mt-[10vh]'}`}
+              >
                 {query.trim() ? (
                   <p className="mt-8 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
                     No ideas matching &ldquo;{query.trim()}&rdquo; yet.
                   </p>
                 ) : (
                   <div className="rounded-[24px] bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-7 py-10 text-center flex flex-col items-center">
-                    {/* Subtle coral sine-wave motif */}
+                    {/* Subtle warm sine-wave motif */}
                     <svg
                       width="112"
                       height="26"
@@ -422,7 +584,7 @@ export default function MindHome(props: MindHomeProps) {
                     >
                       <path
                         d="M2 13 C8 13, 10 11, 14 13 C18 15, 20 9, 25 13 C30 17, 32 6, 37 13 C42 20, 44 4, 49 13 C54 22, 56 3, 61 13 C66 23, 68 5, 73 13 C78 21, 80 7, 85 13 C90 19, 92 10, 97 13 C101 15, 104 12, 110 13"
-                        stroke="#E26D45"
+                        stroke="#F59E0B"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                       />
@@ -433,9 +595,21 @@ export default function MindHome(props: MindHomeProps) {
                     >
                       Your ideas will show up here.
                     </p>
-                    <p className="mt-2 text-xs text-[var(--lq-muted)]">
-                      Tap Record or Lyrics to start.
-                    </p>
+                    <div className="mt-3 h-7 relative flex items-center justify-center overflow-hidden w-full">
+                      <AnimatePresence mode="wait" initial={false}>
+                        <motion.p
+                          key={STARTING_PROMPTS[promptIdx]}
+                          data-testid="rotating-prompt"
+                          initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
+                          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                          exit={{ opacity: 0, y: -6, filter: 'blur(3px)' }}
+                          transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+                          className="text-[17px] leading-snug text-[var(--lq-ink)]/75 tracking-[-0.01em]"
+                        >
+                          {STARTING_PROMPTS[promptIdx]}
+                        </motion.p>
+                      </AnimatePresence>
+                    </div>
                   </div>
                 )}
               </div>
@@ -533,53 +707,48 @@ export default function MindHome(props: MindHomeProps) {
         </div>
       )}
 
-      {/* AudioPen-inspired Direct 3-Action Thumb Capture Dock: Beats | Record (Hero) | Lyrics */}
+      {/* Apple HIG Glassmorphism Thumb Capture Dock: [Beats]  [● Record (Primary Anchor)]  [Lyrics] */}
       {view === 'everything' && !isRecordingNow && !homeReceipt ? (
         <nav
           aria-label="Quick capture"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[var(--lq-bg)] via-[var(--lq-bg)]/90 to-transparent pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-5 bg-gradient-to-t from-[var(--lq-bg)]/95 via-[var(--lq-bg)]/40 to-transparent select-none"
         >
-          <div className="pointer-events-auto mx-auto flex max-w-xs items-end justify-between px-6">
-            {/* Left: Beats */}
+          <div className="pointer-events-auto mx-auto flex w-full max-w-[358px] items-center justify-between gap-2.5 rounded-full bg-[#141416]/82 backdrop-blur-2xl border border-white/[0.08] p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.48),inset_0_1px_0_rgba(255,255,255,0.06)]">
+            {/* Left: Secondary Beats Slot */}
             <button
               type="button"
               onClick={() => setBeatsOpen(true)}
               aria-label="Pick a beat"
               data-testid="home-beats-btn"
-              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
+              className="flex h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-[13px] font-medium text-white/75 hover:text-white active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]/60"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
-                <Music2 className="h-5 w-5" strokeWidth={1.9} />
-              </span>
-              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Beats</span>
+              <Music2 className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
+              <span>Beats</span>
             </button>
 
-            {/* Center: Hero Record Button */}
+            {/* Center: Unmistakable Primary Record Focal Anchor (#F59E0B Amber Glass Glow) */}
             <button
               type="button"
               onClick={() => leaveFor(onQuickRecord)}
               aria-label="Record voice idea"
               data-testid="home-record-btn"
-              className="flex flex-col items-center gap-1.5 -translate-y-1 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
+              className="flex h-[50px] flex-1 min-w-[122px] items-center justify-center gap-2 rounded-full px-5 bg-[#F59E0B] hover:bg-[#FBBF24] border border-amber-300/45 text-[14px] font-semibold tracking-[-0.01em] text-[#141416] shadow-[0_6px_22px_rgba(245,158,11,0.34),inset_0_1px_0_rgba(255,255,255,0.35)] active:scale-[0.97] transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#E26D45] hover:bg-[#eb7850] text-white shadow-[0_10px_28px_rgba(226,109,69,0.42)] group-focus-visible:ring-2 group-focus-visible:ring-white/70 transition-colors">
-                <Mic className="h-7 w-7" strokeWidth={2.1} />
-              </span>
-              <span className="text-[11px] font-semibold text-[var(--lq-ink)]">Record</span>
+              <span className="h-2 w-2 rounded-full bg-[#141416]/80 shrink-0" aria-hidden="true" />
+              <Mic className="h-[18px] w-[18px] shrink-0" strokeWidth={2.3} />
+              <span>Record</span>
             </button>
 
-            {/* Right: Lyrics */}
+            {/* Right: Tertiary Lyrics Slot */}
             <button
               type="button"
               onClick={() => leaveFor(onCreateSong)}
               aria-label="Write new lyrics"
               data-testid="home-lyrics-btn"
-              className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform cursor-pointer group focus-visible:outline-none"
+              className="flex h-[50px] shrink-0 items-center justify-center gap-1.5 rounded-full px-4 bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-[13px] font-medium text-white/75 hover:text-white active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]/60"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
-                <PenLine className="h-5 w-5" strokeWidth={1.9} />
-              </span>
-              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Lyrics</span>
+              <PenLine className="h-[17px] w-[17px] shrink-0" strokeWidth={1.9} />
+              <span>Lyrics</span>
             </button>
           </div>
         </nav>
