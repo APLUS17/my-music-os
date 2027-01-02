@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { FileText, Music2, Pause, Play, Plus, Trash2 } from 'lucide-react';
+import { FileText, Music, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import type { SttPhrase } from '../../../types';
 
 export type HomeTrayMode = 'idle' | 'dock' | 'recording' | 'playback' | 'playback-transcript';
@@ -496,7 +496,7 @@ export default function HomeTray({
         style={{ bottom: 'max(1.375rem, calc(env(safe-area-inset-bottom) + 0.75rem))' }}
       >
         <div className="relative mx-auto h-full w-full max-w-[390px]">
-          {/* Left wing: Music icon (emerges from behind + to the left) */}
+          {/* Left wing: Double-note Music icon (emerges from behind + to the left) */}
           <button
             type="button"
             onClick={onBeatsClick}
@@ -504,7 +504,7 @@ export default function HomeTray({
             aria-hidden={!isDockOpen}
             tabIndex={isDockOpen ? 0 : -1}
             data-testid="home-beats-btn"
-            className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full text-white/90 hover:text-white cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff]/90 hover:text-[#ffffff] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             style={{
               opacity: isDockOpen ? 1 : 0,
               pointerEvents: isDockOpen ? 'auto' : 'none',
@@ -515,7 +515,7 @@ export default function HomeTray({
                 'transform 420ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 260ms cubic-bezier(0.23, 1, 0.32, 1)',
             }}
           >
-            <Music2 className="h-6 w-6" strokeWidth={2} />
+            <Music className="h-6 w-6" strokeWidth={2} />
           </button>
 
           {/* Center anchor: White pill (+) button (1st tap expands dock; 2nd tap opens new song) */}
@@ -525,7 +525,7 @@ export default function HomeTray({
             aria-label={isDockOpen ? 'New song' : 'Add'}
             aria-expanded={isDockOpen}
             data-testid={isDockOpen ? 'home-lyrics-btn' : 'home-add-btn'}
-            className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-white text-black hover:bg-white/90 active:scale-[0.93] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-[#ffffff] text-[#000000] hover:bg-[#ffffff]/90 active:scale-[0.93] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
               opacity: hideFloatingDock ? 0 : 1,
               pointerEvents: hideFloatingDock ? 'none' : 'auto',
@@ -565,7 +565,7 @@ export default function HomeTray({
       </nav>
 
       {/* PURE-BLACK HARDWARE TRAY (z-10, sits seamlessly behind the curved Home sheet) */}
-      <div className="absolute inset-0 z-10 flex flex-col justify-end bg-black text-white select-none">
+      <div className="absolute inset-0 z-10 flex flex-col justify-end bg-[#000000] text-[#ffffff] select-none">
         {/* STATE B: COMPACT RECORDING BAR (||| left | 0 : 12.95 center | Rounded red Stop square right) */}
         <div
           data-testid="home-recording-tray"
