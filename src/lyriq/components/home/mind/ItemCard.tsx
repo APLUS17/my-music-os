@@ -115,9 +115,11 @@ function SubtleMoreButton({ onMore, id }: { onMore?: (id: string) => void; id: s
         e.stopPropagation();
         onMore(id);
       }}
-      className="absolute top-1.5 right-1.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+      className="absolute top-0 right-0 z-10 flex h-11 w-11 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
     >
-      <MoreHorizontal className="h-4 w-4" />
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md">
+        <MoreHorizontal className="h-4 w-4" />
+      </span>
     </button>
   );
 }
@@ -200,7 +202,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
             <span className="block text-[30px] leading-none font-light tabular-nums text-[var(--lq-ink)]">{bpm ?? '—'}</span>
-            <span className="mt-1 block text-[11px] font-medium tracking-[0.1em] uppercase text-[var(--lq-muted)] truncate">
+            <span className="mt-1 block text-xs font-medium tracking-[0.08em] uppercase text-[var(--lq-muted)] truncate">
               {b.key ? `BPM · ${b.key.replace(/\bMajor\b/i, 'Maj').replace(/\bMinor\b/i, 'Min')}` : 'BPM'}
             </span>
           </span>
@@ -209,16 +211,18 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? 'Pause beat' : 'Play beat'}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] cursor-pointer"
+              className="-m-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full cursor-pointer"
             >
-              {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)]">
+                {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+              </span>
             </button>
           ) : null}
         </span>
         <span className="mt-3 block"><Waveform item={item} playing={playing} progress={progress} tone={TYPE_COLORS.songs} /></span>
         <span className="mt-2.5 flex items-center justify-between gap-2">
           <span className="truncate text-[13px] font-medium text-[var(--lq-ink)]">{displayName}</span>
-          {when ? <span className="shrink-0 text-[11px] text-[var(--lq-muted)]">{when}</span> : null}
+          {when ? <span className="shrink-0 text-xs text-[var(--lq-muted)]">{when}</span> : null}
         </span>
       </div>
     );
@@ -245,9 +249,11 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? `Pause ${displayName}` : `Play ${displayName}`}
-              className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md cursor-pointer"
+              className="absolute top-1 right-1 flex h-11 w-11 items-center justify-center rounded-full cursor-pointer"
             >
-              {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md">
+                {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+              </span>
             </button>
           ) : (
             <SubtleMoreButton onMore={onMore} id={b.id} />
@@ -263,7 +269,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
             {displayName}
           </span>
           {footerLine ? (
-            <span className="mt-0.5 block truncate text-[11px] tabular-nums text-[var(--lq-muted)]">
+            <span className="mt-0.5 block truncate text-xs tabular-nums text-[var(--lq-muted)]">
               {footerLine}
             </span>
           ) : null}
@@ -272,7 +278,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     );
   }
 
-  // 3. Take / Recording Card: compact 32px play + crisp bold mini waveform, clean transcript, duration paired cleanly beside timestamp
+  // 3. Take / Recording Card: compact 32px play visual inside 44px touch target + crisp mini waveform
   if (item.type === 'recordings') {
     const bars = barsFor(item, 14);
     const heard = b.text.trim();
@@ -284,15 +290,19 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
       <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card="take">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
         <SubtleMoreButton onMore={onMore} id={b.id} />
-        <span className="flex items-center gap-2.5">
+        <span className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={e => { e.stopPropagation(); onPlay(item); }}
             aria-label={playing ? 'Pause' : 'Play recording'}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white cursor-pointer"
-            style={{ background: TYPE_COLORS.recordings }}
+            className="-ml-1.5 -my-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full cursor-pointer"
           >
-            {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+            <span
+              className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+              style={{ background: TYPE_COLORS.recordings }}
+            >
+              {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
+            </span>
           </button>
           <span className="flex h-6 flex-1 items-center gap-[3px]" aria-hidden="true">
             {bars.map((h, i) => (
@@ -315,7 +325,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
             {heard}
           </span>
         ) : null}
-        <span className="mt-2 flex items-center gap-1.5 text-[11px] tabular-nums text-[var(--lq-muted)]">
+        <span className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-[var(--lq-muted)]">
           <span className="truncate">{footerLine}</span>
           {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
         </span>
@@ -332,7 +342,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
       <span className="block whitespace-pre-line text-[15px] leading-relaxed text-[var(--lq-ink)] line-clamp-6" style={{ fontFamily: SERIF }}>
         {cleanLyrics}
       </span>
-      <span className="mt-3 flex items-center gap-1.5 text-[11px] text-[var(--lq-muted)]">
+      <span className="mt-3 flex items-center gap-1.5 text-xs text-[var(--lq-muted)]">
         <span>{songbookName ? `${songbookName} · ` : ''}{agoShort(b.createdAt)}</span>
         {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
       </span>

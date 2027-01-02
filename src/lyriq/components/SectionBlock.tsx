@@ -354,7 +354,7 @@ function SectionBlock({
                   setIsTypeDropdownOpen(!isTypeDropdownOpen);
                 }}
                 data-lq="section-label"
-                className={`hit-44 flex items-center gap-1 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60 rounded-md ${
+                className={`hit-44 flex items-center gap-1 py-1 text-xs font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60 rounded-md ${
                   isCurrentlyPlaying
                     ? 'text-[var(--lq-ink)]'
                     : 'text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'

@@ -87,7 +87,7 @@ export default function LookSettingsSheet({
         </div>
 
         <section>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Theme</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Theme</div>
           <div className="grid grid-cols-2 gap-2">
             {THEMES.map((t) => {
               const on = theme === t.id;
@@ -111,7 +111,7 @@ export default function LookSettingsSheet({
         </section>
 
         <section className="mt-6">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">Font</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2">Font</div>
           <div className="rounded-2xl border border-white/10 overflow-hidden divide-y divide-white/10">
             <FontRow
               label="Theme default"
@@ -136,9 +136,9 @@ export default function LookSettingsSheet({
         {hasBackupControls && (
           <section className="mt-6">
             <div className="flex items-baseline justify-between mb-2">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Library Backup</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Library Backup</div>
               {typeof itemCount === 'number' && typeof beatCount === 'number' && (
-                <span className="text-[11px] tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {itemCount === 0
                     ? 'Stored on this device'
                     : `${itemCount} ${itemCount === 1 ? 'idea' : 'ideas'} · ${beatCount} ${beatCount === 1 ? 'beat' : 'beats'}`}
@@ -173,7 +173,7 @@ export default function LookSettingsSheet({
                 </button>
               )}
             </div>
-            <p className="mt-3 px-1 text-center text-[11px] text-muted-foreground">
+            <p className="mt-3 px-1 text-center text-xs text-muted-foreground">
               Songs are saved on this device only.
               {FEEDBACK_URL ? (
                 <>
@@ -224,7 +224,7 @@ function FontRow({
           {label}
         </span>
         <span
-          className="block mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground truncate"
+          className="block mt-0.5 text-xs uppercase tracking-wider text-muted-foreground truncate"
           style={labelFont ? { fontFamily: `"${labelFont}"` } : undefined}
         >
           {labelFont ? `Verse 1 · 1:24 · ${hint}` : hint}
