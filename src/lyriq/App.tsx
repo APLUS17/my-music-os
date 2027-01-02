@@ -30,6 +30,7 @@ import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
 import { useSyncSettings } from './utils/settings';
 import { backupFileName, buildBackup, mergeBackup, parseBackup } from './utils/backup';
 import { markBackedUp } from './utils/nudges';
+import { restoreStanza } from './utils/restoreStanza';
 import {
   beatBlobKey,
   blobUrlRegistry,
@@ -893,7 +894,20 @@ export default function App() {
       const nextFocus = updated[Math.max(0, deleteIdx - 1)] || updated[0];
       setActiveSectionId(nextFocus?.id || null);
     }
+    // Phones have no Cmd+Z, so losing words or takes always offers a way back.
+    if (doomed.text.trim() || doomed.voiceNotes?.length) {
+      const before = sections;
+      const songId = activeSessionId;
+      showNotice('Deleted that stanza.', 'info', { label: 'Undo', onClick: () => restoreDeletedSection(songId, before) });
+    }
   };
+
+  const restoreDeletedSection = useStableCallback((songId: string, before: SongSection[]) => {
+    if (songId !== activeSessionId) return showNotice('Open that song again to undo.');
+    if (isBusyRecording()) return showNotice('Stop recording before undoing changes.');
+    pushUndoSnapshot(sections, before);
+    setSections(restoreStanza(applySnapshot(before, sections), sections));
+  });
 
   const handleDeleteEmptyAndFocusPrev = (id: string) => {
     if (isBusyRecording()) return;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTranscriptLines, type HomePlaybackTarget } from '../components/home/mind/HomeTray';
 
 const target = (p: Partial<HomePlaybackTarget>): HomePlaybackTarget => ({
-  id: 't1', title: 'Take', duration: 6, waveform: [], isFreshTake: false, ...p,
+  id: 't1', title: 'Take', duration: 6, waveform: [], isFreshTake: false, canDelete: true, ...p,
 });
 const phrase = (text: string, startSec: number, endSec: number) =>
   ({ text, startSec, endSec }) as NonNullable<HomePlaybackTarget['sttData']>[number];

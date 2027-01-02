@@ -26,6 +26,8 @@ export interface HomePlaybackTarget {
   waveform: number[];
   /** Whether this playback target is a freshly recorded take (not yet committed to Home). */
   isFreshTake: boolean;
+  /** False for beats, and for takes inside a song: deleting those from here would do nothing, or take the whole song. */
+  canDelete: boolean;
   sessionId?: string;
   transcript?: string;
   sttData?: SttPhrase[];
@@ -786,6 +788,7 @@ export default function HomeTray({
             {/* Bottom 3 controls: [Trash] · [Play/Pause] · [Sheet -> Save & Open Editor] */}
             <div className="grid grid-cols-3 items-center px-9">
               <div className="flex justify-start">
+                {playbackTarget?.canDelete !== false && (
                 <button
                   type="button"
                   data-no-swipe="true"
@@ -796,6 +799,7 @@ export default function HomeTray({
                 >
                   <Trash2 className="h-5 w-5" strokeWidth={1.9} />
                 </button>
+                )}
               </div>
 
               <div className="flex justify-center">
