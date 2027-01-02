@@ -1,14 +1,71 @@
 {
-  "default": "apple",
+  "default": "lyriq",
   "themes": [
     {
-      "id": "apple",
-      "label": "Apple",
-      "source": "LYRIQ Apple style (current)",
+      "id": "lyriq",
+      "label": "LYRIQ",
+      "source": "LYRIQ Studio charcoal (default)",
       "sourceUrl": "",
       "mode": "dark",
       "builtIn": true,
-      "bg": "#000000"
+      "bg": "#141416",
+      "surface": "#1f1f22",
+      "elevated": "#2c2c30",
+      "keyline": "#26262a",
+      "ink": "#f5f5f7",
+      "muted": "#8e8e93",
+      "tertiary": "#636366",
+      "accent": "#2997ff",
+      "accentStrong": "#0071e3",
+      "onAccent": "#ffffff",
+      "cta": "#0071e3",
+      "ctaHover": "#0077ed",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 12,
+        "xl": 16,
+        "2xl": 20,
+        "3xl": 28
+      },
+      "shadow": "0 0 0 1px rgba(255, 255, 255, 0.07)",
+      "fontSans": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", \"Inter\", system-ui, sans-serif",
+      "fontDisplay": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Inter\", system-ui, sans-serif",
+      "fontMono": "ui-monospace, \"SF Mono\", \"JetBrains Mono\", Menlo, monospace",
+      "fontReading": "Georgia, \"New York\", \"Iowan Old Style\", serif",
+      "tracking": "-0.01em",
+      "fontsHref": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap",
+      "fontNote": "SF Pro / Inter for UI, Georgia serif for lyric cards, SF Mono / JetBrains Mono for clocks"
+    },
+    {
+      "id": "apple",
+      "label": "Apple",
+      "source": "LYRIQ Apple Obsidian style",
+      "sourceUrl": "",
+      "mode": "dark",
+      "bg": "#000000",
+      "surface": "#1d1d1f",
+      "elevated": "#333336",
+      "keyline": "#282828",
+      "ink": "#f5f5f7",
+      "muted": "#9a9aa0",
+      "tertiary": "#8e8e93",
+      "accent": "#2997ff",
+      "accentStrong": "#0071e3",
+      "onAccent": "#ffffff",
+      "cta": "#0071e3",
+      "ctaHover": "#0077ed",
+      "onCta": "#ffffff",
+      "radii": {
+        "lg": 12,
+        "xl": 16,
+        "2xl": 20,
+        "3xl": 28
+      },
+      "shadow": "0 0 0 1px rgb(40 40 40)",
+      "fontSans": "\"SF Pro Text\", -apple-system, BlinkMacSystemFont, \"SF Pro Display\", Inter, system-ui, sans-serif",
+      "fontDisplay": "\"SF Pro Display\", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif",
+      "fontMono": "\"SF Pro Text\", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif",
+      "tracking": "-0.224px"
     },
     {
       "id": "linear",
@@ -741,8 +798,16 @@
     }
   ],
   "fonts": {
-    "default": "unbounded",
+    "default": "lyriq",
     "pairs": [
+      {
+        "id": "lyriq",
+        "label": "LYRIQ",
+        "ui": "Inter",
+        "labels": "JetBrains Mono",
+        "reading": "Georgia",
+        "href": "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      },
       {
         "id": "plex",
         "label": "IBM Plex",

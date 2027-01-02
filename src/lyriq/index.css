@@ -5,29 +5,26 @@
 @import "./themes/themes.css";
 
 @theme {
-  /* LYRIQ Apple-style tokens (see /launch and the design-system doc).
-     Obsidian stage, carbon surfaces, porcelain type, Electric Link accents.
-     Song-section colors stay as the only warm "device finish" and are set inline, not here. */
-  --color-ios-bg: #000000;          /* Obsidian */
-  --color-ios-sheet: #1d1d1f;       /* Carbon */
-  --color-ios-card: #1d1d1f;
-  --color-ios-elevated: #333336;    /* Steel */
-  --color-ios-border: #282828;      /* keyline rgb(40,40,40) */
-  --color-ios-text: #f5f5f7;        /* Porcelain */
-  --color-ios-secondary: #86868b;   /* Ash */
-  --color-ios-tertiary: #8e8e93;    /* Slate (lightened for 4.5:1 text contrast) */
-  --color-ios-amber: #2997ff;       /* legacy name: now Electric Link */
+  /* LYRIQ default Studio Charcoal tokens (#141416 canvas, translucent charcoal surfaces, porcelain type).
+     Other themes override these in themes.css via :root[data-theme="..."]. */
+  --color-ios-bg: #141416;
+  --color-ios-sheet: #1f1f22;
+  --color-ios-card: #1f1f22;
+  --color-ios-elevated: #2c2c30;
+  --color-ios-border: #26262a;
+  --color-ios-text: #f5f5f7;
+  --color-ios-secondary: #8e8e93;
+  --color-ios-tertiary: #636366;
+  --color-ios-amber: #2997ff;
   --color-ios-yellow: #2997ff;
-  --color-ios-red: #ff453a;
+  --color-ios-red: #e54836;
   --color-ios-blue: #2997ff;
 
-  --color-background: #000000;
+  --color-background: #141416;
   --color-foreground: #f5f5f7;
-  --color-muted: #1d1d1f;
-  --color-muted-foreground: #9a9aa0;
+  --color-muted: #1f1f22;
+  --color-muted-foreground: #8e8e93;
 
-  /* The old amber accent scale now resolves to Electric Link blue, so every
-     interactive accent (back chevron, Done, active take, caret) follows the system. */
   --color-amber-50: #eef6ff;
   --color-amber-100: #d9ebff;
   --color-amber-200: #b3d7ff;
@@ -40,51 +37,50 @@
   --color-amber-900: #00336a;
   --color-amber-950: #001f42;
 
-  /* Neutral scale mapped onto the Apple grays. */
+  /* Neutral scale mapped onto LYRIQ charcoal grays. */
   --color-zinc-50: #f5f5f7;
   --color-zinc-100: #f5f5f7;
   --color-zinc-200: #e8e8ed;
   --color-zinc-300: #d2d2d7;
-  --color-zinc-400: #9a9aa0;
-  --color-zinc-500: #6e6e73;
+  --color-zinc-400: #8e8e93;
+  --color-zinc-500: #636366;
   --color-zinc-600: #48484c;
-  --color-zinc-700: #333336;
-  --color-zinc-800: #282828;
-  --color-zinc-900: #1d1d1f;
-  --color-zinc-950: #0e0e0e;
+  --color-zinc-700: #2c2c30;
+  --color-zinc-800: #26262a;
+  --color-zinc-900: #1f1f22;
+  --color-zinc-950: #141416;
   --color-white: #f5f5f7;
 
-  /* Shape: pills for buttons, 20px for sheets/nav, 28px for cards. */
+  /* Shape: pills for buttons, 16px for cards, 20px for sheets. */
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-2xl: 20px;
   --radius-3xl: 28px;
 
-  /* No drop shadows: layers separate by surface shift plus a 1px keyline. */
-  --shadow-sm: 0 0 0 1px rgb(40 40 40);
-  --shadow: 0 0 0 1px rgb(40 40 40);
-  --shadow-md: 0 0 0 1px rgb(40 40 40);
-  --shadow-lg: 0 0 0 1px rgb(40 40 40);
-  --shadow-xl: 0 0 0 1px rgb(40 40 40);
-  --shadow-2xl: 0 0 0 1px rgb(40 40 40);
+  /* Subtle hairline borders instead of heavy shadows. */
+  --shadow-sm: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-md: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-xl: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-2xl: 0 0 0 1px rgba(255, 255, 255, 0.07);
 
-  --font-sans: "SF Pro Text", -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, system-ui, sans-serif;
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
-  /* Apple style uses SF Pro with tabular figures for times and counters, not a monospace face. */
-  --font-mono: "SF Pro Text", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
-  /* Titles used Cormorant; they now use SF Pro Display like the launch page. */
-  --font-serif: "SF Pro Display", -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font-reading: Georgia, "New York", "Iowan Old Style", serif;
 }
 
 :root {
-  /* App-level semantic tokens. Defaults = Apple; themes.css overrides them per design system. */
-  --lq-bg: #000000;
-  --lq-surface: #1d1d1f;
-  --lq-elevated: #333336;
-  --lq-keyline: #282828;
+  /* App-level semantic tokens. Defaults = LYRIQ Charcoal; themes.css overrides them per design system. */
+  --lq-bg: #141416;
+  --lq-surface: #1f1f22;
+  --lq-elevated: #2c2c30;
+  --lq-keyline: #26262a;
   --lq-ink: #f5f5f7;
   --lq-ink-rgb: 245 245 247;
-  --lq-muted: #9a9aa0;
+  --lq-muted: #8e8e93;
   --lq-accent: #2997ff;
   --lq-accent-strong: #0071e3;
   --lq-accent-rgb: 41 151 255;
@@ -92,13 +88,13 @@
   --lq-cta: #0071e3;
   --lq-cta-hover: #0077ed;
   --lq-on-cta: #ffffff;
-  --lq-glass: rgba(29, 29, 31, 0.96);
+  --lq-glass: rgba(31, 31, 34, 0.92);
   --lq-home-bg: #141416;
   --lq-home-card: rgba(255, 255, 255, 0.05);
   --lq-home-card-border: rgba(255, 255, 255, 0.07);
   --lq-home-util-bg: rgba(255, 255, 255, 0.06);
   --lq-home-util-border: rgba(255, 255, 255, 0.08);
-  --lq-tracking: -0.224px;
+  --lq-tracking: -0.01em;
   /* Lyrics keep this face when the user picks a UI font pair (Settings > Font). */
   --lq-font-lyric: var(--font-sans);
   --bg: var(--lq-bg);
