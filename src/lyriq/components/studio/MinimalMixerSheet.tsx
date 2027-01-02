@@ -451,7 +451,7 @@ function MinimalMixerSheet({
               if (draggedSheetRef.current) return;
               onChangeSheetState(isFull ? 'half' : 'full');
             }}
-            className="w-full pt-3 pb-2 flex items-center justify-center cursor-pointer touch-none shrink-0 group focus-visible:outline-none"
+            className="lq-no-press w-full min-h-[44px] -mb-2 flex items-center justify-center cursor-pointer touch-none shrink-0 group focus-visible:outline-none"
           >
             <span className="w-10 h-1 rounded-full bg-white/25 group-hover:bg-white/50 transition-colors" />
           </button>
@@ -465,7 +465,7 @@ function MinimalMixerSheet({
                 disabled={isRecording || isCountingDown}
                 aria-label="Share take or song"
                 title="Share"
-                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="w-11 h-11 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <Share className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -512,7 +512,7 @@ function MinimalMixerSheet({
                 onClick={() => onChangeSheetState('closed')}
                 aria-label="Close mixer sheet"
                 title="Close"
-                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="w-11 h-11 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <X className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -573,7 +573,7 @@ function MinimalMixerSheet({
                   }}
                   aria-label={importedBeat ? 'Record new take' : 'Add backing beat'}
                   title={importedBeat ? 'Record new take' : 'Add backing beat'}
-                  className="pointer-events-auto w-9 h-9 -ml-1 rounded-full bg-white/[0.04] flex items-center justify-center text-[#F5F5F0]/80 hover:text-[#F5F5F0] hover:bg-white/[0.1] transition-[background-color,color,opacity] duration-150 cursor-pointer disabled:opacity-30"
+                  className="pointer-events-auto w-11 h-11 -ml-2 rounded-full bg-white/[0.04] flex items-center justify-center text-[#F5F5F0]/80 hover:text-[#F5F5F0] hover:bg-white/[0.1] transition-[background-color,color,opacity] duration-150 cursor-pointer disabled:opacity-30"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2} />
                 </button>

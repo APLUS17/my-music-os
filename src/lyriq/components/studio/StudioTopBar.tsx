@@ -355,7 +355,7 @@ function StudioTopBar({
                   setIsBeatSheetOpen(false);
                 }}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 -mr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -576,7 +576,7 @@ function StudioTopBar({
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
                 aria-label="Close"
-                className="w-9 h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer"
+                className="w-11 h-11 -mr-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

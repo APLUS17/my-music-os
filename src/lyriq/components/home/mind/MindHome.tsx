@@ -700,7 +700,7 @@ export default function MindHome(props: MindHomeProps) {
                     className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--lq-ink)] placeholder:text-[var(--lq-muted)] outline-none"
                   />
                   {query.trim().length > 0 && !isBrandNew && (
-                    <span className="text-[11px] tabular-nums text-[var(--lq-muted)] shrink-0">
+                    <span className="text-xs tabular-nums text-[var(--lq-muted)] shrink-0">
                       {shown.length}
                     </span>
                   )}
@@ -715,7 +715,7 @@ export default function MindHome(props: MindHomeProps) {
                       }
                     }}
                     aria-label={query ? 'Clear search' : 'Close search'}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-white/[0.08] transition-[background-color,color] duration-150 cursor-pointer shrink-0"
+                    className="flex h-11 w-11 -my-1.5 -mr-2 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-white/[0.08] transition-[background-color,color] duration-150 cursor-pointer shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -799,7 +799,7 @@ export default function MindHome(props: MindHomeProps) {
                   <div data-testid="grid">
                     {groups.map(g => (
                       <section key={g.key} aria-label={g.label} data-testid="time-group">
-                        <h2 className="mt-4 mb-2.5 text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">
+                        <h2 className="mt-4 mb-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-[var(--lq-muted)]">
                           {g.label}
                         </h2>
                         {renderBalancedGrid(g.items)}

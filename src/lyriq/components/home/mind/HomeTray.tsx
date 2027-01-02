@@ -674,14 +674,14 @@ export default function HomeTray({
               'height 400ms cubic-bezier(0.32, 0.72, 0, 1), padding-top 400ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms cubic-bezier(0.23, 1, 0.32, 1), transform 320ms cubic-bezier(0.32, 0.72, 0, 1)',
           }}
         >
-          {/* Top swipe-up / swipe-down grabber pill */}
+          {/* Top swipe-up / swipe-down grabber pill (44px touch height) */}
           <button
             type="button"
             onClick={handleGrabberClick}
             aria-label={isTranscriptExpanded ? 'Collapse transcription' : 'Expand full-screen transcription'}
             aria-expanded={isTranscriptExpanded}
             data-testid="home-playback-grabber"
-            className="lq-no-press group flex w-full shrink-0 items-center justify-center py-2.5 cursor-ns-resize focus-visible:outline-none"
+            className="lq-no-press group -my-2 flex min-h-[44px] w-full shrink-0 items-center justify-center cursor-ns-resize focus-visible:outline-none"
           >
             <span className="h-[4px] w-10 rounded-full bg-white/25 group-hover:bg-white/45 transition-colors" />
           </button>
@@ -700,7 +700,7 @@ export default function HomeTray({
               <span className="truncate text-[16px] font-semibold tracking-[-0.01em] text-white/95">
                 {playbackTarget?.title || 'Voice Take'}
               </span>
-              <span className="shrink-0 pl-3 text-[11px] font-medium uppercase tracking-[0.14em] text-white/40">
+              <span className="shrink-0 pl-3 text-xs font-medium uppercase tracking-[0.14em] text-white/45">
                 Transcript
               </span>
             </div>
