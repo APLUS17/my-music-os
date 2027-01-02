@@ -13,10 +13,12 @@ import {
 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
+import { isReplayRequested } from '../../../utils/onboarding';
 import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
 import HomeTray, { type HomePlaybackTarget, type HomeReceiptData, type HomeTrayMode } from './HomeTray';
 import HomeNudge from './HomeNudge';
+import GetStarted, { isGetStartedDone, markGetStartedDone, type GetStartedStep } from './GetStarted';
 import ItemCard, { itemTitle, SERIF } from './ItemCard';
 import { groupByTime } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
@@ -303,6 +305,22 @@ export default function MindHome(props: MindHomeProps) {
   const openItem = openId ? byId.get(openId) ?? null : null;
 
   const isBrandNew = items.length === 0;
+  const [guideReplay] = useState(() => typeof window !== 'undefined' && isReplayRequested(window.location.search));
+  const [guideDone, setGuideDone] = useState(() => !guideReplay && isGetStartedDone());
+  const [guideStep, setGuideStep] = useState<GetStartedStep | null>(null);
+  const showGuide = !guideDone && !query.trim() && (isBrandNew || guideReplay);
+  const guide = (
+    <GetStarted
+      onStep={step => {
+        setGuideStep(step);
+        setDockOpen(true);
+      }}
+      onDone={() => {
+        markGetStartedDone();
+        setGuideDone(true);
+      }}
+    />
+  );
   const isRecordingNow = recordState !== 'idle';
 
   // When a freshly recorded take arrives (Stop tapped during Home recording), load it paused at its full
@@ -765,6 +783,8 @@ export default function MindHome(props: MindHomeProps) {
                   <p className="mt-8 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
                     No ideas matching &ldquo;{query.trim()}&rdquo; yet.
                   </p>
+                ) : showGuide ? (
+                  guide
                 ) : (
                   <button
                     type="button"
@@ -816,6 +836,7 @@ export default function MindHome(props: MindHomeProps) {
               </div>
             ) : (
               <>
+                {showGuide ? <div className="mx-auto mb-3 mt-3 max-w-sm">{guide}</div> : null}
                 <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
                 {shown.length === 0 ? (
                   <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
@@ -844,6 +865,7 @@ export default function MindHome(props: MindHomeProps) {
       {/* LAYER 1 & 3: Pure-Black Hardware Tray + Floating Fan-Out (+) Dock / Recording / Playback / Full-Screen Transcription */}
       <HomeTray
         mode={trayMode}
+        spotlight={showGuide ? guideStep : null}
         recordState={recordState}
         countdownVal={countdownVal}
         liveWaveformRef={liveWaveformRef}
