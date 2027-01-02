@@ -97,6 +97,15 @@ function Header({
 
   // Direct Beat Menu State
   const [isBeatMenuOpen, setIsBeatMenuOpen] = useState(false);
+  const [isBeatBpmEditing, setIsBeatBpmEditing] = useState(false);
+  const [beatBpmText, setBeatBpmText] = useState('');
+  const commitBeatBpm = () => {
+    setIsBeatBpmEditing(false);
+    const n = parseFloat(beatBpmText);
+    if (onSetBeatTempo && n >= 40 && n <= 240 && Math.abs(n - (importedBeat?.bpm ?? 0)) > 0.01) {
+      onSetBeatTempo(Math.round(n * 100) / 100);
+    }
+  };
   const [isBeatAudioPreviewPlaying, setIsBeatAudioPreviewPlaying] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
 
@@ -432,32 +441,63 @@ function Header({
                             {importedBeat.name}
                           </h4>
                           <div className="flex items-center gap-2 text-[11px] font-mono opacity-80 mt-1">
-                            <span>{importedBeat.bpm || bpm} BPM</span>
-                            {onSetBeatTempo &&
-                              !importedBeat.isStarter &&
-                              importedBeat.bpmSource === 'detected' &&
-                              importedBeat.bpm &&
-                              (importedBeat.bpmConfidence ?? 1) < 0.6 && (
-                                <>
+                            {onSetBeatTempo && !importedBeat.isStarter && importedBeat.bpm ? (
+                              <>
+                                {isBeatBpmEditing ? (
+                                  <input
+                                    autoFocus
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={40}
+                                    max={240}
+                                    step="0.1"
+                                    value={beatBpmText}
+                                    aria-label="Beat tempo in BPM"
+                                    onChange={e => setBeatBpmText(e.target.value)}
+                                    onBlur={commitBeatBpm}
+                                    onKeyDown={e => {
+                                      if (e.key === 'Enter') commitBeatBpm();
+                                      if (e.key === 'Escape') setIsBeatBpmEditing(false);
+                                    }}
+                                    className="w-16 min-h-[32px] px-2 rounded-md bg-black/40 border border-amber-500/40 text-amber-200"
+                                  />
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={isTakeInProgress}
+                                    title="Type the tempo"
+                                    onClick={() => {
+                                      setBeatBpmText(String(Math.round((importedBeat.bpm as number) * 10) / 10));
+                                      setIsBeatBpmEditing(true);
+                                    }}
+                                    className="min-h-[32px] px-1 underline decoration-dotted cursor-pointer disabled:opacity-40"
+                                  >
+                                    {Math.round((importedBeat.bpm as number) * 10) / 10} BPM
+                                  </button>
+                                )}
+                                {importedBeat.bpmSource === 'detected' && (importedBeat.bpmConfidence ?? 1) < 0.6 && (
                                   <span title="The tempo may be off. Pick half or double.">?</span>
-                                  <button
-                                    type="button"
-                                    disabled={isTakeInProgress}
-                                    onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 50) / 100)}
-                                    className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
-                                  >
-                                    Half
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isTakeInProgress}
-                                    onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 200) / 100)}
-                                    className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
-                                  >
-                                    Double
-                                  </button>
-                                </>
-                              )}
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={isTakeInProgress}
+                                  onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 50) / 100)}
+                                  className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
+                                >
+                                  Half
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isTakeInProgress}
+                                  onClick={() => onSetBeatTempo(Math.round((importedBeat.bpm as number) * 200) / 100)}
+                                  className="min-h-[32px] px-2 rounded-md border border-amber-500/40 text-amber-300 cursor-pointer disabled:opacity-40"
+                                >
+                                  Double
+                                </button>
+                              </>
+                            ) : (
+                              <span>{importedBeat.bpm || bpm} BPM</span>
+                            )}
                             <span>&bull;</span>
                             <span>{formatDuration(importedBeat.duration)}</span>
                           </div>
