@@ -29,6 +29,11 @@ function firstUsefulLine(raw?: string): string | undefined {
   return line ? line.slice(0, 160) : undefined;
 }
 
+/** Some browser errors (JSON.parse, for one) quote the text they failed on, which could be song words. */
+export function stripQuoted(text: string): string {
+  return text.replace(/"[^"]*"?/g, '"…"');
+}
+
 /**
  * Best-effort crash beacon to /api/client-error (which writes to Vercel Runtime Logs).
  * Sends only error message, route pathname, and first stack line — never song data.
@@ -41,8 +46,8 @@ export function reportClientError({ source, message, detail }: ClientErrorPayloa
   const body = JSON.stringify({
     source,
     path: window.location.pathname.slice(0, 80),
-    message: message.slice(0, 200),
-    ...(detail ? { detail: firstUsefulLine(detail) } : {}),
+    message: stripQuoted(message).slice(0, 200),
+    ...(detail ? { detail: firstUsefulLine(stripQuoted(detail)) } : {}),
   });
 
   try {
