@@ -29,6 +29,8 @@ export interface HomePlaybackTarget {
   sessionId?: string;
   transcript?: string;
   sttData?: SttPhrase[];
+  /** Where the take starts in its song. `sttData` is on the song timeline, but this tray plays the take from 0. */
+  sttOffsetSec?: number;
   transcriptionStatus?: 'idle' | 'pending' | 'done' | 'failed';
 }
 
@@ -103,17 +105,18 @@ function resampleWaveform(raw: number[] | undefined, seedKey: string, targetLen 
   return out;
 }
 
-function buildTranscriptLines(target: HomePlaybackTarget | null, duration: number): SyncedTranscriptLine[] {
+export function buildTranscriptLines(target: HomePlaybackTarget | null, duration: number): SyncedTranscriptLine[] {
   if (!target) return [];
   const safeDur = Math.max(1, duration || target.duration || 1);
 
   if (target.sttData && target.sttData.length > 0) {
+    const offset = target.sttOffsetSec ?? 0;
     return target.sttData
       .filter(p => p.text.trim().length > 0)
       .map(p => ({
         text: p.text.trim(),
-        startSec: Math.max(0, p.startSec),
-        endSec: Math.max(p.startSec + 0.2, p.endSec),
+        startSec: Math.max(0, p.startSec - offset),
+        endSec: Math.max(Math.max(0, p.startSec - offset) + 0.2, p.endSec - offset),
       }));
   }
 

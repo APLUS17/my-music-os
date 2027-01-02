@@ -30,8 +30,6 @@ export interface StoredWorkspace {
   savedAt: number;
 }
 
-const WIPE_AUDIO_MARKER_KEY = 'lyriq_wiped_audio_beat_user_req_v1';
-
 export interface LoadedWorkspace {
   workspace: StoredWorkspace;
   blobs: Map<string, Blob>;
@@ -418,21 +416,5 @@ export async function saveWorkspace(
   if (!persistRequested) {
     persistRequested = true;
     try { await navigator.storage?.persist?.(); } catch { /* best effort */ }
-  }
-}
-
-export function hasAudioWipeMarker(): boolean {
-  try {
-    return Boolean(window.localStorage.getItem(WIPE_AUDIO_MARKER_KEY));
-  } catch {
-    return true; // If localStorage is blocked, avoid wiping user state repeatedly.
-  }
-}
-
-export function markAudioWiped(): void {
-  try {
-    window.localStorage.setItem(WIPE_AUDIO_MARKER_KEY, 'true');
-  } catch {
-    // Storage blocked: non-fatal.
   }
 }

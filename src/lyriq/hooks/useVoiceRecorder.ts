@@ -70,6 +70,8 @@ export interface UseVoiceRecorderReturn {
   isCountingDown: boolean;
   countdownVal: number | null;
   isRecording: boolean;
+  /** True between the count-in and the first captured sample. */
+  isStartingCapture: boolean;
   recordingSectionId: string | null;
   transcribingTakeIds: Readonly<Record<string, true>>;
   /** Live normalized mic RMS peaks (0..1) captured during the current recording (~12–20 Hz). */
@@ -118,6 +120,10 @@ export function useVoiceRecorder({
   const recordingBusyRef = useRef<boolean>(false);
   /** True while the recorder is spinning up after the count-in. */
   const startingCaptureRef = useRef<boolean>(false);
+  /** Same thing for the UI, so the recording bar stays up between the count-in and the first sample. */
+  const [isStartingCapture, setIsStartingCapture] = useState<boolean>(false);
+  /** Bumped by a cancel; a capture that was still starting sees the change and closes its mic. */
+  const captureGenRef = useRef<number>(0);
   const liveWaveformRef = useRef<number[]>([]);
   const recordingStartSecRef = useRef<number>(0);
   const isBusyRecording = useCallback(
@@ -447,6 +453,7 @@ export function useVoiceRecorder({
       cancelCountIn();
       return;
     }
+    captureGenRef.current += 1;
     const recorder = recorderRef.current;
     recorderRef.current = null;
     isRecordingRef.current = false;
@@ -470,6 +477,9 @@ export function useVoiceRecorder({
   const startCapture = useCallback(async (startSec: number, leadIn: boolean) => {
     const beat = globalBeatAudioRef.current;
     const hasBeat = Boolean(beat && importedBeatRef.current?.audioUrl);
+    const gen = captureGenRef.current;
+    const wasCancelled = () => captureGenRef.current !== gen;
+    setIsStartingCapture(true);
 
     try {
       if (!leadIn) {
@@ -489,6 +499,8 @@ export function useVoiceRecorder({
           beat!.addEventListener('playing', done);
         });
       }
+
+      if (wasCancelled()) return;
 
       firstChunkTimelineRef.current = null;
       playbackLatencyRef.current = null;
@@ -540,9 +552,16 @@ export function useVoiceRecorder({
         },
       });
 
+      if (wasCancelled()) {
+        await recorder.stop().catch(() => {});
+        clearRescue();
+        return;
+      }
+
       setIsRecording(true);
       isRecordingRef.current = true;
     } catch (err) {
+      if (wasCancelled()) return;
       console.error('Failed to start recording:', err);
       clearRescue();
       recorderRef.current = null;
@@ -553,6 +572,8 @@ export function useVoiceRecorder({
       setIsRecording(false);
       setIsGlobalPlaying(false);
       showNotice(describeMicError(err), 'error');
+    } finally {
+      setIsStartingCapture(false);
     }
   }, [
     handleSeekToTime,
@@ -715,6 +736,7 @@ export function useVoiceRecorder({
     isCountingDown,
     countdownVal,
     isRecording,
+    isStartingCapture,
     recordingSectionId,
     transcribingTakeIds,
     liveWaveformRef,

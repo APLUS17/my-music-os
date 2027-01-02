@@ -33,9 +33,7 @@ import { markBackedUp } from './utils/nudges';
 import {
   beatBlobKey,
   blobUrlRegistry,
-  hasAudioWipeMarker,
   loadWorkspace,
-  markAudioWiped,
   rehydrateSessions,
   saveWorkspace,
   takeBlobKey,
@@ -219,28 +217,7 @@ export default function App() {
         if (loaded) {
           const rehydrated = rehydrateSessions(loaded);
           const { activeSessionId: restoredActive, beats: restoredBeats } = rehydrated;
-          let restored = rehydrated.sessions;
-          if (!hasAudioWipeMarker()) {
-            markAudioWiped();
-            restored = restored.map(s => ({
-              ...s,
-              importedBeat: null,
-              sections: s.sections.map(sec => ({ ...sec, voiceNotes: [] })),
-            }));
-            const active = restored.find(s => s.id === restoredActive) ?? restored[0];
-            setSessions(restored);
-            setBeats([]);
-            setActiveSessionId(active.id);
-            setSections(active.sections);
-            setImportedBeat(null);
-            setBpm(active.bpm);
-            setActiveSectionId(active.sections[0]?.id ?? null);
-            showNotice('Wiped all audio recordings and uploaded beat. Lyrics kept.');
-            saveWorkspace(restored, active.id, []).catch(() => {});
-            setHydrated(true);
-            return;
-          }
-
+          const restored = rehydrated.sessions;
           const active = restored.find(s => s.id === restoredActive) ?? restored[0];
           // Starter beats are synthesized a little after the first screen, not during boot.
           if (restoredBeats.length === 0) cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
@@ -255,7 +232,6 @@ export default function App() {
           );
           setActiveSectionId(active.sections[0]?.id ?? null);
         } else {
-          markAudioWiped();
           cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
         }
         setHydrated(true);
@@ -626,6 +602,7 @@ export default function App() {
     liveWaveformRef,
     recordingStartSecRef,
     isBusyRecording,
+    isStartingCapture,
     handleToggleRecord,
     cancelRecording,
     abortTakeTranscription,
@@ -2030,7 +2007,7 @@ export default function App() {
             onOpenSession={handleSelectSession}
             onCreateSong={handleHomeNewSong}
             onQuickRecord={handleQuickRecord}
-            recordState={isCountingDown ? 'countdown' : isRecording ? 'recording' : 'idle'}
+            recordState={isCountingDown ? 'countdown' : isRecording || isStartingCapture ? 'recording' : 'idle'}
             countdownVal={countdownVal}
             liveWaveformRef={liveWaveformRef}
             onStopRecord={onDockToggleRecord}

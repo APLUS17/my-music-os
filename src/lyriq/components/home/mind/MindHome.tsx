@@ -424,6 +424,7 @@ export default function MindHome(props: MindHomeProps) {
         sessionId: homeReceipt.sessionId,
         transcript: t.transcript,
         sttData: t.sttData,
+        sttOffsetSec: t.startBeatOffsetSec,
         transcriptionStatus: t.transcriptionStatus,
       };
     }
@@ -443,6 +444,7 @@ export default function MindHome(props: MindHomeProps) {
         sessionId: it.sessionId,
         transcript: it.take?.transcript || sessionText || it.bit.text || undefined,
         sttData: it.take?.sttData,
+        sttOffsetSec: it.take?.startBeatOffsetSec,
         transcriptionStatus: it.take?.transcriptionStatus,
       };
     }
