@@ -520,13 +520,29 @@ export default function HomeTray({
   const pbClock = formatClock(clampedTime);
   const hideFloatingDock = isRecordingMode || isPlaybackMode;
 
+  // Names under the three icons, shown only while the dock is fanned out.
+  const dockLabel = (text: string, gap = 2) => (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-1/2 top-full -translate-x-1/2 text-xs font-medium leading-none text-[#ffffff]/75 whitespace-nowrap"
+      style={{ marginTop: gap, opacity: isDockOpen ? 1 : 0, transition: 'opacity 200ms cubic-bezier(0.23, 1, 0.32, 1)' }}
+    >
+      {text}
+    </span>
+  );
+
   return (
     <>
       {/* FLOATING CAPTURE DOCK (z-30): Single (+) pill at rest -> Music (left) & Record (right) fan outward */}
       <nav
         aria-label="Quick capture"
         className="pointer-events-none absolute inset-x-0 z-30 h-12 select-none"
-        style={{ bottom: 'max(1.375rem, calc(env(safe-area-inset-bottom) + 0.75rem))' }}
+        style={{
+          bottom: 'max(1.375rem, calc(env(safe-area-inset-bottom) + 0.75rem))',
+          // Lift the icons a little when open so their names clear the home indicator.
+          transform: isDockOpen ? 'translateY(-12px)' : 'none',
+          transition: 'transform 320ms cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
       >
         <div className="relative mx-auto h-full w-full max-w-[390px]">
           {/* Left wing: Double-note Music icon (emerges from behind + to the left) */}
@@ -549,6 +565,7 @@ export default function HomeTray({
             }}
           >
             <Music className="h-6 w-6" strokeWidth={2} />
+            {dockLabel('Beat')}
           </button>
 
           {/* Center anchor: White pill (+) button (1st tap expands dock; 2nd tap opens new song) */}
@@ -571,6 +588,7 @@ export default function HomeTray({
             }}
           >
             <Plus className="h-[22px] w-[22px]" strokeWidth={2.5} />
+            {dockLabel('Song', 4)}
           </button>
 
           {/* Right wing: Flat red recording circle (NO glow; emerges from behind + to the right) */}
@@ -593,6 +611,7 @@ export default function HomeTray({
             }}
           >
             <span className="block h-[30px] w-[30px] rounded-full bg-[#E54836]" />
+            {dockLabel('Record')}
           </button>
         </div>
       </nav>

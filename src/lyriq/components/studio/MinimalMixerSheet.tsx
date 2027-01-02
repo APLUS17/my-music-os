@@ -390,9 +390,10 @@ function MinimalMixerSheet({
     }
   };
 
-  const handleShareClick = () => {
+  const handleShareClick = async () => {
     if (currentTake?.audioBlob && !isRecording && !isCountingDown) {
-      void shareAudioFile(currentTake.audioBlob, `LYRIQ ${songTitle || 'take'}`);
+      const shared = await shareAudioFile(currentTake.audioBlob, `LYRIQ ${songTitle || 'take'}`);
+      if (!shared) onShareSong(); // No file sharing here: fall back to the lyrics, which always says what happened.
     } else {
       onShareSong();
     }
@@ -461,7 +462,7 @@ function MinimalMixerSheet({
             <div className="flex justify-start">
               <button
                 type="button"
-                onClick={handleShareClick}
+                onClick={() => void handleShareClick()}
                 disabled={isRecording || isCountingDown}
                 aria-label="Share take or song"
                 title="Share"

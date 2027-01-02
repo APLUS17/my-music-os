@@ -23,7 +23,7 @@ import {
   validateBeatFile,
 } from './services/beatImport';
 import { evictVocalBuffer, unlockMixer } from './utils/mixer';
-import { shareSong } from './utils/shareSong';
+import { lyricsText, shareSong } from './utils/shareSong';
 import { UniversalVoiceRecorder, encodeWAV, calcWaveformSync } from './utils/audio';
 import { clearRescue, readRescue } from './utils/recordingRescue';
 import { buildRhymeWordMap, RhymeWordInfo } from './utils/rhyme';
@@ -59,7 +59,7 @@ import {
 } from './utils/timeline';
 import { useAudioEngine, NO_AUDIO_PLACEHOLDER_SEC } from './hooks/useAudioEngine';
 import { useVoiceRecorder } from './hooks/useVoiceRecorder';
-import { LocateFixed } from 'lucide-react';
+import { LocateFixed, Copy, Plus } from 'lucide-react';
 import { MotionConfig, Reorder, motion } from 'framer-motion';
 
 
@@ -945,14 +945,15 @@ export default function App() {
   const handleAddSectionBelow = (afterSectionId?: string) => {
     if (isBusyRecording()) return showNotice('Stop recording before adding sections.');
     pushUndoSnapshot(sections);
-    const defaultTypes: SectionType[] = ['verse', 'chorus', 'bridge', 'hook'];
+    const idx = afterSectionId ? sections.findIndex(s => s.id === afterSectionId) : sections.length - 1;
     const added: SongSection = {
       ...newBlankSection('Start writing your lyrics...'),
-      type: defaultTypes[(sections.length + 1) % defaultTypes.length],
+      type: sections[idx]?.type === 'verse' ? 'hook' : 'verse',
     };
-    const idx = afterSectionId ? sections.findIndex(s => s.id === afterSectionId) : sections.length - 1;
+    // Return twice ends a stanza: drop the blank line that the first Return left behind.
+    const base = sections.map((s, i) => (i === idx ? { ...s, text: s.text.replace(/\n+$/, '') } : s));
     const updated = insertSectionNonDestructive(
-      sections,
+      base,
       idx,
       added,
       realTimelineDuration,
@@ -1958,6 +1959,17 @@ export default function App() {
   // Editable song title right at the top of the open Writer canvas
   const activeTitleDisplay = isUntitledTrack ? '' : (currentSession?.title || '');
 
+  const hasAnyAudio = Boolean(importedBeat) || sections.some(s => (s.voiceNotes?.length || 0) > 0);
+
+  const handleCopyLyrics = async () => {
+    try {
+      await navigator.clipboard.writeText(lyricsText({ title: currentSession?.title || '', sections }));
+      showNotice('Lyrics copied.');
+    } catch {
+      showNotice('Could not copy the lyrics here.', 'error');
+    }
+  };
+
   const sectionList = useMemo(() => (
     <Reorder.Group axis="y" values={sections} onReorder={handleReorderSections} className="flex flex-col">
       {sections.map(section => (
@@ -1982,6 +1994,7 @@ export default function App() {
           showRhymes={showRhymes}
           rhymeWordMap={rhymeWordMap}
           isReorderMode={isReorderMode}
+          canLoop={hasAnyAudio}
           onEnterReorderMode={onEnterReorderMode}
           focusRequest={focusRequest}
         />
@@ -1989,7 +2002,7 @@ export default function App() {
     </Reorder.Group>
   ), [
     sections, handleReorderSections, playingSectionId, activeLineSectionId, activeLineIdx, activeSectionId, showRhymes, rhymeWordMap,
-    isReorderMode, focusRequest,
+    isReorderMode, hasAnyAudio, focusRequest,
     onSectionUpdateText, onSectionUpdateType, onSectionCycleLoop, onSectionDelete, onSectionDeleteEmptyPrev, onSectionDuplicate,
     onSectionAddBelow, onToolbarToggleRhyme,
     onSectionFocus, onSectionSelect, onSectionJump, onEnterReorderMode,
@@ -2000,7 +2013,6 @@ export default function App() {
   if (viewMode === 'studio') cameFromEditor.current = true;
   const homeSlide = cameFromEditor.current;
 
-  const hasAnyAudio = Boolean(importedBeat) || sections.some(s => (s.voiceNotes?.length || 0) > 0);
   const takeInProgress = isRecording || isCountingDown || recordingSectionId !== null;
 
   return (
@@ -2199,6 +2211,30 @@ export default function App() {
                   />
 
                   {sectionList}
+
+                  {/* Quiet row after the last stanza */}
+                  {!isReorderMode && (
+                    <div className="-mx-2 flex items-center justify-between text-[13px] font-medium text-[var(--lq-muted)]">
+                      <button
+                        type="button"
+                        onClick={() => onSectionAddBelow(sections[sections.length - 1]?.id ?? '')}
+                        className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 hover:text-[var(--lq-ink)] transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+                      >
+                        <Plus className="h-4 w-4" />
+                        <span>Add section</span>
+                      </button>
+                      {sections.some(s => s.text.trim()) && (
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyLyrics()}
+                          className="flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 hover:text-[var(--lq-ink)] transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copy lyrics</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               </main>
 

@@ -104,22 +104,21 @@ function OpenButton({ title, onOpen }: { title: string; onOpen: () => void }) {
   );
 }
 
-/** Quiet, hover/focus-revealed corner button (long-press / context-menu opens the same sheet on touch). */
-function SubtleMoreButton({ onMore, id }: { onMore?: (id: string) => void; id: string }) {
+/** Quiet corner button, in the same bottom-right spot on every card (long-press / context-menu opens the same sheet). */
+function MoreButton({ onMore, id }: { onMore?: (id: string) => void; id: string }) {
   if (!onMore) return null;
   return (
     <button
       type="button"
       aria-label="More"
+      onPointerDown={e => e.stopPropagation()}
       onClick={e => {
         e.stopPropagation();
         onMore(id);
       }}
-      className="absolute top-0 right-0 z-10 flex h-11 w-11 items-center justify-center rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+      className="absolute bottom-0 right-0 z-10 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
     >
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md">
-        <MoreHorizontal className="h-4 w-4" />
-      </span>
+      <MoreHorizontal className="h-4 w-4" />
     </button>
   );
 }
@@ -199,6 +198,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     return (
       <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card="beat">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
             <span className="block text-[30px] leading-none font-light tabular-nums text-[var(--lq-ink)]">{bpm ?? '—'}</span>
@@ -220,7 +220,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
           ) : null}
         </span>
         <span className="mt-3 block"><Waveform item={item} playing={playing} progress={progress} tone={TYPE_COLORS.songs} /></span>
-        <span className="mt-2.5 flex items-center justify-between gap-2">
+        <span className="mt-2.5 flex items-center justify-between gap-2 pr-6">
           <span className="truncate text-[13px] font-medium text-[var(--lq-ink)]">{displayName}</span>
           {when ? <span className="shrink-0 text-xs text-[var(--lq-muted)]">{when}</span> : null}
         </span>
@@ -239,6 +239,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     return (
       <div {...cardEvents} className={`${base}${ring} overflow-hidden bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)]`} data-testid="card">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span
           className="relative flex aspect-[4/3] w-full items-center justify-center text-4xl font-semibold text-[rgb(245_245_247/0.85)]"
           style={{ background: coverGradient(accent) }}
@@ -255,16 +256,14 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
                 {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
               </span>
             </button>
-          ) : (
-            <SubtleMoreButton onMore={onMore} id={b.id} />
-          )}
+          ) : null}
           {item.pinned ? (
             <span className="absolute top-2.5 left-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md">
               <Pin className="h-3 w-3 fill-current" aria-label="Pinned" />
             </span>
           ) : null}
         </span>
-        <span className="block px-3 py-2.5">
+        <span className="block py-2.5 pl-3 pr-10">
           <span className="block truncate text-[14px] font-semibold text-[var(--lq-ink)]" title={fullTitle}>
             {displayName}
           </span>
@@ -289,7 +288,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     return (
       <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card="take">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
-        <SubtleMoreButton onMore={onMore} id={b.id} />
+        <MoreButton onMore={onMore} id={b.id} />
         <span className="flex items-center gap-1.5">
           <button
             type="button"
@@ -325,7 +324,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
             {heard}
           </span>
         ) : null}
-        <span className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-[var(--lq-muted)]">
+        <span className="mt-2 flex items-center gap-1.5 pr-6 text-xs tabular-nums text-[var(--lq-muted)]">
           <span className="truncate">{footerLine}</span>
           {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
         </span>
@@ -338,11 +337,11 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
   return (
     <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card={item.type === 'ideas' ? 'idea' : 'lyrics'}>
       <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
-      <SubtleMoreButton onMore={onMore} id={b.id} />
+      <MoreButton onMore={onMore} id={b.id} />
       <span className="block whitespace-pre-line text-[15px] leading-relaxed text-[var(--lq-ink)] line-clamp-6" style={{ fontFamily: SERIF }}>
         {cleanLyrics}
       </span>
-      <span className="mt-3 flex items-center gap-1.5 text-xs text-[var(--lq-muted)]">
+      <span className="mt-3 flex items-center gap-1.5 pr-6 text-xs text-[var(--lq-muted)]">
         <span>{songbookName ? `${songbookName} · ` : ''}{agoShort(b.createdAt)}</span>
         {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
       </span>

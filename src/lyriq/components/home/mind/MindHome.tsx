@@ -581,7 +581,7 @@ export default function MindHome(props: MindHomeProps) {
             }
           : trayMode === 'dock'
             ? {
-                bottom: 'calc(88px + env(safe-area-inset-bottom))',
+                bottom: 'calc(102px + env(safe-area-inset-bottom))',
                 borderBottomLeftRadius: 34,
                 borderBottomRightRadius: 34,
                 boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.055)',
@@ -621,9 +621,26 @@ export default function MindHome(props: MindHomeProps) {
             'bottom 400ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 400ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 400ms cubic-bezier(0.32, 0.72, 0, 1)',
         }}
       >
-        {/* Top Utility Bar: [Spacer] (left) | LYRIQ (center) | [Settings] (right) */}
+        {/* Top Utility Bar: [Search] (left) | LYRIQ (center) | [Settings] (right) */}
         <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 select-none">
-          <span className="h-11 w-11 shrink-0" aria-hidden="true" />
+          {isBrandNew ? (
+            <span className="h-11 w-11 shrink-0" aria-hidden="true" />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                if (searchOpen) setQuery('');
+                setSearchOpenedByKey(false);
+                setSearchOpen(!searchOpen);
+              }}
+              aria-label="Search"
+              aria-expanded={searchOpen}
+              data-testid="home-search-btn"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] transition-[background-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            >
+              <Search className="h-[19px] w-[19px]" strokeWidth={1.9} />
+            </button>
+          )}
 
           <button
             type="button"
@@ -646,7 +663,7 @@ export default function MindHome(props: MindHomeProps) {
           </button>
         </header>
 
-        {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed via downward pull at scrollTop === 0 or Cmd/Ctrl+K) */}
+        {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed by the Search button, a downward pull at scrollTop === 0, or Cmd/Ctrl+K) */}
         <div className="mx-auto w-full max-w-5xl shrink-0 px-4">
           {/* Live rubber-band pull indicator before snapping open */}
           {!searchOpen && pullPx > 4 && (
@@ -749,7 +766,14 @@ export default function MindHome(props: MindHomeProps) {
                     No ideas matching &ldquo;{query.trim()}&rdquo; yet.
                   </p>
                 ) : (
-                  <div className="rounded-[24px] bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] px-7 py-10 text-center flex flex-col items-center">
+                  <button
+                    type="button"
+                    onClick={() => setDockOpen(open => !open)}
+                    aria-label="Start your first idea"
+                    aria-expanded={dockOpen}
+                    data-testid="empty-home-start"
+                    className="w-full cursor-pointer touch-manipulation rounded-[24px] bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] px-7 py-10 text-center flex flex-col items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+                  >
                     {/* Subtle coral sine-wave motif */}
                     <svg
                       width="112"
@@ -787,7 +811,7 @@ export default function MindHome(props: MindHomeProps) {
                         </motion.p>
                       </AnimatePresence>
                     </div>
-                  </div>
+                  </button>
                 )}
               </div>
             ) : (

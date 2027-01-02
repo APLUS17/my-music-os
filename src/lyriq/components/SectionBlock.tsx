@@ -55,6 +55,8 @@ export interface SectionBlockProps {
   showRhymes?: boolean;
   rhymeWordMap?: Map<string, RhymeWordInfo>;
   isReorderMode?: boolean;
+  /** There is a beat or a take, so looping this stanza does something. */
+  canLoop?: boolean;
   onEnterReorderMode?: () => void;
   focusRequest?: FocusRequest | null;
 }
@@ -101,6 +103,7 @@ function SectionBlock({
   showRhymes = false,
   rhymeWordMap,
   isReorderMode = false,
+  canLoop = false,
   onEnterReorderMode,
   focusRequest = null,
 }: SectionBlockProps) {
@@ -151,7 +154,7 @@ function SectionBlock({
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.max(56, textareaRef.current.scrollHeight)}px`;
     }
-  }, [section.text]);
+  }, [section.text, isReorderMode]); // Reorder mode narrows the card, which can wrap a line.
 
   // Close menus on outside pointerdown or Escape (iOS Safari + keyboard friendly)
   useEffect(() => {
@@ -242,7 +245,6 @@ function SectionBlock({
         const after = section.text.slice(end);
         if (before.endsWith('\n') && before.trim().length > 0 && after.trim().length === 0) {
           e.preventDefault();
-          onUpdateText(section.id, before.slice(0, -1));
           onAddSectionBelow(section.id);
           return;
         }
@@ -396,19 +398,25 @@ function SectionBlock({
               )}
             </div>
 
-            {/* Loop indicator (only when loop is active) */}
-            {section.isLooping && (
+            {/* Loop toggle: on the stanza you are working in, and on any stanza that is looping */}
+            {!isReorderMode && (section.isLooping || (canLoop && isFocused)) && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  onSelectSection?.(section.id);
                   if (onCycleLoopState) onCycleLoopState(section.id);
                 }}
-                className="hit-44 inline-flex items-center justify-center p-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:text-amber-300 hover:bg-amber-500/25 cursor-pointer shrink-0 transition-colors duration-150"
-                title="Loop enabled (Click to disable)"
-                aria-label="Loop enabled (Click to disable)"
+                className={`hit-44 ml-1 inline-flex items-center justify-center p-1 rounded-md border cursor-pointer shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60 ${
+                  section.isLooping
+                    ? 'bg-amber-500/15 border-amber-500/30 text-amber-400 hover:text-amber-300 hover:bg-amber-500/25'
+                    : 'border-transparent text-[var(--lq-muted)] hover:text-[var(--lq-ink)]'
+                }`}
+                title={section.isLooping ? 'Stop looping' : 'Loop this stanza'}
+                aria-label="Loop this stanza"
+                aria-pressed={Boolean(section.isLooping)}
               >
-                <Repeat className="w-3 h-3 text-amber-400 stroke-[2.2]" />
+                <Repeat className="w-3.5 h-3.5 stroke-[2.2]" />
               </button>
             )}
           </div>

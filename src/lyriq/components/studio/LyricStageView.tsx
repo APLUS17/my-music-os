@@ -597,7 +597,19 @@ function LyricStageView({
 
         {/* Bare Bottom Row — NO DOCK, NO LOOP ICON, identical height to WriterBottomBar */}
         <footer className="max-w-xl mx-auto w-full px-6 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-between text-[var(--lq-ink)] shrink-0 select-none">
-          {/* Left: Open Lyric Studio minimal mixer/tracks sheet */}
+          {/* Left: back to Writer. Same slot as Writer's Lyric View button, so Tracks, Play and Record never move */}
+          <button
+            type="button"
+            onClick={onBackToWriter}
+            aria-label="Back to Writer screen"
+            title="Back to Writer"
+            className="h-11 px-2 -ml-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            <FileText className="w-5 h-5" strokeWidth={1.85} />
+            <ChevronRight className="w-4 h-4" strokeWidth={2} />
+          </button>
+
+          {/* Center-left: Open Lyric Studio minimal mixer/tracks sheet */}
           <button
             type="button"
             onClick={onToggleMixerSheet}
@@ -608,7 +620,7 @@ function LyricStageView({
             <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
           </button>
 
-          {/* Center: Play / Pause (or Stop if recording/counting in) */}
+          {/* Center-right: Play / Pause (or Stop if recording/counting in) */}
           <button
             type="button"
             onClick={isRecording || isCountingDown ? onToggleRecord : onTogglePlay}
@@ -621,13 +633,13 @@ function LyricStageView({
             {isRecording || isCountingDown ? (
               <Square className="w-5 h-5 fill-current" />
             ) : isPlaying ? (
-              <Pause className="w-6 h-6 fill-current" />
+              <Pause className="w-5 h-5 fill-current" />
             ) : (
-              <Play className="w-6 h-6 fill-current ml-0.5" />
+              <Play className="w-5 h-5 fill-current ml-0.5" />
             )}
           </button>
 
-          {/* Center-right: Record punch-in */}
+          {/* Right: Record punch-in */}
           <button
             type="button"
             onClick={onToggleRecord}
@@ -636,7 +648,7 @@ function LyricStageView({
             className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <span
-              className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center ${
+              className={`w-8 h-8 rounded-full border-[1.5px] flex items-center justify-center ${
                 isCountingDown ? 'border-amber-400' : 'border-[var(--lq-ink)]'
               }`}
             >
@@ -647,23 +659,11 @@ function LyricStageView({
               ) : (
                 <span
                   className={`bg-[#E25845] transition-[width,height,border-radius] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
-                    isRecording ? 'w-2.5 h-2.5 rounded-[3px] animate-pulse' : 'w-5 h-5 rounded-full'
+                    isRecording ? 'w-3 h-3 rounded-[3px] animate-pulse' : 'w-6 h-6 rounded-full'
                   }`}
                 />
               )}
             </span>
-          </button>
-
-          {/* Right: Slide back to Writer Screen ([Doc] >) */}
-          <button
-            type="button"
-            onClick={onBackToWriter}
-            aria-label="Back to Writer screen"
-            title="Back to Writer"
-            className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-          >
-            <FileText className="w-5 h-5" strokeWidth={1.85} />
-            <ChevronRight className="w-4 h-4" strokeWidth={2} />
           </button>
         </footer>
       </div>
