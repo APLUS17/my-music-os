@@ -93,6 +93,11 @@
   --lq-cta-hover: #0077ed;
   --lq-on-cta: #ffffff;
   --lq-glass: rgba(29, 29, 31, 0.96);
+  --lq-home-bg: #141416;
+  --lq-home-card: rgba(255, 255, 255, 0.05);
+  --lq-home-card-border: rgba(255, 255, 255, 0.07);
+  --lq-home-util-bg: rgba(255, 255, 255, 0.06);
+  --lq-home-util-border: rgba(255, 255, 255, 0.08);
   --lq-tracking: -0.224px;
   /* Lyrics keep this face when the user picks a UI font pair (Settings > Font). */
   --lq-font-lyric: var(--font-sans);
@@ -100,6 +105,14 @@
   --ink: var(--lq-ink);
   --accent: var(--lq-accent);
   caret-color: var(--lq-accent);
+}
+
+:root[data-theme] {
+  --lq-home-bg: var(--lq-bg);
+  --lq-home-card: var(--lq-surface);
+  --lq-home-card-border: var(--lq-keyline);
+  --lq-home-util-bg: var(--lq-surface);
+  --lq-home-util-border: var(--lq-keyline);
 }
 
 @layer base {

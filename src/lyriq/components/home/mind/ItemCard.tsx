@@ -178,7 +178,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
   };
 
   const base =
-    'group relative block w-full rounded-[14px] text-left transition-[box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lq-accent)] select-none';
+    'group relative block w-full rounded-2xl text-left transition-[box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lq-accent)] select-none';
   const ring = highlight ? ' ring-2 ring-[var(--lq-accent)]' : '';
   const cardEvents = {
     onClick: handleClick,
@@ -195,7 +195,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     const displayName = shortBeatTitle(fullTitle);
     const when = agoShort(b.createdAt);
     return (
-      <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-surface)] border border-[var(--lq-keyline)] p-3.5`} data-testid="card" data-card="beat">
+      <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card="beat">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
@@ -209,9 +209,9 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? 'Pause beat' : 'Play beat'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] active:scale-95 transition-transform cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] active:scale-95 transition-transform cursor-pointer"
             >
-              {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
+              {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
             </button>
           ) : null}
         </span>
@@ -233,21 +233,21 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     const footerLine = [songbookName || null, musical || null, when || null].filter(Boolean).join(' · ');
 
     return (
-      <div {...cardEvents} className={`${base}${ring} overflow-hidden bg-[var(--lq-surface)] border border-[var(--lq-keyline)]`} data-testid="card">
+      <div {...cardEvents} className={`${base}${ring} overflow-hidden bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)]`} data-testid="card">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
         <span
           className="relative flex aspect-[4/3] w-full items-center justify-center text-4xl font-semibold text-[rgb(245_245_247/0.85)]"
           style={{ background: coverGradient(accent) }}
         >
-          <span aria-hidden="true">{b.kind === 'beat' || item.beat ? <Music2 className="h-9 w-9" /> : initialOf(displayName)}</span>
+          <span aria-hidden="true">{b.kind === 'beat' || item.beat ? <Music2 className="h-8 w-8" /> : initialOf(displayName)}</span>
           {item.beat?.audioUrl ? (
             <button
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? `Pause ${displayName}` : `Play ${displayName}`}
-              className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
+              className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
             >
-              {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
+              {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
             </button>
           ) : (
             <SubtleMoreButton onMore={onMore} id={b.id} />
@@ -272,16 +272,16 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     );
   }
 
-  // 3. Take / Recording Card: compact play + waveform, clean transcript without smart quotes, duration paired cleanly beside timestamp
+  // 3. Take / Recording Card: compact 32px play + crisp bold mini waveform, clean transcript, duration paired cleanly beside timestamp
   if (item.type === 'recordings') {
-    const bars = barsFor(item, 22);
+    const bars = barsFor(item, 14);
     const heard = b.text.trim();
     const durLabel = b.durationSec ? formatDuration(Math.max(1, Math.round(b.durationSec))) : '';
     const when = agoShort(b.createdAt);
     const footerLine = [durLabel || null, when || null].filter(Boolean).join(' · ');
 
     return (
-      <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-surface)] border border-[var(--lq-keyline)] p-3`} data-testid="card" data-card="take">
+      <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card="take">
         <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
         <SubtleMoreButton onMore={onMore} id={b.id} />
         <span className="flex items-center gap-2.5">
@@ -289,26 +289,29 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
             type="button"
             onClick={e => { e.stopPropagation(); onPlay(item); }}
             aria-label={playing ? 'Pause' : 'Play recording'}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white active:scale-95 transition-transform cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white active:scale-95 transition-transform cursor-pointer"
             style={{ background: TYPE_COLORS.recordings }}
           >
-            {playing ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />}
+            {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
           </button>
-          <span className="flex h-8 flex-1 items-center gap-[2px]" aria-hidden="true">
+          <span className="flex h-6 flex-1 items-center gap-[3px]" aria-hidden="true">
             {bars.map((h, i) => (
               <span
                 key={i}
-                className="flex-1 rounded-full"
+                className="w-[2.5px] rounded-full"
                 style={{
-                  height: `${Math.round(h * 100)}%`,
-                  background: playing && i / bars.length <= progress ? TYPE_COLORS.recordings : 'rgb(var(--lq-ink-rgb) / 0.22)',
+                  height: `${Math.max(24, Math.round(h * 100))}%`,
+                  background:
+                    playing && i / bars.length <= progress
+                      ? TYPE_COLORS.recordings
+                      : `rgb(var(--lq-ink-rgb) / ${(0.28 + h * 0.52).toFixed(2)})`,
                 }}
               />
             ))}
           </span>
         </span>
         {heard ? (
-          <span className="mt-2.5 block text-[14px] leading-snug text-[var(--lq-ink)] line-clamp-3">
+          <span className="mt-2.5 block text-[13px] leading-snug text-[var(--lq-ink)]/90 line-clamp-3">
             {heard}
           </span>
         ) : null}
@@ -320,34 +323,16 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     );
   }
 
-  // 4. Idea Card: tight text hugging line count, no noisy corner chrome
-  if (item.type === 'ideas') {
-    const cleanText = compactLyricLines(b.text || fullTitle);
-    return (
-      <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-ink)] p-3.5 text-[var(--lq-bg)]`} data-testid="card">
-        <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
-        <SubtleMoreButton onMore={onMore} id={b.id} />
-        <span className="block whitespace-pre-line text-[16px] leading-[1.38] line-clamp-6" style={{ fontFamily: SERIF }}>
-          {cleanText}
-        </span>
-        <span className="mt-2 flex items-center gap-1.5 text-[11px] opacity-60">
-          <span>{songbookName ? `${songbookName} · ` : ''}{agoShort(b.createdAt)}</span>
-          {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
-        </span>
-      </div>
-    );
-  }
-
-  // 5. Lyrics Card: serif typography already communicates "Lyrics" — drop redundant label, hug actual line count tightly!
+  // 4. Idea / Lyrics Card: unified calm charcoal surface, serif typography, tight line-hugging height
   const cleanLyrics = compactLyricLines(b.text || fullTitle);
   return (
-    <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-surface)] border border-[var(--lq-keyline)] p-3.5`} data-testid="card" data-card="lyrics">
+    <div {...cardEvents} className={`${base}${ring} bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] p-3.5`} data-testid="card" data-card={item.type === 'ideas' ? 'idea' : 'lyrics'}>
       <OpenButton title={fullTitle} onOpen={() => onOpen(b.id)} />
       <SubtleMoreButton onMore={onMore} id={b.id} />
-      <span className="block whitespace-pre-line text-[15px] leading-[1.42] text-[var(--lq-ink)] line-clamp-6" style={{ fontFamily: SERIF }}>
+      <span className="block whitespace-pre-line text-[15px] leading-relaxed text-[var(--lq-ink)] line-clamp-6" style={{ fontFamily: SERIF }}>
         {cleanLyrics}
       </span>
-      <span className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--lq-muted)]">
+      <span className="mt-3 flex items-center gap-1.5 text-[11px] text-[var(--lq-muted)]">
         <span>{songbookName ? `${songbookName} · ` : ''}{agoShort(b.createdAt)}</span>
         {item.pinned ? <Pin className="ml-auto h-3 w-3 shrink-0 fill-current" aria-label="Pinned" /> : null}
       </span>

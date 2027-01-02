@@ -1,6 +1,7 @@
 /**
- * LYRIQ's home: AudioPen-inspired calm empty state + direct thumb capture dock (Beats · Record · Lyrics),
- * sleek full-screen Home Recording Overlay → Take Receipt flow, and a balanced multi-column grid with even gutters.
+ * LYRIQ's home: calm #141416 charcoal sheet with soft translucent cards, single floating (+) pill
+ * that lifts Home and fans out Beats & Record, compact recording bar, playback tray, and full-screen
+ * Voice Memos swipe-up transcription with morphing waveform-to-playback-line.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion, useDragControls } from 'framer-motion';
@@ -10,9 +11,6 @@ import {
   Download,
   HardDrive,
   LayoutGrid,
-  Mic,
-  Music2,
-  PenLine,
   Search,
   Settings,
   Upload,
@@ -26,7 +24,8 @@ import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
 import BottomSheet, { sheetRow } from '../BottomSheet';
 import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
-import HomeCaptureOverlay, { type HomeReceiptData } from './HomeCaptureOverlay';
+import type { HomeReceiptData } from './HomeCaptureOverlay';
+import HomeTray, { type HomePlaybackTarget, type HomeTrayMode } from './HomeTray';
 import HomeNudge from './HomeNudge';
 import PilesView from './PilesView';
 import { buildPiles } from './piles';
@@ -138,6 +137,8 @@ export default function MindHome(props: MindHomeProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
+  const [transcriptExpanded, setTranscriptExpanded] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchOpenedByKey, setSearchOpenedByKey] = useState(false);
   const [pullPx, setPullPx] = useState(0);
@@ -165,9 +166,14 @@ export default function MindHome(props: MindHomeProps) {
   const isMobile = colCount <= 2;
   const audio = useCardAudio();
 
-  const items = useMemo(() => itemsFromLibrary(sessions, beats), [sessions, beats]);
+  const allItems = useMemo(() => itemsFromLibrary(sessions, beats), [sessions, beats]);
+  // Keep a freshly recorded take in Playback review until the user clicks away (auto-saves) or opens Editor (saves).
+  const items = useMemo(
+    () => (homeReceipt ? allItems.filter(it => it.sessionId !== homeReceipt.sessionId) : allItems),
+    [allItems, homeReceipt]
+  );
   const bits = useMemo(() => items.map(i => i.bit), [items]);
-  const byId = useMemo(() => new Map(items.map(i => [i.bit.id, i])), [items]);
+  const byId = useMemo(() => new Map(allItems.map(i => [i.bit.id, i])), [allItems]);
   const mind = useMind(bits);
 
   const shown = useMemo(() => {
@@ -327,26 +333,199 @@ export default function MindHome(props: MindHomeProps) {
   const openItem = openId ? byId.get(openId) ?? null : null;
   const infoSong = sessions.find(s => s.id === infoId) ?? null;
 
-  const play = useCallback((it: LibraryItem) => audio.toggle(it.bit.id, playUrl(it)), [audio]);
+  const isBrandNew = items.length === 0;
+  const isRecordingNow = recordState !== 'idle';
+
+  // When a freshly recorded take arrives (Stop tapped during Home recording), load it paused at its full
+  // recorded duration right inside the Playback tray so the user sees their recorded waveform immediately.
+  const loadedReceiptIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!homeReceipt) {
+      loadedReceiptIdRef.current = null;
+      return;
+    }
+    if (loadedReceiptIdRef.current === homeReceipt.take.id) return;
+    loadedReceiptIdRef.current = homeReceipt.take.id;
+    setDockOpen(false);
+    setTranscriptExpanded(false);
+    const dur = Math.max(0.5, homeReceipt.take.duration || 1);
+    audio.load(homeReceipt.take.id, homeReceipt.take.audioUrl, {
+      fallbackDuration: dur,
+      autoPlay: false,
+      startAtSec: dur,
+    });
+  }, [homeReceipt, audio]);
+
+  // Reset expanded transcript if playback ends/dismisses
+  const hasPlayback = Boolean(homeReceipt || audio.activeId);
+  useEffect(() => {
+    if (!hasPlayback && transcriptExpanded) setTranscriptExpanded(false);
+  }, [hasPlayback, transcriptExpanded]);
+
+  // Collapse dock automatically when entering recording or switching view
+  useEffect(() => {
+    if (isRecordingNow || view !== 'everything') setDockOpen(false);
+  }, [isRecordingNow, view]);
+
+  const dismissPlaybackAndSave = useCallback(() => {
+    audio.stop();
+    setTranscriptExpanded(false);
+    if (homeReceipt) {
+      onDismissReceipt?.();
+    }
+  }, [audio, homeReceipt, onDismissReceipt]);
+
+  // Escape collapses full-screen transcription, playback, or open dock cleanly on desktop
+  useEffect(() => {
+    if (view !== 'everything') return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (transcriptExpanded) {
+        setTranscriptExpanded(false);
+      } else if (hasPlayback) {
+        dismissPlaybackAndSave();
+      } else if (dockOpen) {
+        setDockOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [view, transcriptExpanded, hasPlayback, dockOpen, dismissPlaybackAndSave]);
+
+  const play = useCallback(
+    (it: LibraryItem) => {
+      // Auto-save any freshly recorded take if user jumps to playing another card
+      if (homeReceipt) onDismissReceipt?.();
+      setDockOpen(false);
+      setTranscriptExpanded(false);
+      const fallbackDur = it.take?.duration || it.beat?.duration || it.bit.durationSec || 14;
+      audio.toggle(it.bit.id, playUrl(it), fallbackDur);
+    },
+    [audio, homeReceipt, onDismissReceipt]
+  );
 
   const write = useCallback(
     (id: string) => {
       const it = byId.get(id);
       if (!it) return;
       audio.stop();
+      setDockOpen(false);
+      setTranscriptExpanded(false);
+      if (homeReceipt) onDismissReceipt?.();
       setOpenId(null);
       if (it.bit.kind === 'beat' && !it.session && it.beat) return onStartSongWithBeat(it.beat);
       if (!it.sessionId) return;
       onOpenSession(it.sessionId);
     },
-    [byId, audio, onOpenSession, onStartSongWithBeat]
+    [byId, audio, homeReceipt, onDismissReceipt, onOpenSession, onStartSongWithBeat]
   );
 
-  const open = write;
+  const open = useCallback(
+    (id: string) => {
+      // Clicking away on a card while dock or playback is active closes/saves cleanly first
+      if (dockOpen) {
+        setDockOpen(false);
+        return;
+      }
+      if (hasPlayback) {
+        dismissPlaybackAndSave();
+        return;
+      }
+      write(id);
+    },
+    [dockOpen, hasPlayback, dismissPlaybackAndSave, write]
+  );
+
   const leaveFor = (fn: () => void) => {
     audio.stop();
+    setDockOpen(false);
+    setTranscriptExpanded(false);
     fn();
   };
+
+  const playbackTarget: HomePlaybackTarget | null = useMemo(() => {
+    if (homeReceipt) {
+      const t = homeReceipt.take;
+      const firstLine = (t.transcript ?? '').split('\n').map(l => l.trim()).find(Boolean);
+      return {
+        id: t.id,
+        title: firstLine || t.name || `Take ${homeReceipt.takeNumber}`,
+        duration: Math.max(0.5, t.duration || 1),
+        waveform: t.waveform ?? [],
+        isFreshTake: true,
+        sessionId: homeReceipt.sessionId,
+        transcript: t.transcript,
+        sttData: t.sttData,
+        transcriptionStatus: t.transcriptionStatus,
+      };
+    }
+    if (audio.activeId) {
+      const it = byId.get(audio.activeId);
+      if (!it) return null;
+      const sessionText = it.session?.sections
+        .map(s => s.text.trim())
+        .filter(Boolean)
+        .join('\n');
+      return {
+        id: it.bit.id,
+        title: itemTitle(it),
+        duration: Math.max(0.5, it.take?.duration || it.beat?.duration || it.bit.durationSec || audio.duration || 1),
+        waveform: it.take?.waveform ?? it.beat?.waveform ?? [],
+        isFreshTake: false,
+        sessionId: it.sessionId,
+        transcript: it.take?.transcript || sessionText || it.bit.text || undefined,
+        sttData: it.take?.sttData,
+        transcriptionStatus: it.take?.transcriptionStatus,
+      };
+    }
+    return null;
+  }, [homeReceipt, audio.activeId, audio.duration, byId]);
+
+  const trayMode: HomeTrayMode = useMemo(() => {
+    if (isRecordingNow) return 'recording';
+    if (playbackTarget) return transcriptExpanded ? 'playback-transcript' : 'playback';
+    if (dockOpen && view === 'everything') return 'dock';
+    return 'idle';
+  }, [isRecordingNow, playbackTarget, transcriptExpanded, dockOpen, view]);
+
+  const handleTrayTrash = useCallback(() => {
+    audio.stop();
+    setTranscriptExpanded(false);
+    if (homeReceipt) {
+      onDiscardReceipt?.(homeReceipt.sessionId);
+      return;
+    }
+    if (playbackTarget?.sessionId) {
+      onDeleteSession(playbackTarget.sessionId);
+    }
+  }, [audio, homeReceipt, onDiscardReceipt, playbackTarget, onDeleteSession]);
+
+  const handleTrayOpenEditor = useCallback(() => {
+    audio.stop();
+    setTranscriptExpanded(false);
+    if (homeReceipt) {
+      const sid = homeReceipt.sessionId;
+      onDismissReceipt?.();
+      onOpenSession(sid);
+      return;
+    }
+    if (playbackTarget) {
+      write(playbackTarget.id);
+    }
+  }, [audio, homeReceipt, onDismissReceipt, onOpenSession, playbackTarget, write]);
+
+  const handleHomeSheetClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, a, input, textarea, [data-testid="card"]')) return;
+      if (dockOpen) {
+        setDockOpen(false);
+      } else if (hasPlayback) {
+        dismissPlaybackAndSave();
+      }
+    },
+    [dockOpen, hasPlayback, dismissPlaybackAndSave]
+  );
 
   const importBeats = async (files: FileList | File[]) => {
     const ids = await onImportBeatFiles(files);
@@ -383,9 +562,6 @@ export default function MindHome(props: MindHomeProps) {
     if (e.dataTransfer.files?.length) await importBeats(e.dataTransfer.files);
   };
 
-  const isBrandNew = items.length === 0;
-  const isRecordingNow = recordState !== 'idle';
-
   const renderBalancedGrid = (list: LibraryItem[]) => {
     const cols = distributeColumns(list, colCount);
     return (
@@ -397,7 +573,7 @@ export default function MindHome(props: MindHomeProps) {
                 key={it.bit.id}
                 item={it}
                 playing={audio.playingId === it.bit.id}
-                progress={audio.playingId === it.bit.id ? audio.progress : 0}
+                progress={audio.activeId === it.bit.id ? audio.progress : 0}
                 highlight={highlightId === it.bit.id}
                 onOpen={open}
                 onPlay={play}
@@ -410,14 +586,50 @@ export default function MindHome(props: MindHomeProps) {
     );
   };
 
+  // Dynamic curved-sheet geometry synced to the hardware tray beneath
+  const homeSheetStyle: React.CSSProperties =
+    trayMode === 'playback-transcript'
+      ? {
+          bottom: '100%',
+          borderBottomLeftRadius: 0,
+          borderBottomRightRadius: 0,
+        }
+      : trayMode === 'playback'
+        ? {
+            bottom: 'calc(194px + env(safe-area-inset-bottom))',
+            borderBottomLeftRadius: 32,
+            borderBottomRightRadius: 32,
+            boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.055)',
+          }
+        : trayMode === 'recording'
+          ? {
+              bottom: 'calc(108px + env(safe-area-inset-bottom))',
+              borderBottomLeftRadius: 32,
+              borderBottomRightRadius: 32,
+              boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.055)',
+            }
+          : trayMode === 'dock'
+            ? {
+                bottom: 'calc(88px + env(safe-area-inset-bottom))',
+                borderBottomLeftRadius: 34,
+                borderBottomRightRadius: 34,
+                boxShadow: 'inset 0 -1px 0 rgba(255, 255, 255, 0.055)',
+              }
+            : {
+                bottom: 0,
+                borderBottomLeftRadius: 0,
+                borderBottomRightRadius: 0,
+              };
+
   return (
     <div
-      className="lq-slide-back relative flex h-svh w-full flex-col overflow-hidden bg-[var(--lq-bg)] text-[var(--lq-ink)]"
+      className="lq-slide-back relative h-svh w-full overflow-hidden bg-black text-[var(--lq-ink)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       data-testid="mind-home"
+      data-tray-mode={trayMode}
     >
       <input
         ref={beatInputRef}
@@ -428,43 +640,53 @@ export default function MindHome(props: MindHomeProps) {
         data-testid="beat-file-input"
       />
 
-      {/* Top Utility Bar: [Account] (left) | LYRIQ (center) | [Settings] (right) */}
-      <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 select-none">
-        <button
-          type="button"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Account"
-          data-testid="home-account-btn"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          <User className="h-[19px] w-[19px]" strokeWidth={1.9} />
-        </button>
+      {/* LAYER 2 (TOP): Full-bleed #141416 Home Sheet — lifts cleanly with rounded bottom corners when dock/recording/playback is open */}
+      <div
+        onClick={handleHomeSheetClick}
+        className="absolute inset-x-0 top-0 z-20 flex flex-col overflow-hidden bg-[var(--lq-home-bg)]"
+        style={{
+          ...homeSheetStyle,
+          transition:
+            'bottom 400ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 400ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 400ms cubic-bezier(0.32, 0.72, 0, 1)',
+        }}
+      >
+        {/* Top Utility Bar: [Account] (left) | LYRIQ (center) | [Settings] (right) */}
+        <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 select-none">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Account"
+            data-testid="home-account-btn"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            <User className="h-[19px] w-[19px]" strokeWidth={1.9} />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (isBrandNew) return;
-            setPileId(null);
-            setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' });
-          }}
-          aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
-          data-testid="layout-toggle"
-          className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[19px] font-semibold tracking-[0.22em] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          LYRIQ
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (isBrandNew) return;
+              setPileId(null);
+              setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' });
+            }}
+            aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
+            data-testid="layout-toggle"
+            className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[19px] font-semibold tracking-[0.22em] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            LYRIQ
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setLookOpen(true)}
-          aria-label="Settings"
-          data-testid="home-settings-btn"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-        >
-          <Settings className="h-[19px] w-[19px]" strokeWidth={1.9} />
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={() => setLookOpen(true)}
+            aria-label="Settings"
+            data-testid="home-settings-btn"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          >
+            <Settings className="h-[19px] w-[19px]" strokeWidth={1.9} />
+          </button>
+        </header>
 
       {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed via downward pull at scrollTop === 0 or Cmd/Ctrl+K) */}
       {view === 'everything' && (
@@ -560,9 +782,9 @@ export default function MindHome(props: MindHomeProps) {
           className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
           data-testid="everything"
         >
-          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(8.5rem+env(safe-area-inset-bottom))]">
+          <div className="mx-auto w-full max-w-5xl px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
             {isBrandNew ? (
-              /* AudioPen-inspired Empty State Card with Rotating Starting Prompts */
+              /* Calm Empty State Card with Rotating Starting Prompts */
               <div
                 data-testid="empty-home"
                 className={`mx-auto max-w-sm transition-[margin] duration-200 ${searchOpen ? 'mt-[4vh]' : 'mt-[10vh]'}`}
@@ -572,7 +794,7 @@ export default function MindHome(props: MindHomeProps) {
                     No ideas matching &ldquo;{query.trim()}&rdquo; yet.
                   </p>
                 ) : (
-                  <div className="rounded-[24px] bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-7 py-10 text-center flex flex-col items-center">
+                  <div className="rounded-[24px] bg-[var(--lq-home-card)] border border-[var(--lq-home-card-border)] px-7 py-10 text-center flex flex-col items-center">
                     {/* Subtle coral sine-wave motif */}
                     <svg
                       width="112"
@@ -584,7 +806,7 @@ export default function MindHome(props: MindHomeProps) {
                     >
                       <path
                         d="M2 13 C8 13, 10 11, 14 13 C18 15, 20 9, 25 13 C30 17, 32 6, 37 13 C42 20, 44 4, 49 13 C54 22, 56 3, 61 13 C66 23, 68 5, 73 13 C78 21, 80 7, 85 13 C90 19, 92 10, 97 13 C101 15, 104 12, 110 13"
-                        stroke="#E26D45"
+                        stroke="#E54836"
                         strokeWidth="2.4"
                         strokeLinecap="round"
                       />
@@ -706,74 +928,40 @@ export default function MindHome(props: MindHomeProps) {
           <SongbooksWeb items={items} mind={mind} isMobile={isMobile} onOpenCard={open} onWrite={write} />
         </div>
       )}
+      </div>
 
-      {/* AudioPen-inspired Direct 3-Action Thumb Capture Dock: Beats | Record (Hero, no glow) | Lyrics */}
-      {view === 'everything' && !isRecordingNow && !homeReceipt ? (
-        <nav
-          aria-label="Quick capture"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-[var(--lq-bg)] via-[var(--lq-bg)]/90 to-transparent pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] select-none"
-        >
-          <div className="pointer-events-auto mx-auto flex max-w-xs items-end justify-between px-6">
-            {/* Left: Beats */}
-            <button
-              type="button"
-              onClick={() => setBeatsOpen(true)}
-              aria-label="Pick a beat"
-              data-testid="home-beats-btn"
-              className="flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
-                <Music2 className="h-5 w-5" strokeWidth={1.9} />
-              </span>
-              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Beats</span>
-            </button>
-
-            {/* Center: Hero Record Button (flat, no glow) */}
-            <button
-              type="button"
-              onClick={() => leaveFor(onQuickRecord)}
-              aria-label="Record voice idea"
-              data-testid="home-record-btn"
-              className="flex flex-col items-center gap-1.5 -translate-y-1 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
-            >
-              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-[#E26D45] hover:bg-[#eb7850] text-white group-focus-visible:ring-2 group-focus-visible:ring-white/70 transition-colors">
-                <Mic className="h-7 w-7" strokeWidth={2.1} />
-              </span>
-              <span className="text-[11px] font-semibold text-[var(--lq-ink)]">Record</span>
-            </button>
-
-            {/* Right: Lyrics */}
-            <button
-              type="button"
-              onClick={() => leaveFor(onCreateSong)}
-              aria-label="Write new lyrics"
-              data-testid="home-lyrics-btn"
-              className="flex flex-col items-center gap-1.5 active:scale-[0.97] transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation group focus-visible:outline-none"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] group-hover:bg-[var(--lq-elevated)] group-focus-visible:ring-2 group-focus-visible:ring-[var(--lq-accent)]/60 transition-colors">
-                <PenLine className="h-5 w-5" strokeWidth={1.9} />
-              </span>
-              <span className="text-[11px] font-medium text-[var(--lq-muted)]">Lyrics</span>
-            </button>
-          </div>
-        </nav>
+      {/* LAYER 1 & 3: Pure-Black Hardware Tray + Floating Fan-Out (+) Dock / Recording / Playback / Full-Screen Transcription */}
+      {view === 'everything' ? (
+        <HomeTray
+          mode={trayMode}
+          recordState={recordState}
+          countdownVal={countdownVal}
+          liveWaveformRef={liveWaveformRef}
+          playbackTarget={playbackTarget}
+          isPlaying={audio.isPlaying}
+          currentTime={audio.currentTime}
+          duration={audio.duration}
+          onPlusClick={() => {
+            if (!dockOpen) {
+              setDockOpen(true);
+            } else {
+              leaveFor(onCreateSong);
+            }
+          }}
+          onBeatsClick={() => {
+            setDockOpen(false);
+            setBeatsOpen(true);
+          }}
+          onRecordClick={() => leaveFor(onQuickRecord)}
+          onStopRecord={() => onStopRecord?.()}
+          onCancelRecord={() => onCancelRecord?.()}
+          onTogglePlay={() => audio.togglePlayPause()}
+          onSeek={sec => audio.seek(sec)}
+          onTrash={handleTrayTrash}
+          onOpenEditor={handleTrayOpenEditor}
+          onToggleTranscript={setTranscriptExpanded}
+        />
       ) : null}
-
-      {/* Sleek Home Recording Overlay → Take Receipt Flow */}
-      <HomeCaptureOverlay
-        recordState={recordState}
-        countdownVal={countdownVal}
-        liveWaveformRef={liveWaveformRef}
-        receipt={homeReceipt}
-        onStopRecord={() => onStopRecord?.()}
-        onCancelRecord={() => onCancelRecord?.()}
-        onDiscardReceipt={sid => onDiscardReceipt?.(sid)}
-        onSaveReceipt={() => onDismissReceipt?.()}
-        onOpenInStudio={sid => {
-          onDismissReceipt?.();
-          onOpenSession(sid);
-        }}
-      />
 
       <ItemSheet
         item={openItem}
