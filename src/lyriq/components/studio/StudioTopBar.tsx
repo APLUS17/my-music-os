@@ -262,6 +262,7 @@ function StudioTopBar({
             type="button"
             onClick={onOpenLibrary}
             aria-label="Back to songs"
+            data-guide="home"
             title="Home"
             className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer transition-[background-color,color,border-color] duration-150 hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >

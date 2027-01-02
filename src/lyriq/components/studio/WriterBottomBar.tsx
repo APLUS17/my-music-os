@@ -164,6 +164,7 @@ function WriterBottomBar({
         <button
           type="button"
           onClick={onTogglePlay}
+          data-guide="play"
           disabled={isRecording || isCountingDown}
           aria-label={isPlaying ? 'Pause' : 'Play'}
           title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
@@ -180,6 +181,7 @@ function WriterBottomBar({
         <button
           type="button"
           onClick={onToggleRecord}
+          data-guide="record"
           aria-label={
             isCountingDown
               ? 'Cancel count-in'

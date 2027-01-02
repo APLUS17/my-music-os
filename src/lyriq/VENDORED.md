@@ -166,6 +166,7 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
     idea until it has a name of its own (not "Untitled Track", not the imported beat's name) or two kinds of content (lyrics, a
     take, a beat). It then moves to Songs by itself. The old `isIdea` flag is ignored; "Turn into song" and the promote-on-open
     are gone.
-22. **Get started card is back (ours).** `components/home/mind/GetStarted.tsx`, shown by `MindHome.tsx` on an empty Home instead of
-    the "Your ideas will show up here" card. "Show me" opens the Beat / Song / Record buttons and runs three short steps inside the
-    card, lighting up the matching button. Finishing or skipping it stores `lyriq.home.getStarted.v3`; `?onboarding=1` shows it again, even with songs.
+22. **First-song walkthrough (ours).** `components/onboarding/GuideTour.tsx` draws a thin box and a few words around the next real
+    control and moves on when it has been used: +, Beat, Use Beat, Play, a lyric line, Record, Stop, Home. Order and wording live in
+    `utils/guide.ts`; controls are marked with `data-guide="..."`, so keep those attributes on re-sync. Shown once, only on a device
+    with no songs; `?onboarding=1` runs it again.

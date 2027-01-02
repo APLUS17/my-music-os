@@ -624,6 +624,7 @@ function LyricStageView({
           <button
             type="button"
             onClick={isRecording || isCountingDown ? onToggleRecord : onTogglePlay}
+            data-guide="play"
             aria-label={
               isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause' : 'Play'
             }
@@ -643,6 +644,7 @@ function LyricStageView({
           <button
             type="button"
             onClick={onToggleRecord}
+            data-guide="record"
             aria-label={isCountingDown ? 'Cancel count-in' : isRecording ? 'Stop recording' : 'Record take'}
             title={isRecording ? 'Stop recording' : 'Record'}
             className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"

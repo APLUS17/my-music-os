@@ -45,8 +45,6 @@ export interface HomeTrayProps {
   isPlaying: boolean;
   currentTime: number;
   duration: number;
-  /** Get started card: keep this button lit and dim the other two. */
-  spotlight?: 'beat' | 'song' | 'record' | null;
   onPlusClick: () => void;
   onBeatsClick: () => void;
   onRecordClick: () => void;
@@ -166,7 +164,6 @@ export default function HomeTray({
   isPlaying,
   currentTime,
   duration,
-  spotlight = null,
   onPlusClick,
   onBeatsClick,
   onRecordClick,
@@ -524,7 +521,6 @@ export default function HomeTray({
   const hideFloatingDock = isRecordingMode || isPlaybackMode;
 
   // Names under the three icons, shown only while the dock is fanned out.
-  const lit = (id: 'beat' | 'song' | 'record') => (isDockOpen && spotlight && spotlight !== id ? 0.3 : 1);
   const dockLabel = (text: string, gap = 2) => (
     <span
       aria-hidden="true"
@@ -557,9 +553,10 @@ export default function HomeTray({
             aria-hidden={!isDockOpen}
             tabIndex={isDockOpen ? 0 : -1}
             data-testid="home-beats-btn"
+            data-guide={isDockOpen ? 'beat' : undefined}
             className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff]/90 hover:text-[#ffffff] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             style={{
-              opacity: isDockOpen ? lit('beat') : 0,
+              opacity: isDockOpen ? 1 : 0,
               pointerEvents: isDockOpen ? 'auto' : 'none',
               transform: isDockOpen
                 ? 'translate(calc(-50% - 114px), -50%) scale(1)'
@@ -579,9 +576,10 @@ export default function HomeTray({
             aria-label={isDockOpen ? 'New song' : 'Add'}
             aria-expanded={isDockOpen}
             data-testid={isDockOpen ? 'home-lyrics-btn' : 'home-add-btn'}
+            data-guide={isDockOpen ? undefined : 'add'}
             className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-[#ffffff] text-[#000000] hover:bg-[#ffffff]/90 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
-              opacity: hideFloatingDock ? 0 : lit('song'),
+              opacity: hideFloatingDock ? 0 : 1,
               pointerEvents: hideFloatingDock ? 'none' : 'auto',
               transform: hideFloatingDock
                 ? 'translate(-50%, -50%) scale(0.78)'
@@ -605,7 +603,7 @@ export default function HomeTray({
             data-testid="home-record-btn"
             className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E54836]/70"
             style={{
-              opacity: isDockOpen ? lit('record') : 0,
+              opacity: isDockOpen ? 1 : 0,
               pointerEvents: isDockOpen ? 'auto' : 'none',
               transform: isDockOpen
                 ? 'translate(calc(-50% + 114px), -50%) scale(1)'

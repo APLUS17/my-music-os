@@ -550,6 +550,7 @@ function SectionBlock({
           rows={2}
           spellCheck={false}
           data-lq="lyric"
+          data-guide="write"
           className={`notes-textarea relative z-10 w-full bg-transparent border-0 outline-none focus:outline-none focus:ring-0 text-ios-text text-[17px] sm:text-[19px] leading-[1.65] font-sans placeholder:text-zinc-600 select-text tracking-[-0.01em] p-0 m-0 block overflow-hidden resize-none ${
             isReorderMode ? 'pointer-events-none opacity-60' : ''
           }`}

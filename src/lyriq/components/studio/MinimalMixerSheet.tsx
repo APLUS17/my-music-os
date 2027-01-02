@@ -712,6 +712,7 @@ function MinimalMixerSheet({
               <button
                 type="button"
                 onClick={onToggleRecord}
+                data-guide="record"
                 aria-label={
                   isCountingDown
                     ? 'Cancel count-in'
@@ -740,6 +741,7 @@ function MinimalMixerSheet({
               <button
                 type="button"
                 onClick={onTogglePlay}
+                data-guide="play"
                 disabled={isRecording || isCountingDown}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
                 className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
