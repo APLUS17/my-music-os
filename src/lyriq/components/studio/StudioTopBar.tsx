@@ -12,11 +12,8 @@ import {
   UploadCloud,
   RefreshCw,
   X,
-  Palette,
 } from 'lucide-react';
 import type { BeatAnalysis, ImportedBeat } from '../../types';
-import type { BeatImportOptions } from '../Header';
-import { BEAT_FILE_INPUT_ID } from '../Header';
 import type { SyncSettings } from '../../utils/settings';
 import { beatBlobKey, blobUrlRegistry } from '../../utils/storage';
 import {
@@ -29,8 +26,16 @@ import {
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { shortBeatTitle } from '../home/BeatsSheet';
 
+export const BEAT_FILE_INPUT_ID = 'lyriq-beat-file-input';
+
+export interface BeatImportOptions {
+  analysisWav?: Blob;
+  bpmPreference?: number;
+  fileName?: string;
+  triggerBackgroundAnalysis?: boolean;
+}
+
 const SyncSettingsPanel = lazy(() => import('../SyncSettingsPanel'));
-const LookSettingsSheet = lazy(() => import('../LookSettingsSheet'));
 
 export interface StudioTopBarProps {
   mode: 'writer' | 'lyric';
@@ -44,8 +49,6 @@ export interface StudioTopBarProps {
     options?: BeatImportOptions
   ) => void;
   onRemoveBeat?: () => void;
-  onWipeAudioAndBeat?: () => void;
-  onReanalyzeBeat?: () => void;
   onSetBeatTempo?: (bpm: number) => void;
   isAnalyzingBeatExternal?: boolean;
   isTakeInProgress?: boolean;
@@ -73,8 +76,6 @@ function StudioTopBar({
   importedBeat,
   onImportBeat,
   onRemoveBeat,
-  onWipeAudioAndBeat,
-  onReanalyzeBeat,
   onSetBeatTempo,
   isAnalyzingBeatExternal = false,
   isTakeInProgress = false,
@@ -93,7 +94,6 @@ function StudioTopBar({
 }: StudioTopBarProps) {
   const [isBeatSheetOpen, setIsBeatSheetOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isLookOpen, setIsLookOpen] = useState(false);
   const [isReadingBeat, setIsReadingBeat] = useState(false);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [isBpmEditing, setIsBpmEditing] = useState(false);
@@ -459,22 +459,6 @@ function StudioTopBar({
                   </div>
                 </div>
 
-                {onReanalyzeBeat && !importedBeat.isStarter && (
-                  <button
-                    type="button"
-                    disabled={isBusyBeat || isTakeInProgress}
-                    onClick={() => {
-                      stopPreview();
-                      setIsBeatSheetOpen(false);
-                      onReanalyzeBeat();
-                    }}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-[var(--lq-keyline)] text-xs font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
-                  >
-                    <RefreshCw className={`w-3.5 h-3.5 ${isBusyBeat ? 'animate-spin' : ''}`} />
-                    <span>{isBusyBeat ? 'Analyzing sections…' : 'Re-analyze beat sections'}</span>
-                  </button>
-                )}
-
                 <button
                   type="button"
                   disabled={isTakeInProgress}
@@ -487,22 +471,6 @@ function StudioTopBar({
                   <UploadCloud className="w-4 h-4" />
                   <span>Replace audio file</span>
                 </button>
-
-                {onWipeAudioAndBeat && (
-                  <button
-                    type="button"
-                    disabled={isTakeInProgress}
-                    onClick={() => {
-                      stopPreview();
-                      setIsBeatSheetOpen(false);
-                      onWipeAudioAndBeat();
-                    }}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 text-xs font-medium text-red-400 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Wipe recordings &amp; beat</span>
-                  </button>
-                )}
               </div>
             ) : (
               <div className="space-y-3">
@@ -584,13 +552,13 @@ function StudioTopBar({
         document.body
       )}
 
-      {/* Studio Settings Sheet (portaled to body for clean mobile positioning outside transformed pager) */}
+      {/* Studio Audio Settings Sheet (portaled to body for clean mobile positioning outside transformed pager) */}
       {isSettingsOpen && typeof document !== 'undefined' && createPortal(
         <div
           ref={settingsDialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Studio settings"
+          aria-label="Audio settings"
           className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4 lq-backdrop-in"
         >
           <button
@@ -603,7 +571,7 @@ function StudioTopBar({
           <div className="lq-sheet-in relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
             <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
-              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Studio Settings</h2>
+              <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Audio Settings</h2>
               <button
                 type="button"
                 onClick={() => setIsSettingsOpen(false)}
@@ -622,30 +590,9 @@ function StudioTopBar({
                 className="!w-full !max-h-none !shadow-none !border-[var(--lq-keyline)] !bg-black/20"
               />
             </Suspense>
-
-            <button
-              type="button"
-              onClick={() => {
-                setIsSettingsOpen(false);
-                setIsLookOpen(true);
-              }}
-              className="w-full min-h-[44px] px-4 rounded-2xl bg-black/20 hover:bg-white/[0.06] border border-[var(--lq-keyline)] flex items-center justify-between text-xs font-medium cursor-pointer"
-            >
-              <span className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-[var(--lq-muted)]" />
-                <span>Theme &amp; Font</span>
-              </span>
-              <span className="text-[var(--lq-muted)]">Change</span>
-            </button>
           </div>
         </div>,
         document.body
-      )}
-
-      {isLookOpen && (
-        <Suspense fallback={null}>
-          <LookSettingsSheet open={isLookOpen} onClose={() => setIsLookOpen(false)} />
-        </Suspense>
       )}
     </>
   );

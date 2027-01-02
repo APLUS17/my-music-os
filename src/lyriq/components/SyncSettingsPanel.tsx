@@ -1,21 +1,12 @@
-import React, { useState } from 'react';
-import { Headphones, Speaker, RotateCcw, ChevronDown, ChevronRight } from 'lucide-react';
-import {
-  SyncSettings,
-  LYRIC_OFFSET_RANGE_MS,
-  RECORDING_LATENCY_MAX_MS,
-} from '../utils/settings';
+import React from 'react';
+import { Headphones, Speaker, Timer } from 'lucide-react';
+import type { SyncSettings } from '../utils/settings';
 
 interface Props {
   settings: SyncSettings;
   onChange: (patch: Partial<SyncSettings>) => void;
-  onReset: () => void;
+  onReset?: () => void;
   className?: string;
-}
-
-function formatOffset(ms: number): string {
-  if (ms === 0) return '0 ms';
-  return `${ms > 0 ? '+' : ''}${ms} ms`;
 }
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -30,15 +21,16 @@ function Row({ label, hint, children }: { label: string; hint?: string; children
   );
 }
 
-export default function SyncSettingsPanel({ settings, onChange, onReset, className = '' }: Props) {
-  const [showAdvanced, setShowAdvanced] = useState(false);
-  const autoLatency = settings.recordingLatencyMs === null;
-
+/**
+ * Focused Studio audio settings: Beat/Vocal balance, Headphones vs Speakers, and Count-in.
+ * Latency compensation stays automatic in the background so users never have to tune ms sliders.
+ */
+export default function SyncSettingsPanel({ settings, onChange, className = '' }: Props) {
   return (
     <div
       data-lq="sync-settings"
-      role="dialog"
-      aria-label="Audio and sync settings"
+      role="group"
+      aria-label="Audio settings"
       className={`w-[min(92vw,20rem)] max-h-[70dvh] overflow-y-auto overscroll-contain rounded-2xl bg-ios-sheet/[0.98] border border-white/10 shadow-2xl p-4 flex flex-col gap-4 text-white select-none ${className}`}
       onClick={e => e.stopPropagation()}
       onPointerDown={e => e.stopPropagation()}
@@ -97,97 +89,24 @@ export default function SyncSettingsPanel({ settings, onChange, onReset, classNa
         </div>
       </Row>
 
-      <div className="border-t border-white/10 pt-2.5 flex flex-col gap-3">
+      <Row label="Recording">
         <button
           type="button"
-          onClick={() => setShowAdvanced(prev => !prev)}
-          aria-expanded={showAdvanced}
-          className="w-full min-h-[44px] flex items-center justify-between text-xs font-medium text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          onClick={() => onChange({ countIn: !settings.countIn })}
+          aria-pressed={settings.countIn}
+          className={`w-full min-h-[44px] px-3.5 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
+            settings.countIn
+              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+              : 'bg-white/5 border-white/10 text-zinc-300 hover:text-white'
+          }`}
         >
-          <span className="flex items-center gap-1.5">
-            {showAdvanced ? (
-              <ChevronDown className="w-4 h-4 text-amber-400" />
-            ) : (
-              <ChevronRight className="w-4 h-4 text-zinc-400" />
-            )}
-            <span>Advanced Timing &amp; Latency</span>
+          <span className="flex items-center gap-2">
+            <Timer className="w-3.5 h-3.5" />
+            <span>4-beat count-in</span>
           </span>
-          <span className="text-[10px] font-mono text-zinc-400">
-            {autoLatency ? 'Auto' : `${settings.recordingLatencyMs} ms`}
-          </span>
+          <span className="font-semibold">{settings.countIn ? 'On' : 'Off'}</span>
         </button>
-
-        {showAdvanced && (
-          <div className="flex flex-col gap-4 pt-1">
-            <Row label="Lyric timing" hint="Negative = lyrics appear earlier">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onChange({ lyricOffsetMs: settings.lyricOffsetMs - 10 })}
-                  className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-sm cursor-pointer flex items-center justify-center shrink-0"
-                  aria-label="Lyrics 10 milliseconds earlier"
-                >
-                  −
-                </button>
-                <input
-                  type="range"
-                  min={-LYRIC_OFFSET_RANGE_MS}
-                  max={LYRIC_OFFSET_RANGE_MS}
-                  step={10}
-                  value={settings.lyricOffsetMs}
-                  onChange={e => onChange({ lyricOffsetMs: Number(e.target.value) })}
-                  className="flex-1 h-6 accent-amber-400 touch-pan-x cursor-pointer"
-                  aria-label="Lyric timing offset in milliseconds"
-                />
-                <button
-                  type="button"
-                  onClick={() => onChange({ lyricOffsetMs: settings.lyricOffsetMs + 10 })}
-                  className="w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-sm cursor-pointer flex items-center justify-center shrink-0"
-                  aria-label="Lyrics 10 milliseconds later"
-                >
-                  +
-                </button>
-              </div>
-              <span className="font-mono text-xs text-amber-400 text-center">{formatOffset(settings.lyricOffsetMs)}</span>
-            </Row>
-
-            <Row label="Recording latency" hint="Shifts new takes to line up with the beat">
-              <label className="min-h-[36px] flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoLatency}
-                  onChange={e => onChange({ recordingLatencyMs: e.target.checked ? null : 80 })}
-                  className="w-4 h-4 accent-amber-400"
-                />
-                Use what the device reports
-              </label>
-              {!autoLatency && (
-                <>
-                  <input
-                    type="range"
-                    min={0}
-                    max={RECORDING_LATENCY_MAX_MS}
-                    step={5}
-                    value={settings.recordingLatencyMs ?? 0}
-                    onChange={e => onChange({ recordingLatencyMs: Number(e.target.value) })}
-                    className="h-6 accent-amber-400 touch-pan-x cursor-pointer"
-                    aria-label="Recording latency in milliseconds"
-                  />
-                  <span className="font-mono text-xs text-amber-400 text-center">{settings.recordingLatencyMs} ms</span>
-                </>
-              )}
-            </Row>
-          </div>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={onReset}
-        className="self-end min-h-[44px] px-2 inline-flex items-center gap-1.5 text-[11px] text-zinc-400 hover:text-white cursor-pointer"
-      >
-        <RotateCcw className="w-3 h-3" /> Reset to defaults
-      </button>
+      </Row>
     </div>
   );
 }

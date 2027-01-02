@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 import { createPortal } from 'react-dom';
-import { Check, X } from 'lucide-react';
+import { Check, Download, Upload, X } from 'lucide-react';
 import {
   FONT_PAIRS,
   THEME_FONT_ID,
@@ -15,11 +15,28 @@ import {
   setTheme,
 } from '../themes';
 
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
+
+interface LookSettingsSheetProps {
+  open: boolean;
+  onClose: () => void;
+  itemCount?: number;
+  beatCount?: number;
+  onExportBackup?: () => void;
+  onImportBackup?: () => void;
+}
+
 /**
- * Library > Settings: pick the app's theme (design system) and, separately, the UI font pair.
- * Both apply live and are remembered on this device. Lyrics keep the theme's own text face.
+ * Home > Settings: curated themes, font pairs, and local device backup/restore in one sheet.
  */
-export default function LookSettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function LookSettingsSheet({
+  open,
+  onClose,
+  itemCount,
+  beatCount,
+  onExportBackup,
+  onImportBackup,
+}: LookSettingsSheetProps) {
   const [theme, setThemeState] = useState<string>(() => currentTheme());
   const [font, setFontState] = useState<string>(() => currentFontPair());
 
@@ -49,11 +66,13 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
 
   if (!open || typeof document === 'undefined') return null;
 
+  const hasBackupControls = Boolean(onExportBackup || onImportBackup);
+
   // Portal to <body> so the sheet sits above the dock no matter where it is opened from.
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Look settings">
-      <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="lq-no-press lq-backdrop-in absolute inset-0 bg-black/60 cursor-default" />
-      <div className="lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+    <div ref={dialogRef} className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Settings">
+      <button type="button" tabIndex={-1} aria-hidden onClick={onClose} className="lq-no-press lq-backdrop-in absolute inset-0 bg-black/60 backdrop-blur-[2px] cursor-default" />
+      <div className="lq-sheet-in relative w-full sm:max-w-md max-h-[85svh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-ios-sheet border border-ios-elevated px-5 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" />
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-foreground">Settings</h2>
@@ -103,8 +122,8 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
             {FONT_PAIRS.map((p) => (
               <FontRow
                 key={p.id}
-                label={p.ui}
-                hint={p.reading ? `+ ${p.reading}` : p.labels === p.ui ? `${p.ui} labels` : `+ ${p.labels}`}
+                label={p.label}
+                hint={p.reading ? `${p.ui} + ${p.reading}` : p.labels === p.ui ? p.ui : `${p.ui} + ${p.labels}`}
                 uiFont={p.ui}
                 labelFont={p.reading ?? p.labels}
                 on={font === p.id}
@@ -112,8 +131,64 @@ export default function LookSettingsSheet({ open, onClose }: { open: boolean; on
               />
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Changes buttons, menus, titles and labels. Lyrics keep the theme&apos;s text font.</p>
         </section>
+
+        {hasBackupControls && (
+          <section className="mt-6">
+            <div className="flex items-baseline justify-between mb-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Library Backup</div>
+              {typeof itemCount === 'number' && typeof beatCount === 'number' && (
+                <span className="text-[11px] tabular-nums text-muted-foreground">
+                  {itemCount === 0
+                    ? 'Stored on this device'
+                    : `${itemCount} ${itemCount === 1 ? 'idea' : 'ideas'} · ${beatCount} ${beatCount === 1 ? 'beat' : 'beats'}`}
+                </span>
+              )}
+            </div>
+            <div className="rounded-2xl border border-white/10 overflow-hidden divide-y divide-white/10">
+              {onExportBackup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onExportBackup();
+                  }}
+                  className="w-full min-h-[48px] px-4 flex items-center gap-3 text-left text-sm font-medium text-foreground hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  <Download className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span>Back up everything</span>
+                </button>
+              )}
+              {onImportBackup && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onImportBackup();
+                  }}
+                  className="w-full min-h-[48px] px-4 flex items-center gap-3 text-left text-sm font-medium text-foreground hover:bg-white/5 transition-colors cursor-pointer"
+                >
+                  <Upload className="h-4 w-4 text-muted-foreground shrink-0" />
+                  <span>Restore from backup</span>
+                </button>
+              )}
+            </div>
+            <p className="mt-3 px-1 text-center text-[11px] text-muted-foreground">
+              Songs are saved on this device only.
+              {FEEDBACK_URL ? (
+                <>
+                  {' '}
+                  <a href={FEEDBACK_URL} className="underline underline-offset-4 hover:text-foreground">
+                    Send feedback
+                  </a>
+                </>
+              ) : null}{' '}
+              <a href="/privacy" className="underline underline-offset-4 hover:text-foreground">
+                Privacy
+              </a>
+            </p>
+          </section>
+        )}
       </div>
     </div>,
     document.body,

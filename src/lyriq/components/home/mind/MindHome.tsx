@@ -4,41 +4,25 @@
  * Voice Memos swipe-up transcription with morphing waveform-to-playback-line.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { AnimatePresence, motion, useDragControls } from 'framer-motion';
-import { isSheetDragStartTarget, shouldDismissSheet } from '../../../utils/sheetGesture';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ChevronLeft,
-  Download,
-  HardDrive,
-  LayoutGrid,
   Search,
   Settings,
   Upload,
-  User,
   X,
 } from 'lucide-react';
 import type { ImportedBeat, SongSession } from '../../../types';
 import { itemsFromLibrary, type LibraryItem } from '../../../utils/mind';
-import { useHomePrefs } from '../../../utils/homePrefs';
 import LookSettingsSheet from '../../LookSettingsSheet';
 import BeatsSheet from '../BeatsSheet';
-import BottomSheet, { sheetRow } from '../BottomSheet';
-import SongInfoSheet, { type SongInfoPatch } from '../SongInfoSheet';
-import type { HomeReceiptData } from './HomeCaptureOverlay';
-import HomeTray, { type HomePlaybackTarget, type HomeTrayMode } from './HomeTray';
+import HomeTray, { type HomePlaybackTarget, type HomeReceiptData, type HomeTrayMode } from './HomeTray';
 import HomeNudge from './HomeNudge';
-import PilesView from './PilesView';
-import { buildPiles } from './piles';
 import ItemCard, { itemTitle, SERIF } from './ItemCard';
 import { groupByTime } from './timeGroups';
 import ItemSheet, { playUrl } from './ItemSheet';
-import SongbooksWeb from './SongbooksWeb';
 import { useCardAudio } from './useCardAudio';
 import { useMind } from './useMind';
 
-/** Optional public feedback link (form, email, Discord). Hidden when unset. */
-const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
-const DEVICE_NOTE = 'Songs are saved on this device only.';
 const PAGE = 60;
 
 const STARTING_PROMPTS = [
@@ -71,7 +55,6 @@ export interface MindHomeProps {
   onImportBeatFiles: (files: FileList | File[]) => Promise<string[] | void>;
   isImportingBeat?: boolean;
   onTogglePin: (id: string) => void;
-  onUpdateSongInfo: (id: string, patch: SongInfoPatch) => void;
   onDeleteSession: (id: string) => void;
   onShareSession?: (id: string) => void;
   onExportBackup?: () => void;
@@ -122,19 +105,13 @@ export default function MindHome(props: MindHomeProps) {
     onImportBeatFiles,
     isImportingBeat = false,
     onTogglePin,
-    onUpdateSongInfo,
     onDeleteSession,
     onShareSession,
     onExportBackup,
     onImportBackup,
   } = props;
 
-  const [view, setView] = useState<'everything' | 'songbooks'>('everything');
-  const [pileId, setPileId] = useState<string | null>(null);
-  const [prefs, setPrefs] = useHomePrefs();
-  const pileDrag = useDragControls();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [lookOpen, setLookOpen] = useState(false);
   const [beatsOpen, setBeatsOpen] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
@@ -144,7 +121,6 @@ export default function MindHome(props: MindHomeProps) {
   const [pullPx, setPullPx] = useState(0);
   const [promptIdx, setPromptIdx] = useState(0);
   const [query, setQuery] = useState('');
-  const [infoId, setInfoId] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [limit, setLimit] = useState(PAGE);
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -163,7 +139,6 @@ export default function MindHome(props: MindHomeProps) {
     lastDamped: number;
   } | null>(null);
   const colCount = useColumnCount();
-  const isMobile = colCount <= 2;
   const audio = useCardAudio();
 
   const allItems = useMemo(() => itemsFromLibrary(sessions, beats), [sessions, beats]);
@@ -174,7 +149,9 @@ export default function MindHome(props: MindHomeProps) {
   );
   const bits = useMemo(() => items.map(i => i.bit), [items]);
   const byId = useMemo(() => new Map(allItems.map(i => [i.bit.id, i])), [allItems]);
+  // Background AI embedding & songbook sorting kept active for semantic search and upcoming Songbooks.
   const mind = useMind(bits);
+  void mind;
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -186,27 +163,25 @@ export default function MindHome(props: MindHomeProps) {
     });
   }, [items, query]);
 
-  const piles = useMemo(() => buildPiles(items), [items]);
-  const openPile = pileId ? piles.find(p => p.id === pileId) ?? null : null;
   const groups = useMemo(() => groupByTime(shown.slice(0, limit)), [shown, limit]);
 
   // Rotate starting prompts every 3.2s on the empty state (pauses when tab is hidden)
   useEffect(() => {
-    if (items.length > 0 || view !== 'everything') return;
+    if (items.length > 0) return;
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         setPromptIdx(i => (i + 1) % STARTING_PROMPTS.length);
       }
     }, 3200);
     return () => window.clearInterval(id);
-  }, [items.length, view]);
+  }, [items.length]);
 
   // PWA-safe native pull-down-to-reveal Search on the Home scroll container.
   // Guards against iOS Safari / standalone PWA pull-to-refresh by preventing default
   // ONLY when pulling downward at scrollTop <= 0 with single-finger vertical intent.
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || view !== 'everything' || searchOpen || recordState !== 'idle' || Boolean(homeReceipt)) {
+    if (!el || searchOpen || recordState !== 'idle' || Boolean(homeReceipt)) {
       setPullPx(0);
       pullStateRef.current = null;
       return;
@@ -290,11 +265,10 @@ export default function MindHome(props: MindHomeProps) {
       el.removeEventListener('touchend', finishPull);
       el.removeEventListener('touchcancel', finishPull);
     };
-  }, [view, searchOpen, recordState, homeReceipt]);
+  }, [searchOpen, recordState, homeReceipt]);
 
   // Invisible keyboard shortcut (Cmd/Ctrl+K) for desktop users without adding chrome
   useEffect(() => {
-    if (view !== 'everything') return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -305,11 +279,7 @@ export default function MindHome(props: MindHomeProps) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [view]);
-
-  useEffect(() => {
-    if (pileId && !piles.some(p => p.id === pileId)) setPileId(null);
-  }, [pileId, piles]);
+  }, []);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -322,7 +292,7 @@ export default function MindHome(props: MindHomeProps) {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [shown.length, limit, view]);
+  }, [shown.length, limit]);
 
   useEffect(() => {
     if (!highlightId) return;
@@ -331,7 +301,6 @@ export default function MindHome(props: MindHomeProps) {
   }, [highlightId]);
 
   const openItem = openId ? byId.get(openId) ?? null : null;
-  const infoSong = sessions.find(s => s.id === infoId) ?? null;
 
   const isBrandNew = items.length === 0;
   const isRecordingNow = recordState !== 'idle';
@@ -362,10 +331,10 @@ export default function MindHome(props: MindHomeProps) {
     if (!hasPlayback && transcriptExpanded) setTranscriptExpanded(false);
   }, [hasPlayback, transcriptExpanded]);
 
-  // Collapse dock automatically when entering recording or switching view
+  // Collapse dock automatically when entering recording
   useEffect(() => {
-    if (isRecordingNow || view !== 'everything') setDockOpen(false);
-  }, [isRecordingNow, view]);
+    if (isRecordingNow) setDockOpen(false);
+  }, [isRecordingNow]);
 
   const dismissPlaybackAndSave = useCallback(() => {
     audio.stop();
@@ -377,7 +346,6 @@ export default function MindHome(props: MindHomeProps) {
 
   // Escape collapses full-screen transcription, playback, or open dock cleanly on desktop
   useEffect(() => {
-    if (view !== 'everything') return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (transcriptExpanded) {
@@ -390,7 +358,7 @@ export default function MindHome(props: MindHomeProps) {
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [view, transcriptExpanded, hasPlayback, dockOpen, dismissPlaybackAndSave]);
+  }, [transcriptExpanded, hasPlayback, dockOpen, dismissPlaybackAndSave]);
 
   const play = useCallback(
     (it: LibraryItem) => {
@@ -484,9 +452,9 @@ export default function MindHome(props: MindHomeProps) {
   const trayMode: HomeTrayMode = useMemo(() => {
     if (isRecordingNow) return 'recording';
     if (playbackTarget) return transcriptExpanded ? 'playback-transcript' : 'playback';
-    if (dockOpen && view === 'everything') return 'dock';
+    if (dockOpen) return 'dock';
     return 'idle';
-  }, [isRecordingNow, playbackTarget, transcriptExpanded, dockOpen, view]);
+  }, [isRecordingNow, playbackTarget, transcriptExpanded, dockOpen]);
 
   const handleTrayTrash = useCallback(() => {
     audio.stop();
@@ -530,7 +498,6 @@ export default function MindHome(props: MindHomeProps) {
   const importBeats = async (files: FileList | File[]) => {
     const ids = await onImportBeatFiles(files);
     if (!ids || !ids.length) return;
-    setView('everything');
     setHighlightId(`beat:${ids[0]}`);
     scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -650,27 +617,14 @@ export default function MindHome(props: MindHomeProps) {
             'bottom 400ms cubic-bezier(0.32, 0.72, 0, 1), border-radius 400ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 400ms cubic-bezier(0.32, 0.72, 0, 1)',
         }}
       >
-        {/* Top Utility Bar: [Account] (left) | LYRIQ (center) | [Settings] (right) */}
+        {/* Top Utility Bar: [Spacer] (left) | LYRIQ (center) | [Settings] (right) */}
         <header className="mx-auto flex w-full max-w-5xl shrink-0 items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 select-none">
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Account"
-            data-testid="home-account-btn"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] transition-[background-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
-          >
-            <User className="h-[19px] w-[19px]" strokeWidth={1.9} />
-          </button>
+          <span className="h-11 w-11 shrink-0" aria-hidden="true" />
 
           <button
             type="button"
-            onClick={() => {
-              if (isBrandNew) return;
-              setPileId(null);
-              setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' });
-            }}
-            aria-label={prefs.layout === 'piles' ? 'Show all cards' : 'Show piles'}
-            data-testid="layout-toggle"
+            onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="LYRIQ — scroll to top"
             className="lq-no-press flex min-h-[44px] items-center rounded-full px-3 text-[19px] font-semibold tracking-[0.22em] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
             style={{ fontFamily: 'var(--font-display)' }}
           >
@@ -688,8 +642,7 @@ export default function MindHome(props: MindHomeProps) {
           </button>
         </header>
 
-      {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed via downward pull at scrollTop === 0 or Cmd/Ctrl+K) */}
-      {view === 'everything' && (
+        {/* Native Pull-to-Reveal Search Bar (hidden at rest; revealed via downward pull at scrollTop === 0 or Cmd/Ctrl+K) */}
         <div className="mx-auto w-full max-w-5xl shrink-0 px-4">
           {/* Live rubber-band pull indicator before snapping open */}
           {!searchOpen && pullPx > 4 && (
@@ -769,9 +722,7 @@ export default function MindHome(props: MindHomeProps) {
             )}
           </AnimatePresence>
         </div>
-      )}
 
-      {view === 'everything' ? (
         <div
           ref={scrollRef}
           onScroll={e => {
@@ -838,52 +789,7 @@ export default function MindHome(props: MindHomeProps) {
             ) : (
               <>
                 <HomeNudge songCount={sessions.length} onBackup={onExportBackup} />
-                {openPile ? (
-                  <motion.section
-                    key={openPile.id}
-                    data-testid="pile-open"
-                    aria-label={openPile.label}
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-                    drag="y"
-                    dragControls={pileDrag}
-                    dragListener={false}
-                    dragConstraints={{ top: 0, bottom: 0 }}
-                    dragElastic={{ top: 0, bottom: 0.6 }}
-                    onDragEnd={(_, info) => {
-                      if (shouldDismissSheet(info.offset.y, info.velocity.y)) setPileId(null);
-                    }}
-                  >
-                    <div
-                      className="touch-none"
-                      onPointerDown={e => {
-                        if (isSheetDragStartTarget(e.target)) pileDrag.start(e);
-                      }}
-                    >
-                      <div className="mx-auto mt-1 h-1 w-9 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.2)]" aria-hidden="true" />
-                      <div className="mt-1 flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setPileId(null)}
-                          aria-label="Back to piles"
-                          className="-ml-2 flex h-11 w-11 items-center justify-center rounded-full text-[var(--lq-muted)] cursor-pointer"
-                        >
-                          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                        <h2 className="text-[22px] font-light italic" style={{ fontFamily: SERIF }}>
-                          {openPile.label}
-                        </h2>
-                        <span className="text-[13px] tabular-nums text-[var(--lq-muted)]">{openPile.items.length}</span>
-                      </div>
-                    </div>
-                    <div className="mt-2">{renderBalancedGrid(openPile.items)}</div>
-                  </motion.section>
-                ) : prefs.layout === 'piles' ? (
-                  <PilesView piles={piles} onOpen={setPileId} />
-                ) : null}
-
-                {prefs.layout === 'piles' ? null : shown.length === 0 ? (
+                {shown.length === 0 ? (
                   <p className="mt-16 text-center text-[15px] text-[var(--lq-muted)]" style={{ fontFamily: SERIF }}>
                     No matches for &ldquo;{query}&rdquo;.
                   </p>
@@ -905,73 +811,44 @@ export default function MindHome(props: MindHomeProps) {
             {audio.error && !openItem ? <p className="mt-2 text-center text-xs text-[#ff453a]">{audio.error}</p> : null}
           </div>
         </div>
-      ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]" data-testid="songbooks">
-          <div className="flex shrink-0 items-center gap-1 px-2 pb-1.5">
-            <button
-              type="button"
-              onClick={() => setView('everything')}
-              className="flex min-h-[44px] items-center gap-0.5 rounded-full pr-3 pl-1 text-[15px] text-[var(--lq-muted)] hover:text-[var(--lq-ink)] cursor-pointer"
-            >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              Everything
-            </button>
-          </div>
-          <div className="flex shrink-0 items-baseline gap-3 px-4 pb-1.5">
-            <h2 className="text-[24px] font-light italic md:text-[32px]" style={{ fontFamily: SERIF }}>
-              Songbooks
-            </h2>
-            <p className="min-w-0 truncate text-xs text-[var(--lq-muted)]">
-              {mind ? `${mind.songbooks.length} ${mind.songbooks.length === 1 ? 'songbook' : 'songbooks'} · sorted by LYRIQ` : 'Sorting…'}
-            </p>
-          </div>
-          <SongbooksWeb items={items} mind={mind} isMobile={isMobile} onOpenCard={open} onWrite={write} />
-        </div>
-      )}
       </div>
 
       {/* LAYER 1 & 3: Pure-Black Hardware Tray + Floating Fan-Out (+) Dock / Recording / Playback / Full-Screen Transcription */}
-      {view === 'everything' ? (
-        <HomeTray
-          mode={trayMode}
-          recordState={recordState}
-          countdownVal={countdownVal}
-          liveWaveformRef={liveWaveformRef}
-          playbackTarget={playbackTarget}
-          isPlaying={audio.isPlaying}
-          currentTime={audio.currentTime}
-          duration={audio.duration}
-          onPlusClick={() => {
-            if (!dockOpen) {
-              setDockOpen(true);
-            } else {
-              leaveFor(onCreateSong);
-            }
-          }}
-          onBeatsClick={() => {
-            setDockOpen(false);
-            setBeatsOpen(true);
-          }}
-          onRecordClick={() => leaveFor(onQuickRecord)}
-          onStopRecord={() => onStopRecord?.()}
-          onCancelRecord={() => onCancelRecord?.()}
-          onTogglePlay={() => audio.togglePlayPause()}
-          onSeek={sec => audio.seek(sec)}
-          onTrash={handleTrayTrash}
-          onOpenEditor={handleTrayOpenEditor}
-          onToggleTranscript={setTranscriptExpanded}
-        />
-      ) : null}
+      <HomeTray
+        mode={trayMode}
+        recordState={recordState}
+        countdownVal={countdownVal}
+        liveWaveformRef={liveWaveformRef}
+        playbackTarget={playbackTarget}
+        isPlaying={audio.isPlaying}
+        currentTime={audio.currentTime}
+        duration={audio.duration}
+        onPlusClick={() => {
+          if (!dockOpen) {
+            setDockOpen(true);
+          } else {
+            leaveFor(onCreateSong);
+          }
+        }}
+        onBeatsClick={() => {
+          setDockOpen(false);
+          setBeatsOpen(true);
+        }}
+        onRecordClick={() => leaveFor(onQuickRecord)}
+        onStopRecord={() => onStopRecord?.()}
+        onCancelRecord={() => onCancelRecord?.()}
+        onTogglePlay={() => audio.togglePlayPause()}
+        onSeek={sec => audio.seek(sec)}
+        onTrash={handleTrayTrash}
+        onOpenEditor={handleTrayOpenEditor}
+        onToggleTranscript={setTranscriptExpanded}
+      />
 
       <ItemSheet
         item={openItem}
         onClose={() => setOpenId(null)}
         onWrite={write}
         onTogglePin={onTogglePin}
-        onSongInfo={id => {
-          setOpenId(null);
-          setInfoId(id);
-        }}
         onShare={onShareSession}
         onDelete={id => {
           audio.stop();
@@ -980,80 +857,6 @@ export default function MindHome(props: MindHomeProps) {
         }}
       />
 
-      <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title="Account">
-        <div className="mb-3 flex items-center gap-3 rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-3.5 py-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--lq-elevated)] text-[var(--lq-ink)]">
-            <HardDrive className="h-[18px] w-[18px]" strokeWidth={1.9} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-[var(--lq-ink)] truncate">Local Studio</p>
-            <p className="text-xs text-[var(--lq-muted)] tabular-nums truncate">
-              {items.length === 0
-                ? 'On this device · No sign-in required'
-                : `${items.length} ${items.length === 1 ? 'idea' : 'ideas'} · ${beats.length} ${beats.length === 1 ? 'beat' : 'beats'} on device`}
-            </p>
-          </div>
-        </div>
-
-        <div className="py-1">
-          {!isBrandNew ? (
-            <button
-              type="button"
-              className={sheetRow}
-              onClick={() => {
-                setMenuOpen(false);
-                setPileId(null);
-                setPrefs({ layout: prefs.layout === 'piles' ? 'grid' : 'piles' });
-              }}
-            >
-              <LayoutGrid className="h-4 w-4 text-[var(--lq-muted)]" />
-              {prefs.layout === 'piles' ? 'Switch to Grid view' : 'Switch to Piles view'}
-            </button>
-          ) : null}
-          {onExportBackup ? (
-            <button
-              type="button"
-              className={sheetRow}
-              onClick={() => {
-                setMenuOpen(false);
-                onExportBackup();
-              }}
-            >
-              <Download className="h-4 w-4 text-[var(--lq-muted)]" />
-              Back up everything
-            </button>
-          ) : null}
-          {onImportBackup ? (
-            <button
-              type="button"
-              className={sheetRow}
-              onClick={() => {
-                setMenuOpen(false);
-                backupInputRef.current?.click();
-              }}
-            >
-              <Upload className="h-4 w-4 text-[var(--lq-muted)]" />
-              Restore from backup
-            </button>
-          ) : null}
-        </div>
-        <p className="mt-3 px-2 text-center text-[11px] text-[var(--lq-muted)]">
-          {DEVICE_NOTE}
-          {FEEDBACK_URL ? (
-            <>
-              {' '}
-              <a href={FEEDBACK_URL} className="underline underline-offset-4 hover:text-[var(--lq-ink)]">
-                Send feedback
-              </a>
-            </>
-          ) : null}{' '}
-          <a href="/privacy" className="underline underline-offset-4 hover:text-[var(--lq-ink)]">
-            Privacy and terms
-          </a>
-        </p>
-      </BottomSheet>
-
-      <SongInfoSheet song={infoSong} onClose={() => setInfoId(null)} onSave={onUpdateSongInfo} />
       <BeatsSheet
         open={beatsOpen}
         beats={beats}
@@ -1078,7 +881,14 @@ export default function MindHome(props: MindHomeProps) {
           if (f && onImportBackup) onImportBackup(f);
         }}
       />
-      <LookSettingsSheet open={lookOpen} onClose={() => setLookOpen(false)} />
+      <LookSettingsSheet
+        open={lookOpen}
+        onClose={() => setLookOpen(false)}
+        itemCount={items.length}
+        beatCount={beats.length}
+        onExportBackup={onExportBackup}
+        onImportBackup={onImportBackup ? () => backupInputRef.current?.click() : undefined}
+      />
 
       {isDraggingFile && (
         <div className="pointer-events-none fixed inset-4 z-50 flex flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--lq-accent)] bg-[rgb(0_0_0/0.8)] backdrop-blur-md">

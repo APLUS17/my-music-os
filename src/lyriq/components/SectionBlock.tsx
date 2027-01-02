@@ -7,12 +7,11 @@ import {
   Repeat,
   Check,
   GripVertical,
-  Wand2,
   ArrowUpDown,
 } from 'lucide-react';
 import { Reorder, useDragControls } from 'framer-motion';
 import { SongSection, SectionType } from '../types';
-import { getSectionColorPalette } from './MasterPlaybackDock';
+import { getSectionColorPalette } from '../utils/sectionColors';
 import { RhymeWordInfo } from '../utils/rhyme';
 
 const SECTION_TYPES: SectionType[] = [
@@ -44,9 +43,7 @@ export interface SectionBlockProps {
   onDeleteEmptyAndFocusPrev?: (id: string) => void;
   onDuplicate: (id: string) => void;
   onAddSectionBelow?: (id: string) => void;
-  onSuggestNextLines?: (id: string) => void;
   onToggleRhymes?: () => void;
-  isGeneratingLyrics?: boolean;
   onFocus: (id: string) => void;
   onBlur?: (id: string) => void;
   onUserInteract?: () => void;
@@ -92,9 +89,7 @@ function SectionBlock({
   onDeleteEmptyAndFocusPrev,
   onDuplicate,
   onAddSectionBelow,
-  onSuggestNextLines,
   onToggleRhymes,
-  isGeneratingLyrics = false,
   onFocus,
   onBlur,
   onUserInteract,
@@ -444,23 +439,6 @@ function SectionBlock({
                   menuDropUp ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right'
                 }`}
               >
-                {onSuggestNextLines && (
-                  <button
-                    type="button"
-                    disabled={isGeneratingLyrics}
-                    onClick={() => {
-                      onSuggestNextLines(section.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] cursor-pointer disabled:opacity-50"
-                  >
-                    <Wand2 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>{isGeneratingLyrics ? 'Thinking…' : 'Suggest Next Lines'}</span>
-                  </button>
-                )}
-                {onSuggestNextLines && (
-                  <div className="my-1 border-t border-[var(--lq-keyline)]" />
-                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -472,21 +450,6 @@ function SectionBlock({
                   <Copy className="w-3.5 h-3.5" />
                   <span>Duplicate Stanza</span>
                 </button>
-                {onCycleLoopState && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onCycleLoopState(section.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className={`flex items-center gap-2 w-full min-h-[44px] px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--lq-elevated)] cursor-pointer transition ${
-                      section.isLooping ? 'text-[var(--lq-accent)] font-medium' : 'text-[var(--lq-ink)]'
-                    }`}
-                  >
-                    <Repeat className={`w-3.5 h-3.5 ${section.isLooping ? 'text-[var(--lq-accent)]' : ''}`} />
-                    <span>{section.isLooping ? 'Loop: On' : 'Loop: Off'}</span>
-                  </button>
-                )}
                 {totalSectionsCount > 1 && onEnterReorderMode && (
                   <button
                     type="button"

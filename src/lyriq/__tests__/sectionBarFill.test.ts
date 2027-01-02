@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sectionBarFill, getSectionColorPalette } from '../components/MasterPlaybackDock';
+import { sectionBarFill, getSectionColorPalette } from '../utils/sectionColors';
 
 describe('sectionBarFill', () => {
   it('gives each section type its own colour', () => {

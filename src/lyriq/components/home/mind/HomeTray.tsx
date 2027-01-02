@@ -9,7 +9,13 @@ import {
   type RefObject,
 } from 'react';
 import { FileText, Music, Pause, Play, Plus, Trash2 } from 'lucide-react';
-import type { SttPhrase } from '../../../types';
+import type { SttPhrase, Take } from '../../../types';
+
+export interface HomeReceiptData {
+  sessionId: string;
+  take: Take;
+  takeNumber: number;
+}
 
 export type HomeTrayMode = 'idle' | 'dock' | 'recording' | 'playback' | 'playback-transcript';
 

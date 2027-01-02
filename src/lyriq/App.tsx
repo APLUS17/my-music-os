@@ -1,22 +1,17 @@
 import { useScreenWakeLock, useMediaSessionControls, checkLowStorage } from './hooks/usePwaCapabilities';
 import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { createPortal } from 'react-dom';
-import type { BeatImportOptions } from './components/Header';
 import SectionBlock, { type FocusRequest } from './components/SectionBlock';
-import StudioTopBar from './components/studio/StudioTopBar';
+import StudioTopBar, { type BeatImportOptions } from './components/studio/StudioTopBar';
 import WriterBottomBar from './components/studio/WriterBottomBar';
 import LyricStageView from './components/studio/LyricStageView';
 import MinimalMixerSheet, { type MixerSheetState } from './components/studio/MinimalMixerSheet';
 import MindHome from './components/home/mind/MindHome';
-import type { HomeReceiptData } from './components/home/mind/HomeCaptureOverlay';
-import type { SongInfoPatch } from './components/home/SongInfoSheet';
-import { readHomePrefs } from './utils/homePrefs';
+import type { HomeReceiptData } from './components/home/mind/HomeTray';
 import { isUntouchedBlankSong } from './utils/onboarding';
 import {
   SongSection, SectionType, Take, ImportedBeat, SongSession, BeatAnalysis, ArrangementSource,
 } from './types';
-import { cleanAbout, isSessionStarted } from './utils/library';
-import { fetchSongSuggestions, formatAiError, getAiFeatures, type AiFeatures } from './services/ai';
+import { isSessionStarted } from './utils/library';
 import { analyzeBeatStructure, isFinalArrangement, toBeatAnalysis } from './services/structureAnalysis';
 import { markRepeatedLyricsAsHook } from './utils/structure';
 import {
@@ -183,10 +178,6 @@ export default function App() {
   const [arrangementSource, setArrangementSource] = useState<ArrangementSource>('even');
   const snapToGrid = true;
   const [isAnalyzingBeatBg, setIsAnalyzingBeatBg] = useState<boolean>(false);
-  const [pendingReanalysis, setPendingReanalysis] = useState<{
-    beat: ImportedBeat;
-    analysis: BeatAnalysis;
-  } | null>(null);
   const beatAnalysisTokenRef = useRef<number>(0);
   // A blank song waits for its real sections instead of showing a draft that changes a second
   // later. The draft is kept here, for when the analysis fails or the song is left early.
@@ -263,8 +254,6 @@ export default function App() {
             active.arrangementSource ?? (hasExplicitTimings(active.sections) ? 'ai' : 'even')
           );
           setActiveSectionId(active.sections[0]?.id ?? null);
-          // Piles Home (opt-in): open straight into the last song, Back lands on Home.
-          if (readHomePrefs().layout === 'piles' && !isUntouchedBlankSong(active)) setViewMode('studio');
         } else {
           markAudioWiped();
           cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
@@ -292,8 +281,6 @@ export default function App() {
   const deferredTakesRef = useRef<Map<string, Take>>(new Map());
   const lastSnapshotTimeRef = useRef<number>(0);
   const [showRhymes, setShowRhymes] = useState<boolean>(false);
-  const [isGeneratingLyrics, setIsGeneratingLyrics] = useState<boolean>(false);
-  const continuationAbortRef = useRef<AbortController | null>(null);
   const [isReorderMode, setIsReorderMode] = useState<boolean>(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
   const blurClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -691,10 +678,9 @@ export default function App() {
     return sections.find(s => s.id === hit?.id) || sections[0];
   }, [sections, resolvedSectionTimings, currentTime]);
 
-  // Abort pending AI calls, clear UI timers, and release all blob URLs when the app unmounts.
+  // Abort pending beat analysis, clear UI timers, and release all blob URLs when the app unmounts.
   useEffect(() => {
     return () => {
-      continuationAbortRef.current?.abort();
       beatAnalysisAbortRef.current?.abort();
       if (userScrollResumeTimerRef.current) clearTimeout(userScrollResumeTimerRef.current);
       if (blurClearTimerRef.current) clearTimeout(blurClearTimerRef.current);
@@ -1116,18 +1102,27 @@ export default function App() {
         if (fitAutoSections(sectionsRef.current, auto, waiting)) {
           setSections(prev => fitAutoSections(prev, auto, waiting) ?? prev);
           setArrangementSource('structure');
-          // The sections appearing say it all; only a re-analysis someone asked for reports back.
           if (options.explicit) {
-            showNotice(`Sections ready: ${finalAnalysis.sections.length} sections • ${Math.round(finalBpm * 10) / 10} BPM`);
+            showNotice(`Tempo updated • ${Math.round(finalBpm * 10) / 10} BPM`);
           }
         } else if (options.explicit) {
-          const updatedBeat = {
-            ...beat,
-            bpm: finalBpm,
-            gridOriginSec: effectiveOrigin,
-            arrangement: finalAnalysis,
-          };
-          setPendingReanalysis({ beat: updatedBeat, analysis: finalAnalysis });
+          const { sections: reTimed, activeTakeIndices: remappedIndices } = applyReanalyzedArrangement(
+            sectionsRef.current,
+            timingsRef.current,
+            finalAnalysis.sections,
+            'markers-only',
+            takeIndicesRef.current
+          );
+          const { sections: updated } = markRepeatedLyricsAsHook(reTimed);
+          pushUndoSnapshot(sectionsRef.current, updated);
+          setSections(updated);
+          takeIndicesRef.current = remappedIndices;
+          setActiveTakeIndices(remappedIndices);
+          setArrangementSource('structure');
+          if (updated[0] && !updated.some(s => s.id === activeSectionIdRef.current)) {
+            setActiveSectionId(updated[0].id);
+          }
+          showNotice(`Tempo updated • ${Math.round(finalBpm * 10) / 10} BPM`);
         }
       } catch (err) {
         if (token !== beatAnalysisTokenRef.current || controller.signal.aborted) return;
@@ -1148,7 +1143,7 @@ export default function App() {
         if (token === beatAnalysisTokenRef.current) setIsAnalyzingBeatBg(false);
       }
     },
-    [cacheBeatMetadata, showNotice]
+    [cacheBeatMetadata, pushUndoSnapshot, showNotice]
   );
 
   const handleImportBeat = useCallback(
@@ -1228,12 +1223,6 @@ export default function App() {
     [runBackgroundBeatAnalysis, upsertBeatInLibrary]
   );
 
-  const handleExplicitReanalyzeBeat = useCallback(() => {
-    const activeBeat = importedBeatRef.current;
-    if (!activeBeat || isBusyRecording()) return;
-    void runBackgroundBeatAnalysis(activeBeat, { explicit: true });
-  }, [runBackgroundBeatAnalysis]);
-
   /** Half / double / typed tempo for the loaded beat: keep it as the user's tempo and re-cut the sections. */
   const handleSetBeatTempo = useCallback(
     (nextBpm: number) => {
@@ -1248,90 +1237,11 @@ export default function App() {
     [cacheBeatMetadata, runBackgroundBeatAnalysis]
   );
 
-  const handleConfirmReanalysis = useCallback(
-    (mode: 'markers-only' | 'replace-layout') => {
-      if (!pendingReanalysis) return;
-      const { analysis } = pendingReanalysis;
-      const { sections: reTimed, activeTakeIndices: remappedIndices } = applyReanalyzedArrangement(
-        sectionsRef.current,
-        timingsRef.current,
-        analysis.sections,
-        mode,
-        takeIndicesRef.current
-      );
-      // Lyrics that repeat mark the hook better than the audio alone can.
-      const { sections: updated, changed: lyricHooks } = markRepeatedLyricsAsHook(reTimed);
-      pushUndoSnapshot(sectionsRef.current, updated);
-      setSections(updated);
-      takeIndicesRef.current = remappedIndices;
-      setActiveTakeIndices(remappedIndices);
-      setArrangementSource(analysis.source === 'local-structure' ? 'structure' : 'ai');
-      if (updated[0] && !updated.some(s => s.id === activeSectionIdRef.current)) {
-        setActiveSectionId(updated[0].id);
-      }
-      setPendingReanalysis(null);
-      showNotice(
-        (mode === 'markers-only'
-          ? `Updated section markers (${updated.length} sections). Lyrics and vocal sync preserved.`
-          : `Replaced section layout (${updated.length} sections). Vocal recordings preserved.`) +
-          (lyricHooks > 0 ? ` Repeated lyrics marked ${lyricHooks === 1 ? 'a section' : `${lyricHooks} sections`} as hook.` : '')
-      );
-    },
-    [pendingReanalysis, pushUndoSnapshot, showNotice]
-  );
-
   const handleRemoveBeat = useCallback(() => {
     if (takeInProgressRef.current) return showNotice('Stop recording before removing the beat.');
     setImportedBeat(null);
     setIsGlobalPlaying(false);
   }, [showNotice]);
-
-  const handleWipeAudioAndBeat = useCallback(() => {
-    if (takeInProgressRef.current) return showNotice('Stop recording before wiping audio.');
-    abortAllTakeTranscriptions();
-    // 1. Clear beat audio
-    setBeats([]);
-    setImportedBeat(null);
-    importedBeatRef.current = null;
-    resetPlayback();
-
-    // 2. Wipe voice notes in live sections and deferred undo history
-    deferredTakesRef.current.forEach(t => {
-      evictVocalBuffer(t.id);
-    });
-    deferredTakesRef.current.clear();
-    undoStackRef.current = [];
-    redoStackRef.current = [];
-    setUndoStack([]);
-    setRedoStack([]);
-    setSections(prev =>
-      prev.map(sec => {
-        (sec.voiceNotes || []).forEach(vn => {
-          evictVocalBuffer(vn.id);
-        });
-        return { ...sec, voiceNotes: [] };
-      })
-    );
-    setActiveTakeIndices({});
-
-    // 3. Clear all stored audio in sessions and save to IndexedDB
-    {
-      const updated = liveSessions.map(s => ({
-        ...s,
-        importedBeat: null,
-        sections: s.sections.map(sec => {
-          (sec.voiceNotes || []).forEach(vn => {
-            evictVocalBuffer(vn.id);
-          });
-          return { ...sec, voiceNotes: [] };
-        }),
-      }));
-      saveWorkspace(updated, activeSessionId, []).catch(() => {});
-      setSessions(updated);
-    }
-
-    showNotice('Audio recordings and uploaded beat wiped. Lyrics kept.');
-  }, [activeSessionId, liveSessions, showNotice, abortAllTakeTranscriptions, resetPlayback]);
 
   // Tapping a lyric line keeps the take's own section open, even if the take starts just before it.
   const handleSeekToLine = useCallback((takeSectionId: string | undefined, timeSec: number) => {
@@ -1397,7 +1307,6 @@ export default function App() {
     beatAnalysisAbortRef.current?.abort();
     beatAnalysisAbortRef.current = null;
     setIsAnalyzingBeatBg(false);
-    setPendingReanalysis(null);
     resetPlayback();
     setIsReorderMode(false);
     setIsLiveLyricsOpen(false);
@@ -1546,28 +1455,6 @@ export default function App() {
 
   const handleTogglePin = (id: string) => {
     setSessions(prev => prev.map(s => (s.id === id ? { ...s, isFavorite: !s.isFavorite } : s)));
-  };
-
-  const handleUpdateSongInfo = (id: string, patch: SongInfoPatch) => {
-    const trimmed = patch.title.trim();
-    setSessions(prev =>
-      prev.map(s => {
-        if (s.id !== id) return s;
-        const titleChanged = (trimmed || 'Untitled Track') !== s.title;
-        return {
-          ...s,
-          ...(titleChanged
-            ? {
-                title: trimmed || 'Untitled Track',
-                isCustomTitle: trimmed.length > 0 && trimmed !== 'Untitled Track',
-                updatedAtTimestamp: Date.now(),
-              }
-            : {}),
-          stage: patch.stage,
-          about: cleanAbout(patch.about),
-        };
-      })
-    );
   };
 
   // A deleted song stays restorable while its Undo notice is up; its takes are released after that.
@@ -1881,50 +1768,6 @@ export default function App() {
     };
   }, [viewMode, handleOpenLibrary]);
 
-  // --- AI Line Continuation ---
-  const handleGenerateNextLines = useCallback(async (requestedSectionId?: string) => {
-    if (isGeneratingLyrics) return;
-    const targetId = typeof requestedSectionId === 'string' ? requestedSectionId : activeSectionIdRef.current;
-    const sec = sectionsRef.current.find(s => s.id === targetId) || sectionsRef.current[0];
-    const source = (sec?.text || '').trim() || allLyricsText.trim();
-    if (!sec || !source) {
-      showNotice('Write a line or two first, then ask for the next lines.');
-      return;
-    }
-
-    continuationAbortRef.current?.abort();
-    const controller = new AbortController();
-    continuationAbortRef.current = controller;
-    setIsGeneratingLyrics(true);
-
-    try {
-      const data = await fetchSongSuggestions(
-        { writtenLyrics: source, targetSyllables: 8 },
-        controller.signal
-      );
-      if (controller.signal.aborted) return;
-      const ideas = data.lines.slice(0, 2);
-      if (ideas.length === 0) {
-        showNotice('No line ideas came back. Try again.');
-        return;
-      }
-      pushUndoSnapshot(sectionsRef.current);
-      setSections(prev =>
-        prev.map(s => {
-          if (s.id !== sec.id) return s;
-          const existing = s.text.trim();
-          const next = ideas.join('\n');
-          return { ...s, text: existing ? `${existing}\n${next}` : next };
-        })
-      );
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      showNotice(formatAiError(err, 'suggestions'), 'error');
-    } finally {
-      setIsGeneratingLyrics(false);
-    }
-  }, [isGeneratingLyrics, allLyricsText, pushUndoSnapshot, showNotice]);
-
   const effectiveLiveSectionId =
     recordingSectionId ??
     (isGlobalPlaying ? currentlyPlayingSection?.id : null) ??
@@ -1960,7 +1803,6 @@ export default function App() {
   const onSectionDeleteEmptyPrev = useStableCallback(handleDeleteEmptyAndFocusPrev);
   const onSectionDuplicate = useStableCallback(handleDuplicateSection);
   const onSectionAddBelow = useStableCallback(handleAddSectionBelow);
-  const onSectionSuggestNextLines = useStableCallback((secId: string) => { void handleGenerateNextLines(secId); });
   const onSectionSelect = useStableCallback((id: string) => setActiveSectionId(id));
   const onSectionFocus = useStableCallback((id: string) => {
     if (blurClearTimerRef.current) {
@@ -2093,14 +1935,6 @@ export default function App() {
     }
   }, [isBusyRecording, showNotice]);
   const onToolbarToggleRhyme = useCallback(() => setShowRhymes(prev => !prev), []);
-  // The Suggest button only exists when the server can actually serve it.
-  const [aiFeatures, setAiFeatures] = useState<AiFeatures | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void getAiFeatures().then(f => { if (alive) setAiFeatures(f); });
-    return () => { alive = false; };
-  }, []);
-  const suggestionsAvailable = aiFeatures?.suggestions === true;
   const onDockToggleRecord = useCallback(() => { void handleToggleRecord(); }, [handleToggleRecord]);
   const onSelectTakeIndex = useStableCallback(handleSelectTakeIndex);
   const onDockDeleteTake = useStableCallback(handleDeleteTake);
@@ -2147,9 +1981,7 @@ export default function App() {
           onDeleteEmptyAndFocusPrev={onSectionDeleteEmptyPrev}
           onDuplicate={onSectionDuplicate}
           onAddSectionBelow={onSectionAddBelow}
-          onSuggestNextLines={suggestionsAvailable ? onSectionSuggestNextLines : undefined}
           onToggleRhymes={onToolbarToggleRhyme}
-          isGeneratingLyrics={isGeneratingLyrics}
           onFocus={onSectionFocus}
           onSelectSection={onSectionSelect}
           onJumpToSection={onSectionJump}
@@ -2166,9 +1998,9 @@ export default function App() {
     </Reorder.Group>
   ), [
     sections, handleReorderSections, playingSectionId, activeLineSectionId, activeLineIdx, activeSectionId, showRhymes, rhymeWordMap,
-    isReorderMode, isGeneratingLyrics, focusRequest, suggestionsAvailable,
+    isReorderMode, focusRequest,
     onSectionUpdateText, onSectionUpdateType, onSectionCycleLoop, onSectionDelete, onSectionDeleteEmptyPrev, onSectionDuplicate,
-    onSectionAddBelow, onSectionSuggestNextLines, onToolbarToggleRhyme,
+    onSectionAddBelow, onToolbarToggleRhyme,
     onSectionFocus, onSectionSelect, onSectionJump, onEnterReorderMode,
   ]);
 
@@ -2211,7 +2043,6 @@ export default function App() {
             onImportBeatFiles={handleImportBeatFilesToLibrary}
             isImportingBeat={isImportingLibraryBeat}
             onTogglePin={handleTogglePin}
-            onUpdateSongInfo={handleUpdateSongInfo}
             onDeleteSession={handleDeleteSession}
             onShareSession={handleShareSession}
             onExportBackup={handleExportBackup}
@@ -2254,8 +2085,6 @@ export default function App() {
                 importedBeat={importedBeat}
                 onImportBeat={handleImportBeat}
                 onRemoveBeat={handleRemoveBeat}
-                onWipeAudioAndBeat={handleWipeAudioAndBeat}
-                onReanalyzeBeat={handleExplicitReanalyzeBeat}
                 onSetBeatTempo={handleSetBeatTempo}
                 isAnalyzingBeatExternal={isAnalyzingBeatBg}
                 isTakeInProgress={takeInProgress}
@@ -2318,8 +2147,6 @@ export default function App() {
                 importedBeat={importedBeat}
                 onImportBeat={handleImportBeat}
                 onRemoveBeat={handleRemoveBeat}
-                onWipeAudioAndBeat={handleWipeAudioAndBeat}
-                onReanalyzeBeat={handleExplicitReanalyzeBeat}
                 onSetBeatTempo={handleSetBeatTempo}
                 isAnalyzingBeatExternal={isAnalyzingBeatBg}
                 isTakeInProgress={takeInProgress}
@@ -2342,7 +2169,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleRecenterWorkspace}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-white/15 text-xs font-medium text-[var(--lq-ink)] shadow-xl cursor-pointer transition-all active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full ios-glass border border-white/15 text-xs font-medium text-[var(--lq-ink)] shadow-xl cursor-pointer transition-opacity duration-150"
                   >
                     <LocateFixed className="w-3.5 h-3.5" />
                     <span>Recenter active line</span>
@@ -2435,61 +2262,6 @@ export default function App() {
             onOpenBeatPicker={onTriggerBeatPicker}
             onShareSong={onShareCurrentSong}
           />
-
-          {/* Non-Destructive Re-analyze Beat Arrangement Confirmation Modal (portaled to body for mobile viewport safety) */}
-          {pendingReanalysis &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4 lq-backdrop-in"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="reanalyze-modal-title"
-              >
-                <div className="lq-sheet-in w-full max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-sheet)] border border-[var(--lq-border)] p-5 text-[var(--lq-ink)] shadow-2xl">
-                  <h3 id="reanalyze-modal-title" className="text-sm font-semibold tracking-tight text-[var(--lq-ink)]">
-                    Apply New Beat Arrangement ({pendingReanalysis.analysis.sections.length} sections)
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--lq-muted)]">
-                    This song already has lyrics, manual boundaries, or vocal takes. All recorded vocal takes will stay locked to their exact beat timestamps either way.
-                  </p>
-                  <div className="mt-4 flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleConfirmReanalysis('markers-only')}
-                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition-colors cursor-pointer"
-                    >
-                      <div className="text-xs font-semibold text-amber-300">
-                        Update Section Markers Only (Recommended)
-                      </div>
-                      <div className="text-[11px] text-[var(--lq-ink)]/80 mt-0.5">
-                        Keeps all written lyrics and vocal takes, updating section start/end markers to the new beat grid.
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleConfirmReanalysis('replace-layout')}
-                      className="w-full text-left px-3.5 py-2.5 rounded-xl bg-[var(--lq-surface)] hover:bg-[var(--lq-surface-2)] border border-[var(--lq-border)] transition-colors cursor-pointer"
-                    >
-                      <div className="text-xs font-semibold text-[var(--lq-ink)]">
-                        Replace Section Layout (Keep Vocals)
-                      </div>
-                      <div className="text-[11px] text-[var(--lq-muted)] mt-0.5">
-                        Resets stanza labels &amp; clears text for fresh AI sections while keeping all recorded vocal takes synced.
-                      </div>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingReanalysis(null)}
-                      className="w-full py-2 text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] transition-colors cursor-pointer mt-1"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              </div>,
-              document.body
-            )}
         </motion.div>
       )}
 

@@ -3,7 +3,7 @@
  * so this only opens from the card's "more" button and has no open button, preview or close button.
  */
 import { useEffect, useState } from 'react';
-import { Info, Pin, PinOff, Share2, Trash2 } from 'lucide-react';
+import { Pin, PinOff, Share2, Trash2 } from 'lucide-react';
 import type { LibraryItem } from '../../../utils/mind';
 import { isIdeaSession } from '../../../utils/library';
 import BottomSheet from '../BottomSheet';
@@ -14,7 +14,6 @@ interface Props {
   onClose: () => void;
   onWrite: (id: string) => void;
   onTogglePin: (sessionId: string) => void;
-  onSongInfo: (sessionId: string) => void;
   onDelete: (sessionId: string) => void;
   onShare?: (sessionId: string) => void;
 }
@@ -32,7 +31,7 @@ export function playUrl(it: LibraryItem): string | undefined {
 
 const row = 'flex min-h-[48px] w-full items-center gap-3 rounded-xl px-3 text-left text-[16px] whitespace-nowrap hover:bg-[rgb(var(--lq-ink-rgb)/0.06)] cursor-pointer';
 
-export default function ItemSheet({ item, onClose, onWrite, onTogglePin, onSongInfo, onDelete, onShare }: Props) {
+export default function ItemSheet({ item, onClose, onWrite, onTogglePin, onDelete, onShare }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => setConfirmDelete(false), [item?.bit.id]);
 
@@ -48,10 +47,6 @@ export default function ItemSheet({ item, onClose, onWrite, onTogglePin, onSongI
               <button type="button" onClick={() => onTogglePin(it.session!.id)} className={row}>
                 {it.pinned ? <PinOff className="h-4 w-4 text-[var(--lq-muted)]" /> : <Pin className="h-4 w-4 text-[var(--lq-muted)]" />}
                 {it.pinned ? 'Unpin' : 'Pin'}
-              </button>
-              <button type="button" onClick={() => onSongInfo(it.session!.id)} className={row}>
-                <Info className="h-4 w-4 text-[var(--lq-muted)]" />
-                Song info
               </button>
               {onShare ? (
                 <button type="button" onClick={() => onShare(it.session!.id)} className={row}>
