@@ -154,7 +154,7 @@ export default function BeatsSheet({
                       stopPreview();
                       onPick(beat);
                     }}
-                    className="min-h-[36px] shrink-0 px-3 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.09)] hover:bg-[rgb(var(--lq-ink-rgb)/0.16)] text-xs font-semibold text-[var(--lq-ink)] inline-flex items-center gap-1 active:scale-95 transition-all cursor-pointer"
+                    className="min-h-[36px] shrink-0 px-3 rounded-full bg-[rgb(var(--lq-ink-rgb)/0.09)] hover:bg-[rgb(var(--lq-ink-rgb)/0.16)] text-xs font-semibold text-[var(--lq-ink)] inline-flex items-center gap-1 transition-[background-color,color] duration-150 cursor-pointer"
                   >
                     <span>Use Beat</span>
                     <ChevronRight className="h-3.5 w-3.5" />

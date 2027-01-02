@@ -209,7 +209,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? 'Pause beat' : 'Play beat'}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] active:scale-95 transition-transform cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--lq-ink)] text-[var(--lq-bg)] cursor-pointer"
             >
               {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
             </button>
@@ -245,7 +245,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
               type="button"
               onClick={e => { e.stopPropagation(); onPlay(item); }}
               aria-label={playing ? `Pause ${displayName}` : `Play ${displayName}`}
-              className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md active:scale-95 transition-transform cursor-pointer"
+              className="absolute top-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-md cursor-pointer"
             >
               {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}
             </button>
@@ -289,7 +289,7 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
             type="button"
             onClick={e => { e.stopPropagation(); onPlay(item); }}
             aria-label={playing ? 'Pause' : 'Play recording'}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white active:scale-95 transition-transform cursor-pointer"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white cursor-pointer"
             style={{ background: TYPE_COLORS.recordings }}
           >
             {playing ? <Pause className="h-3 w-3 fill-current" /> : <Play className="ml-0.5 h-3 w-3 fill-current" />}

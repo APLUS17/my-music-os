@@ -167,9 +167,9 @@ textarea, input {
   -webkit-backdrop-filter: blur(16px);
 }
 
-/* iOS Spring Transitions */
+/* iOS Spring Transitions (compositor-only, never `all`) */
 .ios-spring {
-  transition: all 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.36s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.24s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Auto-growing borderless textareas */
@@ -179,7 +179,7 @@ textarea.notes-textarea {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: scale(0.98); }
+  from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -202,19 +202,19 @@ textarea.notes-textarea {
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.18s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 .animate-slideUp {
-  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideUp 0.26s cubic-bezier(0.23, 1, 0.32, 1) forwards;
 }
 
 /* Touch active scale feedback */
 .active-press {
-  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .active-press:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 
 /* Pulse animation for active recording */
@@ -257,12 +257,12 @@ textarea.notes-textarea {
   100% { transform: scale(1); }
 }
 @keyframes lq-pop {
-  0% { transform: scale(0.4); opacity: 0; }
-  60% { transform: scale(1.25); opacity: 1; }
-  100% { transform: scale(1); }
+  0% { transform: scale(0.92); opacity: 0; }
+  65% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 @keyframes lq-sheet-in {
-  from { transform: translateY(32px); opacity: 0; }
+  from { transform: translateY(28px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes lq-backdrop-in {
@@ -290,16 +290,16 @@ textarea.notes-textarea {
 
 /* Staggered entrance: set style={{ '--i': index }} on each item. */
 .lq-rise {
-  animation: lq-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  animation: lq-rise 0.36s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
 }
-.lq-slide-fwd { animation: lq-slide-fwd 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lq-slide-back { animation: lq-slide-back 0.38s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lq-bump { animation: lq-bump 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
-.lq-pop { animation: lq-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lq-sheet-in { animation: lq-sheet-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.lq-backdrop-in { animation: lq-backdrop-in 0.2s ease-out both; }
-.lq-toast-in { animation: lq-toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lq-slide-fwd { animation: lq-slide-fwd 0.32s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.lq-slide-back { animation: lq-slide-back 0.32s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.lq-bump { animation: lq-bump 0.24s cubic-bezier(0.23, 1, 0.32, 1); }
+.lq-pop { animation: lq-pop 0.24s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.lq-sheet-in { animation: lq-sheet-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.lq-backdrop-in { animation: lq-backdrop-in 0.18s ease-out both; }
+.lq-toast-in { animation: lq-toast-in 0.24s cubic-bezier(0.23, 1, 0.32, 1) both; }
 .lq-eq-bar {
   transform-origin: bottom;
   animation: lq-bar var(--d, 1s) ease-in-out infinite;
@@ -334,11 +334,11 @@ textarea.notes-textarea {
    never fights a transform a button already has (hover:scale, translate, rotate). */
 button, [role='button'] {
   transition-property: scale, background-color, color, border-color, opacity, box-shadow;
-  transition-duration: 0.16s;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-duration: 0.15s;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 button:not(:disabled):active, [role='button']:active {
-  scale: 0.965;
+  scale: 0.97;
 }
 button.lq-no-press:active { scale: 1; }
 

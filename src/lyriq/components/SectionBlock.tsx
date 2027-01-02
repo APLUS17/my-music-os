@@ -283,7 +283,7 @@ function SectionBlock({
       dragControls={dragControls}
       onDragStart={() => setIsDragging(true)}
       onDragEnd={() => setIsDragging(false)}
-      className={`group relative mb-7 transition-all duration-200 ${
+      className={`group relative mb-7 transition-[opacity,background-color,border-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         isDragging
           ? 'z-50 scale-[1.015] bg-ios-sheet/90 rounded-2xl p-3.5 border border-amber-500/40 backdrop-blur-2xl ring-1 ring-amber-500/30'
           : isReorderMode
@@ -375,7 +375,7 @@ function SectionBlock({
               {isTypeDropdownOpen && (
                 <div
                   className={`absolute left-0 z-40 w-40 max-w-[calc(100vw-2.5rem)] max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn ${
-                    typeDropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                    typeDropUp ? 'bottom-full mb-1.5 origin-bottom-left' : 'top-full mt-1.5 origin-top-left'
                   }`}
                 >
                   {SECTION_TYPES.map((t) => (
@@ -409,7 +409,7 @@ function SectionBlock({
                   e.stopPropagation();
                   if (onCycleLoopState) onCycleLoopState(section.id);
                 }}
-                className="hit-44 inline-flex items-center justify-center p-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:text-amber-300 hover:bg-amber-500/25 cursor-pointer shrink-0 transition"
+                className="hit-44 inline-flex items-center justify-center p-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 hover:text-amber-300 hover:bg-amber-500/25 cursor-pointer shrink-0 transition-colors duration-150"
                 title="Loop enabled (Click to disable)"
                 aria-label="Loop enabled (Click to disable)"
               >
@@ -441,7 +441,7 @@ function SectionBlock({
             {isMenuOpen && (
               <div
                 className={`absolute right-0 z-40 w-48 max-w-[calc(100vw-2.5rem)] max-h-[50dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] shadow-2xl p-1 animate-fadeIn ${
-                  menuDropUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
+                  menuDropUp ? 'bottom-full mb-1.5 origin-bottom-right' : 'top-full mt-1.5 origin-top-right'
                 }`}
               >
                 {onSuggestNextLines && (

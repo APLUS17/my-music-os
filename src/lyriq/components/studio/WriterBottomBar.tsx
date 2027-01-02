@@ -130,7 +130,7 @@ function WriterBottomBar({
           onClick={onOpenLyricView}
           aria-label="Switch to Lyric View"
           title="Lyric View"
-          className="h-11 px-2 -ml-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="h-11 px-2 -ml-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <ChevronLeft className="w-4 h-4" strokeWidth={2} />
           <svg
@@ -155,7 +155,7 @@ function WriterBottomBar({
           onClick={onToggleMixerSheet}
           aria-label="Open tracks and recording sheet"
           title="Tracks & takes"
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
         </button>
@@ -167,7 +167,7 @@ function WriterBottomBar({
           disabled={isRecording || isCountingDown}
           aria-label={isPlaying ? 'Pause' : 'Play'}
           title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-95 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           {isPlaying && !isRecording ? (
             <Pause className="w-5 h-5 fill-current" />
@@ -188,7 +188,7 @@ function WriterBottomBar({
                 : 'Start recording'
           }
           title={isRecording ? 'Stop recording' : 'Record take'}
-          className="w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <span
             className={`w-8 h-8 rounded-full border-[1.5px] flex items-center justify-center transition-colors ${
@@ -201,7 +201,7 @@ function WriterBottomBar({
               </span>
             ) : (
               <span
-                className={`bg-[#E25845] transition-all duration-200 ${
+                className={`bg-[#E25845] transition-[width,height,border-radius] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                   isRecording
                     ? 'w-3 h-3 rounded-[3px] animate-pulse'
                     : 'w-6 h-6 rounded-full'

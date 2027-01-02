@@ -657,7 +657,7 @@ export default function MindHome(props: MindHomeProps) {
             onClick={() => setMenuOpen(true)}
             aria-label="Account"
             data-testid="home-account-btn"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] transition-[background-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <User className="h-[19px] w-[19px]" strokeWidth={1.9} />
           </button>
@@ -682,7 +682,7 @@ export default function MindHome(props: MindHomeProps) {
             onClick={() => setLookOpen(true)}
             aria-label="Settings"
             data-testid="home-settings-btn"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--lq-home-util-bg)] border border-[var(--lq-home-util-border)] text-[var(--lq-ink)] hover:bg-white/[0.1] transition-[background-color,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <Settings className="h-[19px] w-[19px]" strokeWidth={1.9} />
           </button>
@@ -760,7 +760,7 @@ export default function MindHome(props: MindHomeProps) {
                       }
                     }}
                     aria-label={query ? 'Clear search' : 'Close search'}
-                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-white/[0.08] active:scale-[0.97] transition-[transform,background-color,color] duration-150 cursor-pointer shrink-0"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-white/[0.08] transition-[background-color,color] duration-150 cursor-pointer shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>

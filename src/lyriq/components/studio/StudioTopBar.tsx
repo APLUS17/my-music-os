@@ -253,7 +253,7 @@ function StudioTopBar({
           <button
             type="button"
             onClick={onExitReorderMode}
-            className="h-10 px-4 rounded-full bg-[var(--lq-accent)] text-[var(--lq-on-accent)] text-xs font-semibold cursor-pointer active:scale-95 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="h-10 px-4 rounded-full bg-[var(--lq-accent)] text-[var(--lq-on-accent)] text-xs font-semibold cursor-pointer transition-[background-color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             Done
           </button>
@@ -263,7 +263,7 @@ function StudioTopBar({
             onClick={onOpenLibrary}
             aria-label="Back to songs"
             title="Home"
-            className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer transition-[background-color,color,border-color] duration-150 hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <Home className="w-[18px] h-[18px]" strokeWidth={2} />
           </button>
@@ -275,7 +275,7 @@ function StudioTopBar({
             type="button"
             onClick={() => setIsBeatSheetOpen(true)}
             aria-label={importedBeat ? `Beat ${displayBeatName}, ${displayBpm} BPM` : 'Add beat'}
-            className="min-h-[40px] max-w-[min(58vw,240px)] px-3.5 py-1.5 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="min-h-[40px] max-w-[min(58vw,240px)] px-3.5 py-1.5 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] flex items-center gap-1.5 cursor-pointer transition-[background-color,color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             {isBusyBeat ? (
               <RefreshCw className="w-3.5 h-3.5 shrink-0 animate-spin text-[var(--lq-ink)]" />
@@ -319,7 +319,7 @@ function StudioTopBar({
           onClick={() => setIsSettingsOpen(true)}
           aria-label="Studio settings"
           title="Audio, sync & theme settings"
-          className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer active:scale-95 transition-all hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+          className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer transition-[background-color,color,border-color] duration-150 hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
         >
           <Settings className="w-[18px] h-[18px]" strokeWidth={2} />
         </button>
@@ -332,7 +332,7 @@ function StudioTopBar({
           role="dialog"
           aria-modal="true"
           aria-label="Backing beat"
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4 lq-backdrop-in"
         >
           <button
             type="button"
@@ -342,9 +342,9 @@ function StudioTopBar({
               stopPreview();
               setIsBeatSheetOpen(false);
             }}
-            className="absolute inset-0 cursor-default"
+            className="lq-no-press absolute inset-0 cursor-default"
           />
-          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl">
+          <div className="lq-sheet-in relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl">
             <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Backing Beat</h2>
@@ -591,16 +591,16 @@ function StudioTopBar({
           role="dialog"
           aria-modal="true"
           aria-label="Studio settings"
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4 lq-backdrop-in"
         >
           <button
             type="button"
             tabIndex={-1}
             aria-hidden
             onClick={() => setIsSettingsOpen(false)}
-            className="absolute inset-0 cursor-default"
+            className="lq-no-press absolute inset-0 cursor-default"
           />
-          <div className="relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
+          <div className="lq-sheet-in relative z-10 w-full sm:max-w-md max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-[var(--lq-surface)] border border-[var(--lq-keyline)] px-5 pt-3 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-[var(--lq-ink)] shadow-2xl space-y-4">
             <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-white/20 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between">
               <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Studio Settings</h2>

@@ -258,13 +258,17 @@ export default function HomeTray({
 
     let raf = 0;
     let lastMs = performance.now();
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const drawFrame = (now: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastMs) / 1000));
       lastMs = now;
 
       const { ratio, targetMorph, samples: wave } = renderStateRef.current;
-      if (Math.abs(targetMorph - morphRef.current) < 0.002) {
+      if (reduceMotion || Math.abs(targetMorph - morphRef.current) < 0.002) {
         morphRef.current = targetMorph;
       } else {
         morphRef.current += (targetMorph - morphRef.current) * (1 - Math.exp(-dt * 11));
@@ -412,15 +416,25 @@ export default function HomeTray({
 
   // --- Voice Memos Swipe-Up / Swipe-Down Gesture for Full-Screen Transcription ---
   const transcriptScrollRef = useRef<HTMLDivElement | null>(null);
-  const swipeRef = useRef<{ startX: number; startY: number; active: boolean; triggered: boolean }>({
+  const swipeRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    startTime: number;
+    active: boolean;
+    triggered: boolean;
+  }>({
+    pointerId: null,
     startX: 0,
     startY: 0,
+    startTime: 0,
     active: false,
     triggered: false,
   });
 
   const handleTrayPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!isPlaybackMode) return;
+    if (swipeRef.current.active && swipeRef.current.pointerId !== e.pointerId) return;
     const target = e.target as HTMLElement | null;
     if (
       target?.closest('[data-no-swipe="true"]') ||
@@ -429,11 +443,14 @@ export default function HomeTray({
         (transcriptScrollRef.current?.scrollTop ?? 0) > 4)
     ) {
       swipeRef.current.active = false;
+      swipeRef.current.pointerId = null;
       return;
     }
     swipeRef.current = {
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
+      startTime: performance.now(),
       active: true,
       triggered: false,
     };
@@ -441,10 +458,13 @@ export default function HomeTray({
 
   const handleTrayPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const s = swipeRef.current;
-    if (!s.active || s.triggered) return;
+    if (!s.active || s.triggered || s.pointerId !== e.pointerId) return;
     const dy = e.clientY - s.startY;
     const dx = e.clientX - s.startX;
-    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) {
+    const elapsedMs = Math.max(16, performance.now() - s.startTime);
+    const velocity = Math.abs(dy) / elapsedMs; // px/ms
+    const meetsSwipe = Math.abs(dy) > 26 || (Math.abs(dy) > 12 && velocity > 0.11);
+    if (meetsSwipe && Math.abs(dy) > Math.abs(dx)) {
       if (dy < 0 && !isTranscriptExpanded) {
         s.triggered = true;
         onToggleTranscript(true);
@@ -455,8 +475,10 @@ export default function HomeTray({
     }
   };
 
-  const handleTrayPointerEnd = () => {
+  const handleTrayPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (swipeRef.current.pointerId !== null && swipeRef.current.pointerId !== e.pointerId) return;
     swipeRef.current.active = false;
+    swipeRef.current.pointerId = null;
   };
 
   const handleGrabberClick = () => {
@@ -510,7 +532,7 @@ export default function HomeTray({
               pointerEvents: isDockOpen ? 'auto' : 'none',
               transform: isDockOpen
                 ? 'translate(calc(-50% - 114px), -50%) scale(1)'
-                : 'translate(-50%, -50%) scale(0.45)',
+                : 'translate(-50%, -50%) scale(0.78)',
               transition:
                 'transform 420ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 260ms cubic-bezier(0.23, 1, 0.32, 1)',
             }}
@@ -525,12 +547,12 @@ export default function HomeTray({
             aria-label={isDockOpen ? 'New song' : 'Add'}
             aria-expanded={isDockOpen}
             data-testid={isDockOpen ? 'home-lyrics-btn' : 'home-add-btn'}
-            className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-[#ffffff] text-[#000000] hover:bg-[#ffffff]/90 active:scale-[0.93] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+            className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-[#ffffff] text-[#000000] hover:bg-[#ffffff]/90 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
               opacity: hideFloatingDock ? 0 : 1,
               pointerEvents: hideFloatingDock ? 'none' : 'auto',
               transform: hideFloatingDock
-                ? 'translate(-50%, -50%) scale(0.72)'
+                ? 'translate(-50%, -50%) scale(0.78)'
                 : 'translate(-50%, -50%) scale(1)',
               boxShadow: isDockOpen ? '0 0 0 rgba(0, 0, 0, 0)' : '0 10px 28px rgba(0, 0, 0, 0.38)',
               transition:
@@ -548,13 +570,13 @@ export default function HomeTray({
             aria-hidden={!isDockOpen}
             tabIndex={isDockOpen ? 0 : -1}
             data-testid="home-record-btn"
-            className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full active:scale-[0.92] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E54836]/70"
+            className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E54836]/70"
             style={{
               opacity: isDockOpen ? 1 : 0,
               pointerEvents: isDockOpen ? 'auto' : 'none',
               transform: isDockOpen
                 ? 'translate(calc(-50% + 114px), -50%) scale(1)'
-                : 'translate(-50%, -50%) scale(0.45)',
+                : 'translate(-50%, -50%) scale(0.78)',
               transition:
                 'transform 420ms cubic-bezier(0.22, 1.12, 0.36, 1), opacity 260ms cubic-bezier(0.23, 1, 0.32, 1)',
             }}
@@ -617,7 +639,7 @@ export default function HomeTray({
             onClick={isCountdown ? onCancelRecord : onStopRecord}
             aria-label={isCountdown ? 'Cancel recording' : 'Stop recording'}
             data-testid="home-stop-record-btn"
-            className="flex h-11 w-11 items-center justify-center active:scale-[0.92] transition-transform cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
+            className="flex h-11 w-11 items-center justify-center cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
           >
             <span className="block h-[32px] w-[32px] rounded-[9px] bg-[#E54836]" />
           </button>
@@ -650,7 +672,7 @@ export default function HomeTray({
             aria-label={isTranscriptExpanded ? 'Collapse transcription' : 'Expand full-screen transcription'}
             aria-expanded={isTranscriptExpanded}
             data-testid="home-playback-grabber"
-            className="group flex w-full shrink-0 items-center justify-center py-2.5 cursor-ns-resize focus-visible:outline-none"
+            className="lq-no-press group flex w-full shrink-0 items-center justify-center py-2.5 cursor-ns-resize focus-visible:outline-none"
           >
             <span className="h-[4px] w-10 rounded-full bg-white/25 group-hover:bg-white/45 transition-colors" />
           </button>
@@ -688,12 +710,12 @@ export default function HomeTray({
                       key={`${idx}-${line.startSec}`}
                       type="button"
                       onClick={() => onSeek(line.startSec)}
-                      className={`block w-full text-left leading-snug transition-all duration-200 cursor-pointer ${
+                      className={`block w-full origin-left text-left text-[23px] leading-snug transition-[opacity,transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer ${
                         isActive
-                          ? 'text-[25px] font-bold text-white'
+                          ? 'scale-[1.04] font-bold text-white'
                           : isPast
-                            ? 'text-[23px] font-semibold text-white/35 hover:text-white/55'
-                            : 'text-[23px] font-semibold text-white/45 hover:text-white/65'
+                            ? 'scale-100 font-semibold text-white/35 hover:text-white/55'
+                            : 'scale-100 font-semibold text-white/45 hover:text-white/65'
                       }`}
                     >
                       {line.text}
@@ -761,7 +783,7 @@ export default function HomeTray({
                   onClick={onTrash}
                   aria-label={playbackTarget?.isFreshTake ? 'Discard take' : 'Delete item'}
                   data-testid="home-playback-trash-btn"
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-[#EF5343] active:scale-[0.92] transition-[transform,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white/75 hover:text-[#EF5343] transition-colors duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   <Trash2 className="h-5 w-5" strokeWidth={1.9} />
                 </button>
@@ -774,7 +796,7 @@ export default function HomeTray({
                   onClick={onTogglePlay}
                   aria-label={isPlaying ? 'Pause' : 'Play'}
                   data-testid="home-playback-toggle-btn"
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-white active:scale-[0.92] transition-transform duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-white transition-colors duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   {isPlaying ? (
                     <Pause className="h-[22px] w-[22px] fill-current" />
@@ -791,7 +813,7 @@ export default function HomeTray({
                   onClick={onOpenEditor}
                   aria-label="Open in Editor"
                   data-testid="home-playback-editor-btn"
-                  className="flex h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white active:scale-[0.92] transition-[transform,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-white/85 hover:text-white transition-colors duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
                 >
                   <FileText className="h-[21px] w-[21px]" strokeWidth={1.9} />
                 </button>

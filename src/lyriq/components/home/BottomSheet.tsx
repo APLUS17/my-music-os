@@ -32,10 +32,11 @@ export default function BottomSheet({
           <motion.div
             key="scrim"
             aria-hidden
-            className="fixed inset-0 z-[60] bg-[rgb(0_0_0/0.5)]"
+            className="fixed inset-0 z-[60] bg-[rgb(0_0_0/0.52)] backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             onClick={onClose}
           />
           <motion.div
@@ -48,14 +49,14 @@ export default function BottomSheet({
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 38, mass: 0.9 }}
             drag="y"
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.6 }}
             onDragEnd={(_, info) => {
-              if (info.offset.y > 80 || info.velocity.y > 500) onClose();
+              if (info.offset.y > 72 || info.velocity.y > 320) onClose();
             }}
           >
             <div

@@ -436,7 +436,7 @@ function MinimalMixerSheet({
               onChangeSheetState('full');
             }
           }}
-          className={`fixed inset-x-0 bottom-0 z-40 max-w-xl mx-auto rounded-t-[28px] bg-[#121211] border-t border-x border-white/[0.08] text-[#F5F5F0] shadow-[0_-16px_48px_rgba(0,0,0,0.55)] flex flex-col select-none transition-[height] duration-300 ease-out ${
+          className={`fixed inset-x-0 bottom-0 z-40 max-w-xl mx-auto rounded-t-[28px] bg-[#121211] border-t border-x border-white/[0.08] text-[#F5F5F0] shadow-[0_-16px_48px_rgba(0,0,0,0.55)] flex flex-col select-none transition-[height] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
             isFull ? 'h-[calc(100dvh-2.75rem)]' : 'h-[348px]'
           }`}
         >
@@ -465,7 +465,7 @@ function MinimalMixerSheet({
                 disabled={isRecording || isCountingDown}
                 aria-label="Share take or song"
                 title="Share"
-                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <Share className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -512,7 +512,7 @@ function MinimalMixerSheet({
                 onClick={() => onChangeSheetState('closed')}
                 aria-label="Close mixer sheet"
                 title="Close"
-                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer active:scale-95 transition-all disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="w-10 h-10 rounded-full bg-[#1E1E1C] hover:bg-white/[0.12] flex items-center justify-center cursor-pointer transition-[background-color,opacity] duration-150 disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
                 <X className="w-4 h-4" strokeWidth={2} />
               </button>
@@ -538,7 +538,7 @@ function MinimalMixerSheet({
                   type="button"
                   onClick={onToggleMuteVocal}
                   title={isVocalMuted ? 'Unmute vocal' : 'Mute vocal'}
-                  className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
+                  className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer transition-opacity duration-150"
                 >
                   <Mic className="w-4 h-4 text-[#C496FF] shrink-0" strokeWidth={2} />
                   <span
@@ -555,7 +555,7 @@ function MinimalMixerSheet({
                     type="button"
                     onClick={onOpenBeatPicker}
                     title="Change backing beat"
-                    className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer active:scale-95 transition-transform"
+                    className="pointer-events-auto min-h-[34px] flex items-center gap-2 text-left cursor-pointer transition-opacity duration-150"
                   >
                     <Music className="w-4 h-4 text-[#8A8A84] shrink-0" strokeWidth={2} />
                     <span className="text-xs font-medium text-[#8A8A84] truncate max-w-[82px]">
@@ -573,7 +573,7 @@ function MinimalMixerSheet({
                   }}
                   aria-label={importedBeat ? 'Record new take' : 'Add backing beat'}
                   title={importedBeat ? 'Record new take' : 'Add backing beat'}
-                  className="pointer-events-auto w-9 h-9 -ml-1 rounded-full bg-white/[0.04] flex items-center justify-center text-[#F5F5F0]/80 hover:text-[#F5F5F0] hover:bg-white/[0.1] active:scale-95 transition-all cursor-pointer disabled:opacity-30"
+                  className="pointer-events-auto w-9 h-9 -ml-1 rounded-full bg-white/[0.04] flex items-center justify-center text-[#F5F5F0]/80 hover:text-[#F5F5F0] hover:bg-white/[0.1] transition-[background-color,color,opacity] duration-150 cursor-pointer disabled:opacity-30"
                 >
                   <Plus className="w-4 h-4" strokeWidth={2} />
                 </button>
@@ -599,7 +599,7 @@ function MinimalMixerSheet({
               <div
                 role="menu"
                 aria-label="Mixer options"
-                className="absolute bottom-full left-5 right-5 mb-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#1E1E1C] border border-white/[0.1] p-1.5 shadow-2xl z-50 flex flex-col gap-0.5"
+                className="absolute bottom-full left-5 right-5 mb-2 max-h-[45dvh] overflow-y-auto overscroll-contain rounded-2xl bg-[#1E1E1C] border border-white/[0.1] p-1.5 shadow-2xl z-50 flex flex-col gap-0.5 origin-bottom-left animate-fadeIn"
               >
                 <button
                   type="button"
@@ -694,7 +694,7 @@ function MinimalMixerSheet({
                 }}
                 aria-label="Recording options"
                 aria-expanded={optionsOpen}
-                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   isRecording || isCountingDown
                     ? 'opacity-0 pointer-events-none'
                     : optionsOpen
@@ -718,7 +718,7 @@ function MinimalMixerSheet({
                       ? 'Stop recording'
                       : 'Start recording'
                 }
-                className="w-20 h-11 rounded-full bg-[#1E1E1C] hover:bg-[#2A2A27] border border-white/[0.09] flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+                className="w-20 h-11 rounded-full bg-[#1E1E1C] hover:bg-[#2A2A27] border border-white/[0.09] flex items-center justify-center cursor-pointer transition-[background-color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               >
                 {isCountingDown ? (
                   <span className="text-sm font-bold tabular-nums text-amber-400 animate-pulse">
@@ -726,7 +726,7 @@ function MinimalMixerSheet({
                   </span>
                 ) : (
                   <span
-                    className={`bg-[#F5F5F0] transition-all duration-200 ${
+                    className={`bg-[#F5F5F0] transition-[width,height,border-radius] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                       isRecording ? 'w-3.5 h-3.5 rounded-[3px] animate-pulse' : 'w-3.5 h-3.5 rounded-full'
                     }`}
                   />
@@ -741,7 +741,7 @@ function MinimalMixerSheet({
                 onClick={onTogglePlay}
                 disabled={isRecording || isCountingDown}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                className={`w-11 h-11 rounded-full flex items-center justify-center cursor-pointer transition-[color,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                   isRecording || isCountingDown
                     ? 'opacity-0 pointer-events-none'
                     : 'text-[#F5F5F0]/85 hover:text-[#F5F5F0]'

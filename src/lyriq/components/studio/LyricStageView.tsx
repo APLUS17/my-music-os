@@ -364,7 +364,7 @@ function LyricStageView({
             <button
               type="button"
               onClick={() => onInsertAll(activeSection.id, missingTranscribedLines)}
-              className="h-8 px-3 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/40 text-[#22D3EE] text-xs font-medium cursor-pointer active:scale-95 transition-transform"
+              className="h-8 px-3 rounded-full bg-[#22D3EE]/15 border border-[#22D3EE]/40 text-[#22D3EE] text-xs font-medium cursor-pointer transition-[background-color,border-color] duration-150"
             >
               Add all ({missingTranscribedLines.length})
             </button>
@@ -389,7 +389,7 @@ function LyricStageView({
             <button
               type="button"
               onClick={onBackToWriter}
-              className="mt-5 h-10 px-4 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] active:scale-[0.97] transition-[transform,background-color] duration-150 cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+              className="mt-5 h-10 px-4 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] transition-[background-color,color] duration-150 cursor-pointer inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>Write lyrics</span>
@@ -412,17 +412,17 @@ function LyricStageView({
                     if (isRecording || isCountingDown) return;
                     onSeekToLine(line.sectionId, Math.max(0, line.startSec + syncSettings.lyricOffsetMs / 1000));
                   }}
-                  className={`group flex items-start justify-between gap-3 transition-all duration-300 ${
+                  className={`group flex items-start justify-between gap-3 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                     line.isFirstInSection && idx > 0 ? 'pt-3' : ''
                   } ${isRecording || isCountingDown ? 'cursor-default' : 'cursor-pointer active:scale-[0.985]'}`}
                 >
                   <p
-                    className={`flex-1 leading-snug tracking-[-0.02em] transition-all duration-300 ${
+                    className={`flex-1 origin-left text-[22px] sm:text-[25px] leading-snug tracking-[-0.02em] transition-[opacity,transform,color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                       isCurrent
-                        ? 'text-[24px] sm:text-[28px] font-bold text-[var(--lq-ink)] opacity-100'
+                        ? 'scale-[1.05] font-bold text-[var(--lq-ink)] opacity-100'
                         : isPast
-                          ? 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-35'
-                          : 'text-[20px] sm:text-[23px] font-semibold text-[var(--lq-ink)] opacity-55 hover:opacity-85'
+                          ? 'scale-100 font-semibold text-[var(--lq-ink)] opacity-35'
+                          : 'scale-100 font-semibold text-[var(--lq-ink)] opacity-55 hover:opacity-85'
                     }`}
                   >
                     {line.text}
@@ -436,7 +436,7 @@ function LyricStageView({
                         onInsertLine(line.sectionId, line.text);
                         setInsertedMap(prev => ({ ...prev, [line.id]: true }));
                       }}
-                      className={`shrink-0 h-8 px-3 rounded-full text-xs font-medium flex items-center gap-1 cursor-pointer transition-all ${
+                      className={`shrink-0 h-8 px-3 rounded-full text-xs font-medium flex items-center gap-1 cursor-pointer transition-[background-color,color,border-color,opacity] duration-150 ${
                         isInserted
                           ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                           : 'bg-[var(--lq-surface)] text-[#22D3EE] border border-[var(--lq-keyline)] opacity-85 hover:opacity-100'
@@ -510,7 +510,7 @@ function LyricStageView({
                         ? `Tap to loop ${label}`
                         : `Jump to ${label}`
                   }
-                  className={`relative shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-medium border-[1.5px] transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 ${
+                  className={`relative shrink-0 min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-medium border-[1.5px] transition-[background-color,color,border-color] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/60 ${
                     isLooped
                       ? 'border-[#22D3EE] bg-[#22D3EE]/12 text-[#22D3EE]'
                       : isCurrent
@@ -603,7 +603,7 @@ function LyricStageView({
             onClick={onToggleMixerSheet}
             aria-label="Open tracks and recording sheet"
             title="Tracks & takes"
-            className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 active:scale-[0.97] transition-[transform,opacity] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="w-11 h-11 rounded-full flex items-center justify-center opacity-85 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <SlidersHorizontal className="w-5 h-5" strokeWidth={1.9} />
           </button>
@@ -616,7 +616,7 @@ function LyricStageView({
               isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause' : 'Play'
             }
             title={isRecording || isCountingDown ? 'Stop recording' : isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-            className="w-11 h-11 rounded-full flex items-center justify-center active:scale-[0.97] transition-transform duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="w-11 h-11 rounded-full flex items-center justify-center transition-[opacity,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             {isRecording || isCountingDown ? (
               <Square className="w-5 h-5 fill-current" />
@@ -633,7 +633,7 @@ function LyricStageView({
             onClick={onToggleRecord}
             aria-label={isCountingDown ? 'Cancel count-in' : isRecording ? 'Stop recording' : 'Record take'}
             title={isRecording ? 'Stop recording' : 'Record'}
-            className="w-11 h-11 rounded-full flex items-center justify-center active:scale-[0.97] transition-transform duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="w-11 h-11 rounded-full flex items-center justify-center transition-opacity duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <span
               className={`w-7 h-7 rounded-full border-[1.5px] flex items-center justify-center ${
@@ -646,7 +646,7 @@ function LyricStageView({
                 </span>
               ) : (
                 <span
-                  className={`bg-[#E25845] transition-all duration-200 ${
+                  className={`bg-[#E25845] transition-[width,height,border-radius] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                     isRecording ? 'w-2.5 h-2.5 rounded-[3px] animate-pulse' : 'w-5 h-5 rounded-full'
                   }`}
                 />
@@ -660,7 +660,7 @@ function LyricStageView({
             onClick={onBackToWriter}
             aria-label="Back to Writer screen"
             title="Back to Writer"
-            className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 active:scale-[0.97] transition-[transform,opacity] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
+            className="h-11 px-2 -mr-1 rounded-full flex items-center gap-1 opacity-90 hover:opacity-100 transition-[opacity,color] duration-150 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             <FileText className="w-5 h-5" strokeWidth={1.85} />
             <ChevronRight className="w-4 h-4" strokeWidth={2} />
