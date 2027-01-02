@@ -2220,7 +2220,7 @@ export default function App() {
           </motion.div>
         ) : (
           // Saved songs are still loading: show nothing rather than a flash of the empty state.
-          <div className="h-svh w-full bg-[var(--lq-bg)]" />
+          <div className="h-full w-full bg-[var(--lq-bg)]" />
         )
       ) : (
         <motion.div

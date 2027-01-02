@@ -13,13 +13,22 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.writewithlyriq.com"),
   title: "LYRIQ",
   description: "Write lyrics, record vocal takes over your beat, and see them timed line by line.",
+  alternates: { canonical: "/" },
   manifest: "/manifest.webmanifest",
   openGraph: {
+    url: "https://www.writewithlyriq.com",
     images: ["/launch/og.png"],
     title: "LYRIQ",
     description: "Write lyrics, record vocal takes over your beat, and see them timed line by line.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "LYRIQ",
+    description: "Write lyrics, record vocal takes over your beat, and see them timed line by line.",
+    images: ["/launch/og.png"],
   },
   appleWebApp: { capable: true, statusBarStyle: "black", title: "LYRIQ" },
   icons: {

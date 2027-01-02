@@ -39,6 +39,7 @@ export interface LoadedWorkspace {
 
 /** Blob keys already written, so unchanged audio isn't rewritten on every save. */
 const persistedBlobKeys = new Set<string>();
+let persistRequested = false;
 
 /**
  * Set when saved data existed but could not be fully read (damaged record, unknown version, a song skipped).
@@ -413,8 +414,11 @@ export async function saveWorkspace(
     db.close();
   }
 
-  // Ask the browser not to evict this origin's storage under pressure.
-  try { await navigator.storage?.persist?.(); } catch { /* best effort */ }
+  // Ask the browser once (on first save) not to evict this origin's storage under pressure.
+  if (!persistRequested) {
+    persistRequested = true;
+    try { await navigator.storage?.persist?.(); } catch { /* best effort */ }
+  }
 }
 
 export function hasAudioWipeMarker(): boolean {

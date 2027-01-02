@@ -10,7 +10,7 @@
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `lyriq-shell-${VERSION}`;
 const ASSET_CACHE = `lyriq-assets-${VERSION}`;
 const PRECACHE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
@@ -41,12 +41,17 @@ self.addEventListener('activate', (event) => {
 });
 
 const isFont = (url) => url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
+const isCacheable = (response) => {
+  if (!response || !response.ok) return false;
+  const cc = (response.headers.get('cache-control') || '').toLowerCase();
+  return !cc.includes('no-store');
+};
 
 async function networkFirstPage(request) {
   const cache = await caches.open(SHELL_CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (isCacheable(response)) cache.put(request, response.clone());
     return response;
   } catch (err) {
     const cached = (await cache.match(request, { ignoreSearch: true })) || (await cache.match('/'));
@@ -60,7 +65,7 @@ async function cacheFirst(request) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (isCacheable(response)) cache.put(request, response.clone());
   return response;
 }
 
@@ -69,7 +74,7 @@ async function staleWhileRevalidate(request) {
   const cached = await cache.match(request);
   const refresh = fetch(request)
     .then((response) => {
-      if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
+      if (isCacheable(response) || response.type === 'opaque') cache.put(request, response.clone());
       return response;
     })
     .catch(() => cached);
@@ -79,10 +84,11 @@ async function staleWhileRevalidate(request) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+  if (request.headers.has('authorization')) return;
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
-    if (url.pathname.startsWith('/api/')) return;
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_vercel/')) return;
     if (request.mode === 'navigate') {
       event.respondWith(networkFirstPage(request));
       return;

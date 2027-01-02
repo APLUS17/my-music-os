@@ -623,7 +623,7 @@ export default function MindHome(props: MindHomeProps) {
 
   return (
     <div
-      className="lq-slide-back relative h-svh w-full overflow-hidden bg-[#000000] text-[var(--lq-ink)]"
+      className="lq-slide-back relative h-full w-full overflow-hidden bg-[#000000] text-[var(--lq-ink)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
