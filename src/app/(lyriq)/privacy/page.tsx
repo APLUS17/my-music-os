@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description: 'What LYRIQ keeps, what it sends out, and the ground rules for the beta.',
 };
 
+const FEEDBACK_URL = process.env.NEXT_PUBLIC_FEEDBACK_URL || '';
+
 const h2 = 'mt-8 text-[17px] font-semibold text-[var(--lq-ink)]';
 const p = 'mt-2 text-[15px] leading-relaxed text-[var(--lq-muted)]';
 
@@ -19,7 +21,7 @@ export default function PrivacyPage() {
       <h2 className={h2}>No account, songs stay on your device</h2>
       <p className={p}>
         There is no sign-in. Your lyrics, recordings and beats are saved in this browser on this device only. We do not have a copy.
-        That also means clearing your browser data, or losing the device, loses your songs. Use Menu, Back up everything to keep a copy you control.
+        That also means clearing your browser data, or losing the device, loses your songs. Open Settings on Home and tap Back up everything to keep a copy you control.
       </p>
 
       <h2 className={h2}>What leaves your device</h2>
@@ -33,7 +35,10 @@ export default function PrivacyPage() {
       <p className={p}>
         We count visits (which page, rough country, device type) with Vercel Web Analytics. It sets no cookies and sees none of your songs.
       </p>
-      <p className={p}>If you join the waitlist or send feedback, only what you type there is sent.</p>
+      <p className={p}>
+        If the app crashes, we log a short error message, the page it happened on and your browser version so we can fix it. No lyrics, song titles or audio go with it.
+      </p>
+      <p className={p}>If you send feedback, only what you type there is sent.</p>
 
       <h2 className={h2}>Your work is yours</h2>
       <p className={p}>You own the lyrics, vocals and beats you bring. Only import audio you have the right to use.</p>
@@ -44,7 +49,12 @@ export default function PrivacyPage() {
         Please do not use LYRIQ for anything unlawful.
       </p>
 
-      <p className={`${p} mt-8`}>Questions or something wrong? Use Send feedback in the app menu.</p>
+      <p className={`${p} mt-8`}>{FEEDBACK_URL ? (
+          <>Questions or something wrong? <a href={FEEDBACK_URL} className="underline underline-offset-4">Send feedback</a>.</>
+        ) : (
+          <>Questions or something wrong? Reply to the message that invited you to the beta.</>
+        )}
+      </p>
     </main>
   );
 }
