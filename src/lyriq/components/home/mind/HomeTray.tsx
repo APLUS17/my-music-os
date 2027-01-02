@@ -553,7 +553,7 @@ export default function HomeTray({
             aria-hidden={!isDockOpen}
             tabIndex={isDockOpen ? 0 : -1}
             data-testid="home-beats-btn"
-            data-guide={isDockOpen ? 'beat' : undefined}
+            data-guide={isDockOpen ? 'start' : undefined}
             className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full text-[#ffffff]/90 hover:text-[#ffffff] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             style={{
               opacity: isDockOpen ? 1 : 0,
@@ -576,7 +576,7 @@ export default function HomeTray({
             aria-label={isDockOpen ? 'New song' : 'Add'}
             aria-expanded={isDockOpen}
             data-testid={isDockOpen ? 'home-lyrics-btn' : 'home-add-btn'}
-            data-guide={isDockOpen ? undefined : 'add'}
+            data-guide={isDockOpen ? 'start' : 'add'}
             className="absolute left-1/2 top-1/2 z-[3] flex h-[44px] w-[68px] items-center justify-center rounded-full bg-[#ffffff] text-[#000000] hover:bg-[#ffffff]/90 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
             style={{
               opacity: hideFloatingDock ? 0 : 1,
@@ -601,6 +601,7 @@ export default function HomeTray({
             aria-hidden={!isDockOpen}
             tabIndex={isDockOpen ? 0 : -1}
             data-testid="home-record-btn"
+            data-guide={isDockOpen ? 'start' : undefined}
             className="absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 items-center justify-center rounded-full cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E54836]/70"
             style={{
               opacity: isDockOpen ? 1 : 0,

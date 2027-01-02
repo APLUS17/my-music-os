@@ -8,7 +8,8 @@ import MinimalMixerSheet, { type MixerSheetState } from './components/studio/Min
 import MindHome from './components/home/mind/MindHome';
 import type { HomeReceiptData } from './components/home/mind/HomeTray';
 import GuideTour from './components/onboarding/GuideTour';
-import { hasRealSongs, isOnboardingDone, isReplayRequested, isUntouchedBlankSong, ONBOARDING_REPLAY_PARAM, shouldShowOnboarding, writeOnboardingState } from './utils/onboarding';
+import { GUIDE_TIP, guideScreens, type GuideScreen } from './utils/guide';
+import { hasRealSongs, isReplayRequested, isUntouchedBlankSong, markTipSeen, ONBOARDING_REPLAY_PARAM, readSeenTips } from './utils/onboarding';
 import {
   SongSection, SectionType, Take, ImportedBeat, SongSession, BeatAnalysis, ArrangementSource,
 } from './types';
@@ -143,11 +144,6 @@ function useStableCallback<A extends unknown[], R>(fn: (...args: A) => R): (...a
   return useCallback((...args: A) => ref.current(...args), []);
 }
 
-/** Only a device with no real songs that never did (or skipped) the walkthrough, or `?onboarding=1`. */
-function wantsGuide(sessions: Parameters<typeof hasRealSongs>[0]): boolean {
-  return shouldShowOnboarding({ done: isOnboardingDone(), hasSongs: hasRealSongs(sessions), replay: isReplayRequested(window.location.search) });
-}
-
 export default function App() {
   // --- Sessions & Library State ---
   // The app opens on the home screen (songs, ideas, beats); tapping a song opens the editor.
@@ -214,12 +210,14 @@ export default function App() {
   // Songs and audio are restored from IndexedDB on load and saved shortly after each change.
   const [hydrated, setHydrated] = useState(false);
   const saveFailureShownRef = useRef(false);
-  /** First-song walkthrough (a box around the next control). Decided once, when saved songs have loaded. */
-  const [guideOn, setGuideOn] = useState(false);
+  /** First look around (thin boxes on the main controls). Decided once, when saved songs have loaded. */
+  const [guide, setGuide] = useState<Record<GuideScreen, boolean>>({ home: false, editor: false });
 
   useEffect(() => {
     let cancelled = false;
     let cancelStarters: (() => void) | undefined;
+    const planGuide = (hasSongs: boolean) =>
+      setGuide(guideScreens({ hasSongs, seen: readSeenTips(), replay: isReplayRequested(window.location.search) }));
     loadWorkspace()
       .then(loaded => {
         if (cancelled) return;
@@ -231,7 +229,7 @@ export default function App() {
           // Starter beats are synthesized a little after the first screen, not during boot.
           if (restoredBeats.length === 0) cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
           setSessions(restored);
-          setGuideOn(wantsGuide(restored));
+          planGuide(hasRealSongs(restored));
           setBeats(restoredBeats);
           setActiveSessionId(active.id);
           setSections(active.sections);
@@ -243,7 +241,7 @@ export default function App() {
           setActiveSectionId(active.sections[0]?.id ?? null);
         } else {
           cancelStarters = createStarterBeatsWhenIdle(starters => setBeats(prev => (prev.length ? prev : starters)));
-          setGuideOn(wantsGuide(null));
+          planGuide(false);
         }
         setHydrated(true);
       })
@@ -1971,17 +1969,17 @@ export default function App() {
 
   const hasAnyAudio = Boolean(importedBeat) || sections.some(s => (s.voiceNotes?.length || 0) > 0);
 
-  const handleGuideEnd = (reason: 'finished' | 'skipped') => {
-    setGuideOn(false);
-    writeOnboardingState({ done: true, goals: [], finishedAt: Date.now(), skipped: reason === 'skipped' || undefined });
-    if (isReplayRequested(window.location.search)) {
-      // Drop ?onboarding=1 so a reload doesn't start it again.
+  const markGuideSeen = (screens: GuideScreen[]) => {
+    screens.forEach(screen => markTipSeen(GUIDE_TIP[screen]));
+    setGuide(prev => ({ ...prev, ...Object.fromEntries(screens.map(screen => [screen, false])) }));
+    if (screens.includes('editor') && isReplayRequested(window.location.search)) {
+      // Drop ?onboarding=1 so a reload doesn't show it again.
       const url = new URL(window.location.href);
       url.searchParams.delete(ONBOARDING_REPLAY_PARAM);
       window.history.replaceState(window.history.state, '', url);
     }
-    if (reason === 'finished') showNotice("That's it. Every song you make lands here.");
   };
+  const guideScreen: GuideScreen = viewMode === 'studio' ? 'editor' : 'home';
 
   const handleCopyLyrics = async () => {
     try {
@@ -2314,17 +2312,11 @@ export default function App() {
         </motion.div>
       )}
 
-      {guideOn && (
+      {(guide.home || guide.editor) && (
         <GuideTour
-          inEditor={viewMode === 'studio'}
-          sessionId={activeSessionId}
-          hasAudio={hasAnyAudio}
-          isPlaying={isGlobalPlaying}
-          isRecording={isRecording}
-          isCountingDown={isCountingDown || isStartingCapture}
-          lyrics={sections.map(s => s.text).join('\n')}
-          takeCount={sections.reduce((n, s) => n + (s.voiceNotes?.length ?? 0), 0)}
-          onEnd={handleGuideEnd}
+          screen={guide[guideScreen] && !takeInProgress ? guideScreen : null}
+          onSeen={screen => markGuideSeen([screen])}
+          onSkip={() => markGuideSeen(['home', 'editor'])}
         />
       )}
 

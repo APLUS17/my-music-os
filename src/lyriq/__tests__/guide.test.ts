@@ -1,33 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { guideSteps, isGuideFinished, type GuideState } from '../utils/guide';
+import { GUIDE_TIP, guideScreens } from '../utils/guide';
 
-const fresh: GuideState = { inEditor: false, hasOpenedSong: false, hasAudio: false, isRecording: false, isCountingDown: false, played: false, wrote: false, recorded: false };
-const editor: GuideState = { ...fresh, inEditor: true, hasOpenedSong: true, hasAudio: true };
-const first = (s: GuideState) => guideSteps(s)[0]?.target;
-
-describe('first-song walkthrough', () => {
-  it('starts on Home with the plus button, the beat button and a beat', () => {
-    expect(guideSteps(fresh).map(s => s.target)).toEqual(['use-beat', 'beat', 'add']);
+describe('first look around', () => {
+  it('shows both screens to someone with no songs', () => {
+    expect(guideScreens({ hasSongs: false, seen: [], replay: false })).toEqual({ home: true, editor: true });
   });
-  it('moves on only when each thing has been done: play, write, record, home', () => {
-    expect(first(editor)).toBe('play');
-    expect(first({ ...editor, played: true })).toBe('write');
-    expect(first({ ...editor, played: true, wrote: true })).toBe('record');
-    expect(first({ ...editor, played: true, wrote: true, recorded: true })).toBe('home');
+  it('never shows to someone who already had songs', () => {
+    expect(guideScreens({ hasSongs: true, seen: [], replay: false })).toEqual({ home: false, editor: false });
   });
-  it('skips play when the song has no beat', () => {
-    expect(first({ ...editor, hasAudio: false })).toBe('write');
+  it('recorded on Home first: the editor one still waits for the first song they open', () => {
+    expect(guideScreens({ hasSongs: true, seen: [GUIDE_TIP.home], replay: false })).toEqual({ home: false, editor: true });
   });
-  it('points at stop while recording and keeps quiet during the count-in', () => {
-    expect(guideSteps({ ...editor, isRecording: true })).toEqual([{ target: 'record', text: 'Tap to stop' }]);
-    expect(guideSteps({ ...editor, isCountingDown: true })).toEqual([]);
-    expect(guideSteps({ ...fresh, isRecording: true })).toEqual([]);
+  it('each screen is shown once', () => {
+    expect(guideScreens({ hasSongs: false, seen: [GUIDE_TIP.home, GUIDE_TIP.editor], replay: false })).toEqual({ home: false, editor: false });
   });
-  it('points back at the song if they leave early, and ends at Home after a take', () => {
-    const home = { ...editor, inEditor: false };
-    expect(first(home)).toBe('card');
-    expect(isGuideFinished(home)).toBe(false);
-    expect(isGuideFinished({ ...home, recorded: true })).toBe(true);
-    expect(isGuideFinished({ ...editor, recorded: true })).toBe(false);
+  it('replay shows both again, even with songs', () => {
+    expect(guideScreens({ hasSongs: true, seen: [GUIDE_TIP.home, GUIDE_TIP.editor], replay: true })).toEqual({ home: true, editor: true });
   });
 });

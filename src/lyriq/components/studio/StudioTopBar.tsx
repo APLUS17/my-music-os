@@ -262,7 +262,6 @@ function StudioTopBar({
             type="button"
             onClick={onOpenLibrary}
             aria-label="Back to songs"
-            data-guide="home"
             title="Home"
             className="w-10 h-10 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-[var(--lq-ink)] flex items-center justify-center cursor-pointer transition-[background-color,color,border-color] duration-150 hover:bg-[var(--lq-elevated)] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
@@ -276,6 +275,7 @@ function StudioTopBar({
             type="button"
             onClick={() => setIsBeatSheetOpen(true)}
             aria-label={importedBeat ? `Beat ${displayBeatName}, ${displayBpm} BPM` : 'Add beat'}
+            data-guide="beat"
             className="min-h-[40px] max-w-[min(58vw,240px)] px-3.5 py-1.5 rounded-full bg-[var(--lq-surface)] border border-[var(--lq-keyline)] text-xs font-medium text-[var(--lq-muted)] hover:text-[var(--lq-ink)] hover:bg-[var(--lq-elevated)] flex items-center gap-1.5 cursor-pointer transition-[background-color,color,border-color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lq-accent)]/60"
           >
             {isBusyBeat ? (

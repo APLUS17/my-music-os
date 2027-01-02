@@ -166,7 +166,7 @@ this folder, re-apply the differences above, run `npx tsc --noEmit` and `npx vit
     idea until it has a name of its own (not "Untitled Track", not the imported beat's name) or two kinds of content (lyrics, a
     take, a beat). It then moves to Songs by itself. The old `isIdea` flag is ignored; "Turn into song" and the promote-on-open
     are gone.
-22. **First-song walkthrough (ours).** `components/onboarding/GuideTour.tsx` draws a thin box and a few words around the next real
-    control and moves on when it has been used: +, Beat, Use Beat, Play, a lyric line, Record, Stop, Home. Order and wording live in
-    `utils/guide.ts`; controls are marked with `data-guide="..."`, so keep those attributes on re-sync. Shown once, only on a device
-    with no songs; `?onboarding=1` runs it again.
+22. **First look around (ours).** `components/onboarding/GuideTour.tsx` puts thin boxes on the main controls, showing where things are
+    rather than an order to do them in. Home: +, then Beat / Song / Record as three equal ways in. Editor: beat, page and record at
+    once. Each screen shows once, only for people who started with no songs, and goes as soon as something is used. Wording and rules
+    live in `utils/guide.ts`; controls are marked with `data-guide="..."`, so keep those attributes on re-sync. `?onboarding=1` replays.

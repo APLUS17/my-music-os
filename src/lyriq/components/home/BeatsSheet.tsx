@@ -111,7 +111,7 @@ export default function BeatsSheet({
           </p>
         ) : (
           <div className="divide-y divide-[var(--lq-keyline)] rounded-2xl border border-[var(--lq-keyline)] overflow-hidden bg-black/15">
-            {beats.map((beat, i) => {
+            {beats.map((beat) => {
               const isPlaying = previewId === beat.id;
               const sub = compactBeatMeta(beat.bpm, beat.key, beat.isStarter);
               return (
@@ -150,7 +150,6 @@ export default function BeatsSheet({
 
                   <button
                     type="button"
-                    data-guide={i === 0 ? 'use-beat' : undefined}
                     onClick={() => {
                       stopPreview();
                       onPick(beat);

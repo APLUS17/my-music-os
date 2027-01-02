@@ -1,48 +1,31 @@
 /**
- * First-song walkthrough: which control to point at next. Pure, so it can be tested.
- * The app's own state moves it along (the beat is picked, the line is typed, the take is saved);
- * there is no Next button. `GuideTour` finds the control on screen and draws the box.
+ * First look around: points out where things are, never what to do next. Pure, so it can be tested.
+ * People arrive with a beat, with words or with a melody, so no order is suggested:
+ *  - Home: the + button, then Beat / Song / Record as three equal ways in.
+ *  - Editor: the beat, the page and the record button, all at once.
+ * Each screen is shown once and leaves as soon as something is used.
  */
-export type GuideTarget = 'add' | 'beat' | 'use-beat' | 'card' | 'play' | 'write' | 'record' | 'home';
+export type GuideScreen = 'home' | 'editor';
+export type GuideTarget = 'add' | 'start' | 'beat' | 'write' | 'record';
 
-export interface GuideState {
-  inEditor: boolean;
-  /** A song was opened since the walkthrough started. */
-  hasOpenedSong: boolean;
-  hasAudio: boolean;
-  isRecording: boolean;
-  isCountingDown: boolean;
-  played: boolean;
-  wrote: boolean;
-  recorded: boolean;
-}
+export const GUIDE_TIP: Record<GuideScreen, string> = { home: 'guide-home', editor: 'guide-editor' };
 
-export interface GuideStep {
-  target: GuideTarget;
-  text: string;
-}
+/** What each marked control says. The beat button already carries its own name. */
+export const GUIDE_TEXT: Record<GuideTarget, string> = {
+  add: 'Start here',
+  start: 'Start any way you like',
+  beat: '',
+  write: 'Write or paste',
+  record: 'Record any time',
+};
 
-/** Best step first. The first one whose control is on screen and uncovered is shown. */
-export function guideSteps(s: GuideState): GuideStep[] {
-  if (s.isCountingDown) return [];
-  if (!s.inEditor) {
-    if (s.isRecording) return [];
-    const start: GuideStep[] = [
-      { target: 'use-beat', text: 'Use this beat' },
-      { target: 'beat', text: 'Pick a beat' },
-      { target: 'add', text: 'Start here' },
-    ];
-    return s.hasOpenedSong ? [{ target: 'card', text: 'Open your song' }, ...start] : start;
-  }
-  if (s.isRecording) return [{ target: 'record', text: 'Tap to stop' }];
-  const left: GuideStep[] = [];
-  if (!s.played && s.hasAudio) left.push({ target: 'play', text: 'Press play' });
-  if (!s.wrote) left.push({ target: 'write', text: 'Write a line' });
-  if (!s.recorded) left.push({ target: 'record', text: 'Now record it' });
-  return left.length ? left : [{ target: 'home', text: 'Saved. Back to your songs' }];
-}
-
-/** Over once they have recorded in a song and come back to Home. */
-export function isGuideFinished(s: GuideState): boolean {
-  return !s.inEditor && s.hasOpenedSong && s.recorded;
+/**
+ * Which screens still need their look around. Only for people who are new: no songs yet, or they
+ * had the Home one on an earlier visit and have not opened a song since.
+ */
+export function guideScreens(opts: { hasSongs: boolean; seen: readonly string[]; replay: boolean }): Record<GuideScreen, boolean> {
+  if (opts.replay) return { home: true, editor: true };
+  const homeSeen = opts.seen.includes(GUIDE_TIP.home);
+  const editorSeen = opts.seen.includes(GUIDE_TIP.editor);
+  return { home: !opts.hasSongs && !homeSeen, editor: !editorSeen && (!opts.hasSongs || homeSeen) };
 }

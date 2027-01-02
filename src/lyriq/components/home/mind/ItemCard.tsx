@@ -182,7 +182,6 @@ function ItemCardInner({ item, songbookName, playing, progress, highlight, onOpe
     'group relative block w-full rounded-2xl text-left transition-[box-shadow,transform] duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--lq-accent)] select-none';
   const ring = highlight ? ' ring-2 ring-[var(--lq-accent)]' : '';
   const cardEvents = {
-    'data-guide': 'card',
     onClick: handleClick,
     onPointerDown: handlePointerDown,
     onPointerUp: clearLongPress,

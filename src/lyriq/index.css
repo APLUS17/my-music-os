@@ -389,23 +389,17 @@ button, [role='button'], summary, .lq-dock {
   }
 }
 
-/* First-song walkthrough: the box glides to the next control, its label fades in. */
+/* First look around: thin boxes on the main controls, with a few words. */
 .lq-guide-box,
 .lq-guide-tip {
   /* Keeps a dark accent visible on the always-black bottom bar; blends into the page elsewhere. */
   box-shadow: 0 0 0 1.5px var(--lq-bg);
-}
-.lq-guide-box {
-  transition: top 280ms cubic-bezier(0.32, 0.72, 0, 1), left 280ms cubic-bezier(0.32, 0.72, 0, 1),
-    width 280ms cubic-bezier(0.32, 0.72, 0, 1), height 280ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.lq-guide-tip {
   animation: lq-guide-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 @keyframes lq-guide-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lq-guide-box { transition: none; }
+  .lq-guide-box,
   .lq-guide-tip { animation: none; }
 }
